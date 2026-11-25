@@ -1,0 +1,23 @@
+#!/bin/sh
+# ADR-0009: bloquea commits directos a main y archivos sensibles.
+branch=$(git symbolic-ref --short HEAD 2>/dev/null)
+if [ "$branch" = "main" ] && [ -z "$ALLOW_MAIN_COMMIT" ]; then
+  echo "ERROR: no se hace commit directo en 'main'. Crea una rama: git switch -c feature/<tema>" >&2
+  echo "(Solo para el commit inicial o integraciones: ALLOW_MAIN_COMMIT=1 git commit ...)" >&2
+  exit 1
+fi
+
+staged=$(git diff --cached --name-only --diff-filter=ACM)
+for f in $staged; do
+  case "$f" in
+    .env|.env.*) [ "$f" = ".env.example" ] || { echo "ERROR: no se versionan archivos .env ($f)." >&2; exit 1; } ;;
+    *.db|*.sqlite3|*.pem|*.key) echo "ERROR: archivo sensible o base de datos en el commit: $f" >&2; exit 1 ;;
+  esac
+done
+
+# Detección básica de secretos en el contenido agregado
+if git diff --cached -U0 | grep -Eiq '^\+.*(password|secret|api[_-]?key|smtp_pass|token)[[:space:]]*[:=][[:space:]]*["'"'"'][^"'"'"'$<{ ]{6,}'; then
+  echo "ERROR: posible secreto en el código. Usa variables de entorno (.env)." >&2
+  exit 1
+fi
+exit 0

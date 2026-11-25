@@ -1,0 +1,19 @@
+#!/bin/sh
+# Valida Conventional Commits (ADR-0009): tipo(ámbito opcional)!: descripción
+first_line=$(head -n 1 "$1")
+
+case "$first_line" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+
+if ! printf '%s' "$first_line" | grep -Eq '^(feat|fix|docs|refactor|test|chore|build|perf|security|ci|style|revert)(\([a-z0-9._/-]+\))?!?: .{3,}$'; then
+  echo "ERROR: el mensaje no cumple Conventional Commits (ver docs/adr/0009-git-ramas-y-commits.md)." >&2
+  echo "Formato: tipo(ámbito): descripción   ej. feat(auth): enviar código de acceso por correo" >&2
+  echo "Tipos: feat fix docs refactor test chore build perf security ci style revert" >&2
+  exit 1
+fi
+
+if [ ${#first_line} -gt 100 ]; then
+  echo "ERROR: la primera línea del commit supera 100 caracteres." >&2
+  exit 1
+fi
