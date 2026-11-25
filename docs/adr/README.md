@@ -10,32 +10,41 @@
 |---|---|---|---|---|
 | [0001](0001-registrar-decisiones-de-arquitectura.md) | Registrar las decisiones de arquitectura mediante ADR | Aceptado | 2026-11-25 | — |
 | [0002](0002-stack-python-flask.md) | Usar Python 3.11 + Flask 3.1 como backend | Aceptado | 2026-11-25 | — |
-| [0003](0003-base-de-datos-sqlite.md) | Usar SQLite como base de datos | Aceptado | 2026-11-25 | — |
-| [0004](0004-login-usuario-y-totp.md) | Login con usuario + código TOTP (sin contraseña) | Reemplazado | 2026-11-25 | Reemplazado por ADR-0008 |
-| [0005](0005-servir-dashboards-originales.md) | Flask sirve los dashboards HTML originales sin modificar su apariencia | Aceptado | 2026-11-25 | — |
-| [0006](0006-puente-persistencia-dashboards.md) | Puente de persistencia: localStorage → API | Propuesto | 2026-11-25 | — |
-| [0007](0007-modelo-roles-y-permisos.md) | Roles con permisos por defecto, ajustes individuales y alcance por plataforma | Aceptado | 2026-11-25 | — |
-| [0008](0008-login-usuario-y-codigo-por-correo.md) | Login con usuario + código alfanumérico de un solo uso por correo | Aceptado | 2026-11-25 | Reemplaza a ADR-0004 |
-| [0009](0009-git-ramas-y-commits.md) | Git local con GitHub Flow, Conventional Commits y SemVer | Aceptado | 2026-11-25 | — |
-| [0010](0010-envio-correo-microsoft-graph.md) | Enviar los correos de la app con Microsoft Graph API | Aceptado | 2026-11-25 | — |
+| [0003](0003-base-de-datos-sqlite.md) | Usar SQLite como base de datos | Reemplazado | 2026-11-25 | Reemplazado por ADR-0013 |
+| [0004](0004-login-usuario-y-totp.md) | Login con usuario + código TOTP | Reemplazado | 2026-11-25 | Reemplazado por ADR-0008 |
+| [0005](0005-servir-dashboards-originales.md) | Flask sirve los dashboards originales | Reemplazado | 2026-11-25 | Reemplazado por ADR-0011 |
+| [0006](0006-puente-persistencia-dashboards.md) | Puente de persistencia localStorage → API | Obsoleto | 2026-11-25 | — |
+| [0007](0007-modelo-roles-y-permisos.md) | Roles con permisos por defecto (4 roles en servidor) | Reemplazado | 2026-11-25 | Reemplazado por ADR-0016 |
+| [0008](0008-login-usuario-y-codigo-por-correo.md) | Login con usuario + código alfanumérico por correo (AppAdmins) | Aceptado | 2026-11-25 | Reemplaza a ADR-0004 |
+| [0009](0009-git-ramas-y-commits.md) | GitHub Flow, Conventional Commits y SemVer | Aceptado | 2026-11-25 | — |
+| [0010](0010-envio-correo-microsoft-graph.md) | Enviar correos con Microsoft Graph API | Aceptado | 2026-11-25 | — |
+| [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado | 2026-11-25 | Reemplaza a ADR-0005 |
+| [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado | 2026-11-25 | — |
+| [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado | 2026-11-25 | Reemplaza a ADR-0003 |
+| [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado | 2026-11-25 | — |
+| [0015](0015-sincronizacion-con-sharepoint.md) | Sincronización con la carpeta de SharePoint | Propuesto | 2026-11-25 | — |
+| [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado | 2026-11-25 | Reemplaza a ADR-0007 |
 
 ## Decisiones vigentes (resumen)
-- **Stack**: Python 3.11 + Flask 3.1, API REST `/api/v1` → ADR-0002
-- **Base de datos**: SQLite (WAL) → ADR-0003
-- **Login**: usuario + código alfanumérico de 6 caracteres enviado al correo (5 min, un solo uso) → ADR-0008
-- **Vistas**: Flask sirve los HTML originales tras el login → ADR-0005
-- **Correo**: Microsoft Graph `sendMail` (client credentials, `Mail.Send` restringido a un buzón remitente) → ADR-0010
-- **Permisos**: 4 roles con permisos por defecto + overrides por usuario; CSM/Técnico limitados a plataformas asignadas; Auditor consulta y observa, no verifica → ADR-0007
-- **Git**: GitHub Flow (`main` + `feature/*`, `fix/*`, `hotfix/*`…), Conventional Commits, tags SemVer → ADR-0009
+- **Aplicaciones**: AppTecnicos = HTML local con la vista SES, sin login, pide técnico/solución/cliente y publica el plan; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011
+- **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009
+- **Datos**: planes como JSON en SharePoint; SQLite solo para usuarios, permisos y bitácora de AppAdmins → ADR-0013
+- **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaa>.json` con planes congelados + estado SES + hash → ADR-0014
+- **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
+- **Login AppAdmins**: usuario + código alfanumérico de 6 caracteres por correo (Graph) → ADR-0008, ADR-0010
+- **Roles AppAdmins**: Admin, CSM, Auditor; solo verificación; CSM limitado a clientes/soluciones asignados → ADR-0016
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
-- Equivalencia de roles con el login interno del dashboard de Control → relacionado con ADR-0007
-- Aprobación del puente de persistencia → ADR-0006 (Propuesto)
-- Patrón de arquitectura (propuesta: monolito modular con blueprints)
-- Sistema operativo del servidor y mecanismo de despliegue/actualización (el usuario lo definirá)
+- Mecanismo de sincronización con SharePoint → ADR-0015 (Propuesto)
+- Distribución y actualización de AppTecnicos a los técnicos; navegadores soportados
+- Sistema operativo del servidor y despliegue de AppAdmins (el usuario lo definirá)
+- Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)
 - Metodología de desarrollo (SDLC)
 
 ## Historial de cambios de decisión
 | Fecha | Cambio | ADR nuevo | ADR reemplazado |
 |---|---|---|---|
-| 2026-11-25 | El código de acceso pasa de TOTP numérico (app autenticadora) a código alfanumérico de 6 caracteres enviado al correo | ADR-0008 | ADR-0004 |
+| 2026-11-25 | El código de acceso pasa de TOTP numérico a código alfanumérico por correo | ADR-0008 | ADR-0004 |
+| 2026-11-25 | El cliente separa la solución en dos apps: técnicos (local, SES) y admins (servidor, Control) | ADR-0011 | ADR-0005, ADR-0006 (obsoleto) |
+| 2026-11-25 | Los planes pasan a JSON en SharePoint; SQLite queda solo para la gestión de AppAdmins | ADR-0013 | ADR-0003 |
+| 2026-11-25 | Roles del servidor: Admin, CSM y Auditor en modo verificación; Técnico pasa a AppTecnicos | ADR-0016 | ADR-0007 |

@@ -1,7 +1,8 @@
 # ADR-0005 — Flask sirve los dashboards HTML originales, sin modificar su apariencia
 
-- **Estado**: Aceptado
+- **Estado**: Reemplazado por [ADR-0011](0011-dos-aplicaciones-tecnicos-y-admins.md)
 - **Fecha**: 2026-11-25
+- **Fecha de cambio de estado**: 2026-11-25
 - **Decisores**: Usuario (Alvaro Sotelo)
 - **Origen en la guía**: `02-App-Web.md` §2 — Framework y modelo de renderizado
 

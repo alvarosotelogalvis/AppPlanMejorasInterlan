@@ -1,7 +1,8 @@
 # ADR-0003 — Usar SQLite como base de datos
 
-- **Estado**: Aceptado
+- **Estado**: Reemplazado por [ADR-0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md)
 - **Fecha**: 2026-11-25
+- **Fecha de cambio de estado**: 2026-11-25
 - **Decisores**: Usuario (Alvaro Sotelo)
 - **Origen en la guía**: `01-Comun-Transversal.md` §4 · doc. base §9
 

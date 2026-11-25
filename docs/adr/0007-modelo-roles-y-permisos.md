@@ -1,7 +1,8 @@
 # ADR-0007 — Roles con permisos por defecto, ajustes individuales y alcance por plataforma
 
-- **Estado**: Aceptado
+- **Estado**: Reemplazado por [ADR-0016](0016-roles-appadmins-solo-verificacion.md)
 - **Fecha**: 2026-11-25
+- **Fecha de cambio de estado**: 2026-11-25
 - **Decisores**: Usuario (Alvaro Sotelo) definió los roles, el alcance del Auditor y el alcance por plataforma; modelo y matriz propuestos por agente de IA
 - **Relacionado con**: ADR-0006, ADR-0008
 - **Origen en la guía**: `01-Comun-Transversal.md` §3 (Autorización) · `03-API-Backend.md` §6
