@@ -1,7 +1,8 @@
 # ADR-0006 — Puente de persistencia: reemplazar localStorage por la API sin tocar la apariencia de los tableros
 
-- **Estado**: Propuesto
+- **Estado**: Obsoleto — los tableros ya no persisten en el servidor (ver [ADR-0011](0011-dos-aplicaciones-tecnicos-y-admins.md) y [ADR-0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md))
 - **Fecha**: 2026-11-25
+- **Fecha de cambio de estado**: 2026-11-25
 - **Decisores**: Propuesto por agente de IA; pendiente de aprobación del usuario
 - **Relacionado con**: ADR-0005, ADR-0007
 - **Origen en la guía**: `02-App-Web.md` §3.5, §3.10 · `03-API-Backend.md` §3–§7
