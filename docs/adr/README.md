@@ -26,8 +26,9 @@
 | [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado | 2026-11-25 | Reemplaza a ADR-0007 |
 | [0017](0017-nombre-archivo-con-anio-de-4-digitos.md) | Nombre del archivo con año de 4 dígitos (`ddmmaaaa`) | Aceptado | 2026-11-26 | Reemplaza la sección de nombre de ADR-0014 |
 | [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado | 2026-11-26 | — |
-| [0019](0019-apptecnicos-construccion-y-distribucion.md) | AppTecnicos: un solo HTML construido y distribución manual | Aceptado (nombre reemplazado) | 2026-11-26 | Nombre reemplazado por ADR-0020 |
-| [0020](0020-nombre-html-apptecnicos.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora.html` | Aceptado | 2026-11-26 | Reemplaza el nombre de ADR-0019 |
+| [0019](0019-apptecnicos-construccion-y-distribucion.md) | AppTecnicos: un solo HTML construido y distribución manual | Aceptado (nombre reemplazado) | 2026-11-26 | Nombre reemplazado por ADR-0020 → ADR-0021 |
+| [0020](0020-nombre-html-apptecnicos.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora.html` | Reemplazado | 2026-11-26 | Reemplazado por ADR-0021 |
+| [0021](0021-nombre-html-apptecnicos-con-version.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora_v<versión>.html` | Aceptado | 2026-11-26 | Reemplaza a ADR-0020 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local con la vista SES, sin login, pide técnico/solución/cliente y publica el plan; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011
@@ -35,7 +36,7 @@
 - **Datos**: planes como JSON en SharePoint; SQLite solo para usuarios, permisos y bitácora de AppAdmins → ADR-0013
 - **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con planes congelados + estado SES + hash → ADR-0014 (contenido), ADR-0017 (nombre)
 - **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected` → ADR-0015
-- **AppTecnicos**: el técnico crea un plan con nombre, cliente y solución (un plan activo a la vez); un solo HTML `AppPlanesDeMejora.html` construido desde la vista original; distribución manual; Edge/Chrome → ADR-0018, ADR-0019, ADR-0020
+- **AppTecnicos**: el técnico crea un plan con nombre, cliente y solución (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html` construido desde la vista original; distribución manual; Edge/Chrome → ADR-0018, ADR-0019, ADR-0021
 - **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
 - **Login AppAdmins**: usuario + código alfanumérico de 6 caracteres por correo (Graph) → ADR-0008, ADR-0010
 - **Roles AppAdmins**: Admin, CSM, Auditor; solo verificación; CSM limitado a clientes/soluciones asignados → ADR-0016
@@ -56,3 +57,4 @@
 | 2026-11-25 | Roles del servidor: Admin, CSM y Auditor en modo verificación; Técnico pasa a AppTecnicos | ADR-0016 | ADR-0007 |
 | 2026-11-26 | La fecha del nombre del archivo pasa de `ddmmaa` a `ddmmaaaa` | ADR-0017 | ADR-0014 (solo nombre) |
 | 2026-11-26 | El HTML distribuido pasa de `AppTecnicos_SES_v<versión>.html` a `AppPlanesDeMejora.html` | ADR-0020 | ADR-0019 (solo nombre) |
+| 2026-11-26 | El HTML distribuido vuelve a llevar versión: `AppPlanesDeMejora_v<versión>.html` | ADR-0021 | ADR-0020 |
