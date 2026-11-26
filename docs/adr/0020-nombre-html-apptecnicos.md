@@ -1,7 +1,8 @@
 # ADR-0020 — El HTML distribuido de AppTecnicos se llama `AppPlanesDeMejora.html`
 
-- **Estado**: Aceptado
+- **Estado**: Reemplazado por [ADR-0021](0021-nombre-html-apptecnicos-con-version.md)
 - **Fecha**: 2026-11-26
+- **Fecha de cambio de estado**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo)
 - **Reemplaza a**: [ADR-0019](0019-apptecnicos-construccion-y-distribucion.md) — **solo** el nombre del archivo generado; el resto de ADR-0019 sigue vigente
 - **Origen en la guía**: `07-ADR-Decisiones-Arquitectura.md` §4 (cambio de decisión)
