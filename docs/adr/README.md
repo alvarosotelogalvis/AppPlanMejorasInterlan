@@ -18,37 +18,37 @@
 | [0008](0008-login-usuario-y-codigo-por-correo.md) | Login con usuario + código alfanumérico por correo (AppAdmins) | Aceptado | 2026-11-25 | Reemplaza a ADR-0004 |
 | [0009](0009-git-ramas-y-commits.md) | GitHub Flow, Conventional Commits y SemVer | Aceptado | 2026-11-25 | — |
 | [0010](0010-envio-correo-microsoft-graph.md) | Enviar correos con Microsoft Graph API | Aceptado | 2026-11-25 | — |
-| [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado | 2026-11-25 | Reemplaza a ADR-0005 |
+| [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado (vista de AppTecnicos reemplazada) | 2026-11-25 | Reemplaza a ADR-0005; vista de AppTecnicos reemplazada por ADR-0024 |
 | [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado | 2026-11-25 | — |
 | [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado | 2026-11-25 | Reemplaza a ADR-0003 |
-| [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre y campos reemplazados) | 2026-11-25 | Nombre reemplazado por ADR-0017; campos ampliados por ADR-0023 |
+| [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre y campos reemplazados) | 2026-11-25 | Nombre reemplazado por ADR-0017; campos ampliados por ADR-0023; origen de planes por ADR-0024 |
 | [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (prueba superada; falta permiso "solo agregar" con TI) | 2026-11-26 | — |
 | [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado | 2026-11-25 | Reemplaza a ADR-0007 |
 | [0017](0017-nombre-archivo-con-anio-de-4-digitos.md) | Nombre del archivo con año de 4 dígitos (`ddmmaaaa`) | Aceptado | 2026-11-26 | Reemplaza la sección de nombre de ADR-0014 |
-| [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado | 2026-11-26 | — |
+| [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado (solución desde plantilla) | 2026-11-26 | Solución desde la plantilla por ADR-0024 |
 | [0019](0019-apptecnicos-construccion-y-distribucion.md) | AppTecnicos: un solo HTML construido y distribución manual | Aceptado (nombre y "original sin modificar" reemplazados) | 2026-11-26 | Nombre reemplazado por ADR-0020 → ADR-0021; vista base por ADR-0022 |
 | [0020](0020-nombre-html-apptecnicos.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora.html` | Reemplazado | 2026-11-26 | Reemplazado por ADR-0021 |
 | [0021](0021-nombre-html-apptecnicos-con-version.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora_v<versión>.html` | Aceptado | 2026-11-26 | Reemplaza a ADR-0020 |
-| [0022](0022-vista-ses-generica-y-capturador.md) | AppTecnicos: vista SES genérica sin datos de cliente y capturador de políticas | Aceptado | 2026-11-26 | Reemplaza parte de ADR-0019 |
+| [0022](0022-vista-ses-generica-y-capturador.md) | AppTecnicos: vista SES genérica sin datos de cliente y capturador de políticas | Reemplazado | 2026-11-26 | Reemplaza parte de ADR-0019; reemplazado por ADR-0024 |
 | [0023](0023-columnas-estandar-del-plan-con-observaciones.md) | Columnas estándar de todo plan de mejora, con "Observaciones" | Aceptado | 2026-11-26 | Amplía los campos de ADR-0014 |
+| [0024](0024-plantillas-de-planes-por-solucion.md) | AppTecnicos: el técnico carga una plantilla JSON de planes por solución y la va llenando | Aceptado | 2026-11-26 | Reemplaza a ADR-0022 y partes de ADR-0011, ADR-0014, ADR-0018 |
 
 ## Decisiones vigentes (resumen)
-- **Aplicaciones**: AppTecnicos = HTML local con la vista SES, sin login, pide técnico/solución/cliente y publica el plan; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011
+- **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011, ADR-0024
 - **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009
 - **Datos**: planes como JSON en SharePoint; SQLite solo para usuarios, permisos y bitácora de AppAdmins → ADR-0013
-- **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con planes congelados + estado SES + hash → ADR-0014 (contenido), ADR-0017 (nombre)
+- **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con los planes llenados + origen de la plantilla + hash → ADR-0014, ADR-0017, ADR-0024
 - **Columnas del plan** (todas las soluciones): ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola, Observaciones → ADR-0023
 - **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected` → ADR-0015
-- **Vista SES en AppTecnicos**: vista base genérica sin datos de cliente, derivada del original con parches reproducibles; el técnico captura las políticas del cliente en un capturador generado desde `FIELDS` → ADR-0022
-- **AppTecnicos**: el técnico crea un plan con nombre, cliente y solución (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html` construido desde la vista original; distribución manual; Edge/Chrome → ADR-0018, ADR-0019, ADR-0021
+- **Plantillas**: una plantilla JSON de planes por solución (SES, ESC…); el técnico la carga desde cualquier carpeta y llena Actual, Decisión (Pendiente, Aprobado, En curso, Implementado, Verificado, Diferido, Rechazado) y Observaciones; puede marcar "No aplica", agregar, eliminar y retomar planes → ADR-0024
+- **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
 - **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
 - **Login AppAdmins**: usuario + código alfanumérico de 6 caracteres por correo (Graph) → ADR-0008, ADR-0010
 - **Roles AppAdmins**: Admin, CSM, Auditor; solo verificación; CSM limitado a clientes/soluciones asignados → ADR-0016
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
 - Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva (`12. ASSESMENT INTERLAN`; probada con permiso de edición) → ADR-0015
-- Cómo llegan los planes al técnico: ¿se importan planes ya preparados por solución y el técnico solo los llena, o se generan desde un diagnóstico? (el usuario lo confirma con el equipo; puede reemplazar ADR-0022) → ADR-0022
-- Qué secciones además de los perfiles de política captura el técnico en la v1.0.0 (higiene, cobertura, migración, gobierno, integraciones) → ADR-0022
+- Revisión por el equipo de las plantillas iniciales SES y ESC generadas desde las vistas de ejemplo → ADR-0024
 - Sistema operativo del servidor y despliegue de AppAdmins (el usuario lo definirá)
 - Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)
 - Metodología de desarrollo (SDLC)
@@ -65,3 +65,4 @@
 | 2026-11-26 | El HTML distribuido vuelve a llevar versión: `AppPlanesDeMejora_v<versión>.html` | ADR-0021 | ADR-0020 |
 | 2026-11-26 | La vista SES deja de ir sin modificar: vista base genérica sin datos de cliente (parches reproducibles) + capturador de políticas | ADR-0022 | ADR-0019 (solo vista original) |
 | 2026-11-26 | Se agrega la columna "Observaciones" a todo plan de mejora | ADR-0023 | ADR-0014 (solo campos del plan) |
+| 2026-11-26 | El técnico ya no hace diagnóstico: carga una plantilla JSON de planes por solución y la llena; AppTecnicos pasa a ser un editor común | ADR-0024 | ADR-0022; partes de ADR-0011, ADR-0014, ADR-0018 |

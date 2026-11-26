@@ -1,6 +1,7 @@
 # ADR-0011 — Dos aplicaciones: AppTecnicos (vista SES local) y AppAdmins (vista Control en servidor, solo verificación)
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado; "AppTecnicos muestra la vista SES" reemplazado por [ADR-0024](0024-plantillas-de-planes-por-solucion.md) (editor de planes común con plantillas por solución)
+- **Fecha de cambio de estado**: 2026-11-26
 - **Fecha**: 2026-11-25
 - **Decisores**: Usuario (Alvaro Sotelo), según requerimiento aclarado por el cliente
 - **Reemplaza a**: [ADR-0005](0005-servir-dashboards-originales.md)
