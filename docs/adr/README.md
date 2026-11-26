@@ -42,7 +42,7 @@
 - **Roles AppAdmins**: Admin, CSM, Auditor; solo verificación; CSM limitado a clientes/soluciones asignados → ADR-0016
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
-- Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva → ADR-0015
+- Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva (`12. ASSESMENT INTERLAN`; probada con permiso de edición) → ADR-0015
 - Cómo se cargan los perfiles de política de un cliente nuevo en la vista SES → ADR-0018
 - Sistema operativo del servidor y despliegue de AppAdmins (el usuario lo definirá)
 - Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)
