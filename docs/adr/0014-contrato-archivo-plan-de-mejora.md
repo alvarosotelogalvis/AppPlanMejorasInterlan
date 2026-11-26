@@ -1,6 +1,6 @@
 # ADR-0014 — Contrato y nombre del archivo de plan de mejora
 
-- **Estado**: Aceptado; sección "Nombre del archivo" reemplazada por [ADR-0017](0017-nombre-archivo-con-anio-de-4-digitos.md)
+- **Estado**: Aceptado; sección "Nombre del archivo" reemplazada por [ADR-0017](0017-nombre-archivo-con-anio-de-4-digitos.md); campos de cada plan ampliados por [ADR-0023](0023-columnas-estandar-del-plan-con-observaciones.md) (columna Observaciones)
 - **Fecha**: 2026-11-25
 - **Fecha de cambio de estado**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo) definió el nombre del archivo; estructura propuesta por agente de IA
