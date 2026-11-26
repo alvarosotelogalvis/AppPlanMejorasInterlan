@@ -1,0 +1,96 @@
+/* =========================================================================
+   AppPlanesDeMejora · ajustes propios sobre el estilo de la vista de referencia (vista.css)
+   Solo agrega lo que la vista no tiene: columna Observaciones (ADR-0023), campos del técnico,
+   "No aplica", planes adicionales, crear/retomar plan y publicación. Usa los mismos tokens.
+   ========================================================================= */
+
+/* ---------- cabecera: plan activo en lugar del logo del cliente ---------- */
+.mast-plan{line-height:1.25;text-align:right;flex-direction:column;align-items:flex-end;gap:2px;max-width:280px}
+.mast-plan small{font:800 10.5px "Nunito Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mast-plan b{font:700 14px Poppins,sans-serif;color:var(--ink)}
+.mast-plan span{font-size:12px;color:var(--ink-2)}
+@media (max-width:820px){.mast-plan{display:none!important}}
+
+/* ---------- tabla de planes: columna Observaciones y campos editables ---------- */
+.ptab{min-width:1000px}
+.ptab th.p-obs-h{white-space:normal!important}
+.ptab td.p-obs{min-width:110px}
+.ptab td.p-cc{min-width:150px}
+.ptab td.p-tit{min-width:110px}
+.ptab .dc-edit select{max-width:90px}
+.ta{display:block;width:100%;min-height:40px;resize:vertical;background:var(--surface-2);border:1px solid var(--line-2);border-radius:8px;padding:6px 8px;font:500 12.5px/1.4 "Nunito Sans",sans-serif;color:var(--ink)}
+.ta:focus{outline:none;border-color:var(--il-blue);box-shadow:0 0 0 3px var(--accent-soft)}
+.ta::placeholder{color:var(--muted);font-style:italic}
+.cc .c1.ta{color:var(--ink)}
+.cc .c0{color:var(--muted);font-style:italic;font-weight:500}
+.obs{font-size:12.5px;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
+.obs.nd{font-style:normal}
+.appd2{display:inline-flex;align-items:flex-start;gap:5px;font-weight:700;font-size:12px;line-height:1.3;color:var(--good-ink)}
+.appd2 svg{width:14px;height:14px;flex:none;margin-top:1px}
+
+/* "No aplica": fila atenuada y píldora neutra */
+.ptab tr.pr.na td:not(.p-dec):not(.p-exp):not(.p-obs){opacity:.55}
+.ptab tr.pr.na .pt{text-decoration:line-through;text-decoration-thickness:1px}
+.dc-na{color:var(--muted);border-style:dashed}
+.tg-ad{font:800 10px "Nunito Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--il-violet);border:1px solid currentColor;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+
+/* Decisión: 7 estados (modelo ESC) + aplicados */
+.pv-dec{grid-template-columns:repeat(4,1fr)!important;row-gap:12px}
+.pv-dec b{font-size:22px!important}
+
+/* Detalle (+): acciones del técnico */
+.pd-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line-2)}
+.pd-act .hint{font-size:12px;color:var(--muted);margin-right:auto}
+.btn.warn{color:var(--crit-ink);border-color:rgba(237,32,36,.45)}
+.btn.warn:hover{background:rgba(237,32,36,.07);border-color:var(--il-red)}
+.pd-guia{font-size:12.5px;color:var(--ink-2);background:var(--surface-2);border-radius:10px;padding:8px 11px}
+.pd-guia b{color:var(--ink)}
+.pd-hist{margin:0;padding-left:18px;font-size:12px;color:var(--muted)}
+
+/* Formulario de planes adicionales y modales */
+.modal.wide{width:min(720px,100%)}
+.modal h3{font:700 17px Poppins,sans-serif;margin:0 0 4px}
+.modal .mdesc{font-size:13px;color:var(--ink-2);margin:0 0 14px}
+.fm-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.fm-g .full{grid-column:1/-1}
+@media (max-width:620px){.fm-g{grid-template-columns:1fr}}
+textarea.input{min-height:64px;resize:vertical}
+.modal-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;flex-wrap:wrap}
+.err{color:var(--crit-ink);font-size:12.5px;font-weight:700;min-height:1em}
+
+/* ---------- inicio: crear o retomar ---------- */
+.ini{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:1000px){.ini{grid-template-columns:1fr}}
+.fm .row{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}
+.fm label{font-size:12px;color:var(--ink-2);font-weight:800;letter-spacing:.02em}
+.fm .help{font-size:12px;color:var(--muted)}
+.pl-box{display:flex;align-items:center;gap:12px;border:1.5px dashed var(--line-2);border-radius:12px;padding:12px 14px;background:var(--surface-2)}
+.pl-box.ok{border-style:solid;border-color:rgba(63,138,18,.45);background:rgba(122,201,67,.08)}
+.pl-box .pl-i{flex:1;min-width:0;font-size:13px;color:var(--ink-2)}
+.pl-box .pl-i b{display:block;color:var(--ink);font:700 14px Poppins,sans-serif}
+.fname{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.5px;background:var(--surface-3);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere;color:var(--ink)}
+.steps-i{margin:0;padding-left:20px;font-size:13px;color:var(--ink-2);line-height:1.6}
+.act-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.act-plan div{background:var(--surface-2);border-radius:10px;padding:10px 12px;min-width:0}
+.act-plan small{display:block;font:800 10.5px "Nunito Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.act-plan b{font:700 14px Poppins,sans-serif;overflow-wrap:anywhere}
+
+/* ---------- publicación ---------- */
+.pub-st{display:flex;gap:12px;align-items:flex-start;border-radius:12px;padding:12px 14px;border:1px solid var(--line);background:var(--surface-2);font-size:13px;color:var(--ink-2)}
+.pub-st b{color:var(--ink)}
+.pub-st.ok{border-color:rgba(63,138,18,.45);background:rgba(122,201,67,.08)}
+.pub-st.warn{border-color:rgba(252,212,8,.8);background:rgba(252,212,8,.1)}
+.pub-st.bad{border-color:rgba(237,32,36,.4);background:rgba(237,32,36,.06)}
+.pub-st svg{width:20px;height:20px;flex:none;margin-top:1px}
+.pub-h{width:100%;border-collapse:collapse;font-size:13px}
+.pub-h th{text-align:left;font:800 10.5px "Nunito Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 8px 6px 0;border-bottom:1px solid var(--line)}
+.pub-h td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.pub-h td.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;overflow-wrap:anywhere}
+
+/* ---------- fichas (tabla que no cabe): ubicar Observaciones ---------- */
+@container (max-width:1040px) and (min-width:560px){
+  .ptab td.p-obs{grid-column:2/7;grid-row:4;min-width:0!important}
+}
+@media (max-width:820px){
+  .ptab td.p-obs{grid-column:1/-1}
+}
