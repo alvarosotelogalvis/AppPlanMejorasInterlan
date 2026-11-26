@@ -22,23 +22,26 @@
 | [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado | 2026-11-25 | — |
 | [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado | 2026-11-25 | Reemplaza a ADR-0003 |
 | [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre reemplazado) | 2026-11-25 | Nombre reemplazado por ADR-0017 |
-| [0015](0015-sincronizacion-con-sharepoint.md) | Sincronización con la carpeta de SharePoint | Propuesto | 2026-11-25 | — |
+| [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (sujeto a prueba) | 2026-11-26 | — |
 | [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado | 2026-11-25 | Reemplaza a ADR-0007 |
 | [0017](0017-nombre-archivo-con-anio-de-4-digitos.md) | Nombre del archivo con año de 4 dígitos (`ddmmaaaa`) | Aceptado | 2026-11-26 | Reemplaza la sección de nombre de ADR-0014 |
+| [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado | 2026-11-26 | — |
+| [0019](0019-apptecnicos-construccion-y-distribucion.md) | AppTecnicos: un solo HTML construido y distribución manual | Aceptado | 2026-11-26 | — |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local con la vista SES, sin login, pide técnico/solución/cliente y publica el plan; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011
 - **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009
 - **Datos**: planes como JSON en SharePoint; SQLite solo para usuarios, permisos y bitácora de AppAdmins → ADR-0013
 - **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con planes congelados + estado SES + hash → ADR-0014 (contenido), ADR-0017 (nombre)
+- **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected` → ADR-0015
+- **AppTecnicos**: el técnico crea un plan con nombre, cliente y solución (un plan activo a la vez); un solo HTML construido desde la vista original; distribución manual; Edge/Chrome → ADR-0018, ADR-0019
 - **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
 - **Login AppAdmins**: usuario + código alfanumérico de 6 caracteres por correo (Graph) → ADR-0008, ADR-0010
 - **Roles AppAdmins**: Admin, CSM, Auditor; solo verificación; CSM limitado a clientes/soluciones asignados → ADR-0016
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
-- Mecanismo de sincronización con SharePoint → ADR-0015 (Propuesto; opción en exploración: carpeta única compartida sincronizada con OneDrive)
-- Carpeta única vs. subcarpetas por cliente; permisos de técnicos (solo agregar vs. editar)
-- Distribución y actualización de AppTecnicos a los técnicos; navegadores soportados
+- Resultado de la prueba de concepto de la carpeta sincronizada → ADR-0015
+- Cómo se cargan los perfiles de política de un cliente nuevo en la vista SES → ADR-0018
 - Sistema operativo del servidor y despliegue de AppAdmins (el usuario lo definirá)
 - Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)
 - Metodología de desarrollo (SDLC)
