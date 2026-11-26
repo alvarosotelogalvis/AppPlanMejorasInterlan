@@ -23,7 +23,7 @@ En AppPlanesDeMejora el técnico carga la plantilla de su solución y llena, pla
   - las columnas de la tabla: ID (`code`), Plan (`title`), Prioridad (`sev`), Fase (`phase`), Recomendada (`rec`), Impacto (`impact`) y Esfuerzo (`effort`);
   - el detalle: riesgo (`risk`), impacto en el negocio (`biz`), impacto del cambio (`chgImpact`), justificación (`why`), recomendación de Broadcom (`s1`), pasos (`steps`), referencias (`refs`) y fuentes.
 - Para proponer un cambio, edita el JSON o anota el código del plan y el cambio. Toda modificación sube la versión de la plantilla (`versionPlantilla`): usa 1.0.1 para correcciones de texto y 1.1.0 para planes nuevos o retirados.
-- antes de distribuir una plantilla, valídala: `python shared/herramientas/validar_plantillas.py`.
+- Antes de distribuir una plantilla, valídala: `python shared/herramientas/validar_plantillas.py`.
 
 ## 3. Preguntas para el equipo
 
