@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba carpeta SharePoint · AppTecnicos</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--tx:#1d2330;--mut:#5d6677;--bd:#dfe3ea;--pri:#1f5fbf;--ok:#1d7a3e;--err:#b42318;--warn:#9a6700;--code:#0f1420;--codetx:#d7e1f2}
+  @media (prefers-color-scheme:dark){:root{--bg:#11151c;--card:#1a2029;--tx:#e6eaf1;--mut:#9aa4b5;--bd:#2c3440;--pri:#6ea3ff;--ok:#4cc27a;--err:#ff7a6e;--warn:#e0b341;--code:#0b0e14}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+  main{max-width:880px;margin:0 auto;padding:24px 16px 48px}
+  h1{font-size:1.35rem;margin:0 0 4px}
+  h2{font-size:1.05rem;margin:0 0 12px}
+  .sub{color:var(--mut);margin:0 0 20px}
+  section{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  table{border-collapse:collapse;width:100%}
+  td{padding:4px 8px;border-bottom:1px solid var(--bd);vertical-align:top}
+  td:first-child{color:var(--mut);width:42%}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+  button.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:2px}
+  input{font:inherit;width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px}
+  .estado{margin-top:10px;font-weight:600}
+  .ok{color:var(--ok)}.err{color:var(--err)}.warn{color:var(--warn)}
+  code.nombre{display:inline-block;padding:4px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--bd);word-break:break-all}
+  pre#log{background:var(--code);color:var(--codetx);border-radius:8px;padding:12px;min-height:120px;max-height:340px;overflow:auto;white-space:pre-wrap;font:13px/1.45 Consolas,monospace;margin:0 0 10px}
+  ol{margin:0;padding-left:20px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Prueba de concepto · Publicar en la carpeta de SharePoint</h1>
+  <p class="sub">AppTecnicos · ADR-0015. Esta página no envía nada por internet: solo escribe en la carpeta que elijas; OneDrive se encarga de subirla.</p>
+
+  <section>
+    <h2>Entorno</h2>
+    <table id="entorno"></table>
+  </section>
+
+  <section>
+    <h2>1. Carpeta sincronizada</h2>
+    <div class="row">
+      <button class="pri" id="bElegir">Elegir carpeta de SharePoint</button>
+      <button id="bRevisar">Revisar carpeta</button>
+      <button id="bMarcador">Crear marcador de prueba</button>
+      <button id="bOlvidar">Olvidar carpeta</button>
+    </div>
+    <div class="estado" id="estCarpeta">Sin carpeta elegida.</div>
+  </section>
+
+  <section>
+    <h2>2. Datos del plan de mejora</h2>
+    <div class="grid">
+      <div><label for="tecnico">Nombre del técnico</label><input id="tecnico" placeholder="José Pérez" autocomplete="off"></div>
+      <div><label for="cliente">Cliente</label><input id="cliente" placeholder="ACME" autocomplete="off"></div>
+      <div><label for="solucion">Solución</label><input id="solucion" placeholder="SES" autocomplete="off"></div>
+    </div>
+    <div>Nombre del archivo: <code class="nombre" id="vista">—</code></div>
+  </section>
+
+  <section>
+    <h2>3. Publicar</h2>
+    <div class="row">
+      <button class="pri" id="bPublicar">Publicar archivo de prueba</button>
+      <button id="bDescargar">Solo descargar</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Registro</h2>
+    <pre id="log"></pre>
+    <div class="row"><button id="bCopiar">Copiar resultados</button><button id="bLimpiar">Limpiar</button></div>
+  </section>
+
+  <section>
+    <h2>Qué verificar</h2>
+    <ol>
+      <li>¿El selector deja elegir la carpeta sincronizada (OneDrive / SharePoint)?</li>
+      <li>Cierra y vuelve a abrir esta página: ¿recuerda la carpeta? ¿Cuántos clics pide para publicar?</li>
+      <li>Publica dos veces seguidas: ¿se crean <code>…_2.json</code> sin sobrescribir?</li>
+      <li>En el Explorador, ¿el archivo pasa a ✅ sincronizado y aparece en SharePoint con tu usuario como autor?</li>
+      <li>¿Aparece en SharePoint algún archivo temporal <code>.crswap</code>?</li>
+      <li>(Con TI) ¿funciona igual con el permiso de “solo agregar”?</li>
+    </ol>
+  </section>
+</main>
+
+<script>
+'use strict';
+const VERSION = 'prueba-0.1.0';
+const MARCADOR = '.planm-carpeta.json';
+const IDB = { db: 'apptec-prueba', store: 'handles', key: 'carpeta' };
+const PREF = 'apptec-prueba-datos';
+const $ = id => document.getElementById(id);
+const lineas = [];
+let carpeta = null;
+
+/* ---------- Registro ---------- */
+function log(msg, tipo = 'info') {
+  const t = new Date().toLocaleTimeString('es-CO');
+  const ic = { ok: '✔', error: '✖', warn: '!', info: '·' }[tipo] || '·';
+  lineas.push(`[${t}] ${ic} ${msg}`);
+  $('log').textContent = lineas.join('\n');
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+/* ---------- Entorno ---------- */
+function navegador() {
+  const b = navigator.userAgentData && navigator.userAgentData.brands;
+  if (b) {
+    const m = b.find(x => /Edge|Chrome|Opera|Brave/i.test(x.brand)) || b[0];
+    return `${m.brand} ${m.version}`;
+  }
+  return navigator.userAgent;
+}
+function entorno() {
+  const filas = [
+    ['Versión de la prueba', VERSION],
+    ['Navegador', navegador()],
+    ['Protocolo de la página', location.protocol],
+    ['Contexto seguro', String(window.isSecureContext)],
+    ['File System Access API', 'showDirectoryPicker' in window ? 'Disponible' : 'NO disponible'],
+    ['IndexedDB', 'indexedDB' in window ? 'Disponible' : 'NO disponible'],
+    ['crypto.subtle (SHA-256)', window.crypto && crypto.subtle ? 'Disponible' : 'NO disponible'],
+  ];
+  $('entorno').innerHTML = '';
+  for (const [k, v] of filas) {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = k;
+    const b = document.createElement('td'); b.textContent = v;
+    if (/NO disponible|false/.test(v)) b.className = 'err';
+    tr.append(a, b); $('entorno').append(tr);
+  }
+  return filas.map(([k, v]) => `${k}: ${v}`).join('\n');
+}
+
+/* ---------- IndexedDB (recordar la carpeta) ---------- */
+function abrirIdb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(IDB.db, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB.store);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idb(modo, fn) {
+  const db = await abrirIdb();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(IDB.store, modo);
+    const q = fn(tx.objectStore(IDB.store));
+    tx.oncomplete = () => { db.close(); res(q && q.result); };
+    tx.onerror = () => { db.close(); rej(tx.error); };
+  });
+}
+const idbGet = () => idb('readonly', s => s.get(IDB.key));
+const idbSet = v => idb('readwrite', s => s.put(v, IDB.key));
+const idbDel = () => idb('readwrite', s => s.delete(IDB.key));
+
+/* ---------- Nombre del archivo (ADR-0017) ---------- */
+function normalizar(txt) {
+  return String(txt || '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .split(/[^A-Za-z0-9]+/).filter(Boolean)
+    .map(p => p[0].toUpperCase() + p.slice(1))
+    .join('');
+}
+function fechaDDMMAAAA(d = new Date()) {
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + p(d.getMonth() + 1) + d.getFullYear();
+}
+function datos() {
+  return { tecnico: $('tecnico').value.trim(), cliente: $('cliente').value.trim(), solucion: $('solucion').value.trim() };
+}
+function nombreBase() {
+  const d = datos();
+  const s = normalizar(d.solucion), c = normalizar(d.cliente), t = normalizar(d.tecnico);
+  return s && c && t ? `PlanM-${s}-${c}-${t}-${fechaDDMMAAAA()}` : null;
+}
+function actualizarVista() {
+  const b = nombreBase();
+  $('vista').textContent = b ? `${b}.json` : '— completa los tres campos —';
+  try { localStorage.setItem(PREF, JSON.stringify(datos())); } catch (e) { /* sin almacenamiento */ }
+}
+
+/* ---------- Carpeta ---------- */
+async function existe(dir, nombre) {
+  try { await dir.getFileHandle(nombre); return true; }
+  catch (e) {
+    if (e.name === 'NotFoundError') return false;
+    if (e.name === 'TypeMismatchError') return true; // existe una carpeta con ese nombre
+    throw e;
+  }
+}
+async function nombreLibre(dir, base) {
+  let nombre = `${base}.json`;
+  for (let i = 2; await existe(dir, nombre); i++) {
+    if (i > 99) throw new Error('Hay demasiados archivos con el mismo nombre hoy.');
+    nombre = `${base}_${i}.json`;
+  }
+  return nombre;
+}
+async function permiso(dir, pedir) {
+  const op = { mode: 'readwrite' };
+  let st = await dir.queryPermission(op);
+  if (st !== 'granted' && pedir) st = await dir.requestPermission(op);
+  return st;
+}
+function pintarEstado(texto, clase) {
+  $('estCarpeta').textContent = texto;
+  $('estCarpeta').className = 'estado ' + (clase || '');
+}
+async function revisarCarpeta(pedir = false) {
+  if (!carpeta) { pintarEstado('Sin carpeta elegida.'); return; }
+  let st;
+  try { st = await permiso(carpeta, pedir); }
+  catch (e) { log(`No se pudo consultar el permiso: ${e.name}: ${e.message}`, 'error'); return; }
+  log(`Permiso de escritura sobre "${carpeta.name}": ${st}`, st === 'granted' ? 'ok' : 'warn');
+  if (st !== 'granted') {
+    pintarEstado(`Carpeta "${carpeta.name}" recordada · falta confirmar el permiso (se pedirá al publicar).`, 'warn');
+    return;
+  }
+  const marcador = await existe(carpeta, MARCADOR);
+  let planes = 0; const temporales = [];
+  for await (const [n, h] of carpeta.entries()) {
+    if (h.kind !== 'file') continue;
+    if (/^PlanM-.*\.json$/i.test(n)) planes++;
+    if (/\.crswap$/i.test(n)) temporales.push(n);
+  }
+  log(`Marcador ${MARCADOR}: ${marcador ? 'encontrado' : 'NO encontrado'}`, marcador ? 'ok' : 'warn');
+  log(`Archivos PlanM en la carpeta: ${planes}`);
+  if (temporales.length) log(`Archivos temporales presentes: ${temporales.join(', ')}`, 'warn');
+  pintarEstado(
+    `Carpeta "${carpeta.name}" conectada · ${planes} plan(es)` + (marcador ? ' · marcador OK' : ' · sin marcador'),
+    marcador ? 'ok' : 'warn');
+}
+async function elegir() {
+  if (!('showDirectoryPicker' in window)) {
+    log('Este navegador no permite elegir carpetas. En producción se usaría la descarga.', 'error');
+    return;
+  }
+  try {
+    const h = await window.showDirectoryPicker({ id: 'planm', mode: 'readwrite' });
+    carpeta = h;
+    log(`Carpeta elegida: "${h.name}"`, 'ok');
+    try { await idbSet(h); log('Carpeta guardada en el navegador para las próximas sesiones.', 'ok'); }
+    catch (e) { log(`No se pudo recordar la carpeta: ${e.name}: ${e.message}`, 'error'); }
+    await revisarCarpeta();
+  } catch (e) {
+    if (e.name === 'AbortError') log('Selección cancelada.');
+    else log(`Error al elegir la carpeta: ${e.name}: ${e.message}`, 'error');
+  }
+}
+async function escribir(dir, nombre, contenido) {
+  const fh = await dir.getFileHandle(nombre, { create: true });
+  const w = await fh.createWritable();
+  try { await w.write(contenido); await w.close(); }
+  catch (e) { try { await w.abort(); } catch (_) { /* ignorado */ } throw e; }
+}
+async function crearMarcador() {
+  if (!carpeta) { log('Primero elige una carpeta.', 'warn'); return; }
+  try {
+    if (await permiso(carpeta, true) !== 'granted') { log('Permiso no concedido.', 'error'); return; }
+    if (await existe(carpeta, MARCADOR)) { log('El marcador ya existe.', 'ok'); return; }
+    await escribir(carpeta, MARCADOR, JSON.stringify({
+      app: 'interlan-plan-mejora', tipo: 'marcador-carpeta', creadoEn: new Date().toISOString(),
+      nota: 'Marcador de prueba. En producción lo crea TI en la carpeta PlanesMejora.'
+    }, null, 2));
+    log('Marcador de prueba creado.', 'ok');
+    await revisarCarpeta();
+  } catch (e) { log(`Error al crear el marcador: ${e.name}: ${e.message}`, 'error'); }
+}
+
+/* ---------- Paquete de prueba ---------- */
+async function sha256(texto) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function armarPaquete() {
+  const cuerpo = {
+    app: 'interlan-plan-mejora',
+    schemaVersion: 1,
+    prueba: true,
+    generadoEn: new Date().toISOString(),
+    generadoPor: { app: 'AppTecnicos', version: VERSION, vista: 'prueba-carpeta' },
+    meta: datos(),
+    resumen: { total: 0 },
+    planes: [],
+    origen: null
+  };
+  const hash = await sha256(JSON.stringify(cuerpo));
+  return JSON.stringify({ ...cuerpo, integridad: { algoritmo: 'SHA-256', hash } }, null, 2);
+}
+function descargar(nombre, contenido) {
+  const url = URL.createObjectURL(new Blob([contenido], { type: 'application/json' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: nombre });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  log(`Descargado "${nombre}". Muévelo a la carpeta de SharePoint sincronizada.`, 'warn');
+}
+
+/* ---------- Publicar ---------- */
+async function publicar(soloDescargar = false) {
+  const base = nombreBase();
+  if (!base) { log('Completa nombre del técnico, cliente y solución.', 'error'); return; }
+  const contenido = await armarPaquete();
+  if (soloDescargar) return descargar(`${base}.json`, contenido);
+  if (!carpeta) { log('No hay carpeta elegida.', 'warn'); return descargar(`${base}.json`, contenido); }
+  $('bPublicar').disabled = true;
+  try {
+    const st = await permiso(carpeta, true);
+    if (st !== 'granted') { log(`Permiso no concedido (${st}).`, 'error'); return descargar(`${base}.json`, contenido); }
+    if (!await existe(carpeta, MARCADOR) &&
+        !confirm(`La carpeta "${carpeta.name}" no tiene el marcador ${MARCADOR}.\n\nEn producción no se permitiría publicar aquí. ¿Publicar de todos modos (solo prueba)?`)) {
+      log('Publicación cancelada: carpeta sin marcador.', 'warn'); return;
+    }
+    const nombre = await nombreLibre(carpeta, base);
+    const t0 = performance.now();
+    await escribir(carpeta, nombre, contenido);
+    log(`Publicado "${nombre}" (${contenido.length} bytes, ${Math.round(performance.now() - t0)} ms). Revisa el ícono de OneDrive y luego SharePoint.`, 'ok');
+    await revisarCarpeta();
+  } catch (e) {
+    log(`Error al publicar: ${e.name}: ${e.message}`, 'error');
+    descargar(`${base}.json`, contenido);
+  } finally {
+    $('bPublicar').disabled = false;
+  }
+}
+
+/* ---------- Inicio ---------- */
+async function copiar() {
+  const texto = `== Entorno ==\n${entorno()}\n\n== Registro ==\n${lineas.join('\n')}`;
+  try { await navigator.clipboard.writeText(texto); log('Resultados copiados al portapapeles.', 'ok'); }
+  catch (e) {
+    const r = document.createRange(); r.selectNodeContents($('log'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    log('No se pudo copiar automáticamente: el registro quedó seleccionado, usa Ctrl+C.', 'warn');
+  }
+}
+async function iniciar() {
+  const info = entorno();
+  log(`Página abierta. ${info.split('\n').slice(1, 5).join(' · ')}`);
+  try {
+    const d = JSON.parse(localStorage.getItem(PREF) || '{}');
+    for (const k of ['tecnico', 'cliente', 'solucion']) if (d[k]) $(k).value = d[k];
+  } catch (e) { /* sin almacenamiento */ }
+  actualizarVista();
+  for (const k of ['tecnico', 'cliente', 'solucion']) $(k).addEventListener('input', actualizarVista);
+  $('bElegir').onclick = elegir;
+  $('bRevisar').onclick = () => revisarCarpeta(true);
+  $('bMarcador').onclick = crearMarcador;
+  $('bOlvidar').onclick = async () => {
+    carpeta = null;
+    try { await idbDel(); } catch (e) { /* ignorado */ }
+    pintarEstado('Sin carpeta elegida.'); log('Carpeta olvidada.');
+  };
+  $('bPublicar').onclick = () => publicar(false);
+  $('bDescargar').onclick = () => publicar(true);
+  $('bCopiar').onclick = copiar;
+  $('bLimpiar').onclick = () => { lineas.length = 0; $('log').textContent = ''; };
+
+  if (!('indexedDB' in window)) return;
+  try {
+    const h = await idbGet();
+    if (h) { carpeta = h; log(`Carpeta recordada de una sesión anterior: "${h.name}"`, 'ok'); await revisarCarpeta(false); }
+    else log('No hay carpeta recordada de sesiones anteriores.');
+  } catch (e) { log(`No se pudo leer la carpeta recordada: ${e.name}: ${e.message}`, 'error'); }
+}
+iniciar();
+</script>
+</body>
+</html>

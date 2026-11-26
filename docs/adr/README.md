@@ -22,7 +22,7 @@
 | [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado | 2026-11-25 | — |
 | [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado | 2026-11-25 | Reemplaza a ADR-0003 |
 | [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre reemplazado) | 2026-11-25 | Nombre reemplazado por ADR-0017 |
-| [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (sujeto a prueba) | 2026-11-26 | — |
+| [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (prueba superada; falta permiso "solo agregar" con TI) | 2026-11-26 | — |
 | [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado | 2026-11-25 | Reemplaza a ADR-0007 |
 | [0017](0017-nombre-archivo-con-anio-de-4-digitos.md) | Nombre del archivo con año de 4 dígitos (`ddmmaaaa`) | Aceptado | 2026-11-26 | Reemplaza la sección de nombre de ADR-0014 |
 | [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado | 2026-11-26 | — |
@@ -42,7 +42,7 @@
 - **Roles AppAdmins**: Admin, CSM, Auditor; solo verificación; CSM limitado a clientes/soluciones asignados → ADR-0016
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
-- Resultado de la prueba de concepto de la carpeta sincronizada → ADR-0015
+- Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva → ADR-0015
 - Cómo se cargan los perfiles de política de un cliente nuevo en la vista SES → ADR-0018
 - Sistema operativo del servidor y despliegue de AppAdmins (el usuario lo definirá)
 - Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)

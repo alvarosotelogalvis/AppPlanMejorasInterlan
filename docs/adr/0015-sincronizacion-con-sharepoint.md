@@ -1,7 +1,8 @@
 # ADR-0015 — Sincronización con una carpeta única de SharePoint vía OneDrive
 
-- **Estado**: Aceptado (sujeto a la prueba de concepto descrita en "Cumplimiento / verificación")
+- **Estado**: Aceptado — prueba de concepto superada el 2026-11-26 ([resultados](../../AppTecnicos/pruebas/RESULTADOS-prueba-carpeta.md)); pendiente validar el permiso de "solo agregar" con TI
 - **Fecha**: 2026-11-26
+- **Fecha de cambio de estado**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo) eligió carpeta única compartida y técnicos con permiso de solo agregar; mecanismo propuesto por agente de IA
 - **Relacionado con**: ADR-0010, ADR-0011, ADR-0013, ADR-0014, ADR-0017
 - **Origen en la guía**: `01-Comun-Transversal.md` §6 · `04-App-Escritorio.md` §4–§5
