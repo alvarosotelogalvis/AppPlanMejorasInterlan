@@ -1,0 +1,168 @@
+/* Pruebas unitarias del núcleo de AppPlanesDeMejora.
+   Ejecutar:  node --test AppTecnicos/pruebas/unitarias/ */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const N = require('../../src/js/nucleo.js');
+
+const RAIZ = path.resolve(__dirname, '../../..');
+const plantilla = cod => JSON.parse(fs.readFileSync(path.join(RAIZ, 'shared/plantillas', cod + '.json'), 'utf8'));
+const AHORA = new Date(2026, 10, 26, 9, 30, 0); // 26-nov-2026 09:30 local
+const nuevo = (cod = 'SES') => N.crearPlan({ tecnico: 'José Pérez', cliente: 'Distribuidora de Bogotá', plantilla: plantilla(cod), hashPlantilla: 'abc', ahora: AHORA });
+
+test('normalizar: tildes, espacios, puntos y CamelCase (ADR-0018)', () => {
+  assert.equal(N.normalizar('José Pérez'), 'JosePerez');
+  assert.equal(N.normalizar('A.C.M.E'), 'ACME');
+  assert.equal(N.normalizar('acme'), 'Acme');
+  assert.equal(N.normalizar('Distribuidora de Bogotá'), 'DistribuidoraDeBogota');
+  assert.equal(N.normalizar('  Ñandú  S.A.S. '), 'NanduSAS');
+  assert.equal(N.normalizar('---'), '');
+});
+
+test('nombre del archivo: formato ddmmaaaa y validación con calendario (ADR-0017)', () => {
+  const base = N.nombreBase({ solucion: 'SES', cliente: 'Distribuidora de Bogotá', tecnico: 'José Pérez' }, AHORA);
+  assert.equal(base, 'PlanM-SES-DistribuidoraDeBogota-JosePerez-26112026');
+  assert.ok(N.nombreValido(base + '.json'));
+  assert.ok(N.nombreValido(base + '_2.json'));
+  assert.ok(!N.nombreValido('PlanM-SES-A-B-31022026.json'), '31 de febrero no existe');
+  assert.ok(!N.nombreValido('PlanM-SES-A-B-261126.json'), 'año de 2 dígitos');
+  assert.ok(!N.nombreValido('PlanM-SES-A B-C-26112026.json'));
+  assert.throws(() => N.nombreBase({ solucion: 'SES', cliente: '¿?', tecnico: 'X' }), /Faltan datos/);
+});
+
+test('las plantillas del repositorio son válidas para la app', () => {
+  for (const cod of ['SES', 'ESC']) assert.deepEqual(N.validarPlantilla(plantilla(cod)), [], cod);
+  assert.ok(N.validarPlantilla({ app: 'otra' }).length > 0);
+  const mala = plantilla('ESC'); mala.planes[1].code = mala.planes[0].code;
+  assert.ok(N.validarPlantilla(mala).some(e => /repetido/.test(e)));
+});
+
+test('crear plan: copia la plantilla y deja vacíos los campos del técnico', () => {
+  const p = nuevo();
+  assert.equal(p.meta.solucion, 'SES');
+  assert.equal(p.meta.cliente, 'Distribuidora de Bogotá');
+  assert.equal(p.planes.length, plantilla('SES').planes.length);
+  for (const x of p.planes) {
+    assert.equal(x.origen, 'plantilla');
+    assert.equal(x.cur, ''); assert.equal(x.decision, 'pendiente'); assert.equal(x.observaciones, ''); assert.equal(x.noAplica, false);
+  }
+  assert.throws(() => N.crearPlan({ tecnico: '', cliente: 'X', plantilla: plantilla('SES') }), /técnico/);
+  assert.throws(() => N.crearPlan({ tecnico: 'A', cliente: ' ', plantilla: plantilla('SES') }), /cliente/);
+  assert.throws(() => N.crearPlan({ tecnico: 'A', cliente: 'B', plantilla: { app: 'x' } }), /plantilla no es válida/);
+});
+
+test('decisión: fecha automática, historial y "Aplicado en consola" (ADR-0024)', () => {
+  const p = nuevo(), id = p.planes[0].id;
+  N.setDecision(p, id, 'aprobado', AHORA);
+  let x = p.planes[0];
+  assert.equal(x.decDate, '2026-11-26'); assert.equal(x.doneDate, null);
+  N.setDecision(p, id, 'implementado', new Date(2026, 10, 28));
+  assert.equal(x.doneDate, '2026-11-28');
+  N.setDecision(p, id, 'verificado', new Date(2026, 11, 2));
+  assert.equal(x.doneDate, '2026-11-28', 'se conserva al verificar');
+  N.setDecision(p, id, 'en_curso', new Date(2026, 11, 3));
+  assert.equal(x.doneDate, null, 'se borra al volver a otro estado');
+  N.setDecision(p, id, 'pendiente', new Date(2026, 11, 4));
+  assert.equal(x.decDate, null);
+  assert.deepEqual(x.decHist.map(h => h.a), ['aprobado', 'implementado', 'verificado', 'en_curso', 'pendiente']);
+  assert.throws(() => N.setDecision(p, id, 'otro'), /no válida/);
+});
+
+test('campos editables: el técnico solo cambia Actual y Observaciones en planes de plantilla', () => {
+  const p = nuevo(), id = p.planes[0].id;
+  N.setCampo(p, id, 'cur', 'Tamper Protection: Off');
+  N.setCampo(p, id, 'observaciones', 'x'.repeat(3000));
+  assert.equal(p.planes[0].cur, 'Tamper Protection: Off');
+  assert.equal(p.planes[0].observaciones.length, N.MAX_OBS);
+  assert.throws(() => N.setCampo(p, id, 'title', 'Otro'), /no se puede editar/);
+  assert.throws(() => N.setCampo(p, id, 'rec', 'Otra'), /no se puede editar/);
+});
+
+test('"No aplica" exige motivo y bloquea la decisión', () => {
+  const p = nuevo(), id = p.planes[1].id;
+  assert.throws(() => N.setNoAplica(p, id, true, '  '), /motivo/);
+  N.setNoAplica(p, id, true, 'El cliente no usa macOS');
+  assert.equal(p.planes[1].noAplica, true);
+  assert.equal(p.planes[1].observaciones, 'El cliente no usa macOS');
+  assert.throws(() => N.setDecision(p, id, 'aprobado'), /No aplica/);
+  const r = N.resumen(p);
+  assert.equal(r.noAplica, 1); assert.equal(r.aplicables, r.total - 1);
+  N.setNoAplica(p, id, false);
+  assert.equal(p.planes[1].noAplica, false);
+});
+
+test('planes adicionales: código AD-NN, grupo propio y todos los campos editables', () => {
+  const p = nuevo();
+  const a = N.agregarPlan(p, { title: 'Revisar exclusiones', rec: 'Sin exclusiones amplias', sev: 'high', impact: 'Alto', effort: 'Bajo' }, AHORA);
+  assert.equal(a.code, 'AD-01'); assert.equal(a.origen, 'propio'); assert.equal(a.phase, 1); assert.equal(a.grupo, 'adicionales');
+  assert.ok(p.grupos.some(g => g.id === 'adicionales'));
+  N.setCampo(p, a.id, 'title', 'Revisar exclusiones de Allow List');
+  N.setCampo(p, a.id, 'phase', '3');
+  assert.equal(a.phase, 3);
+  const b = N.agregarPlan(p, { title: 'Otro', rec: 'R' });
+  assert.equal(b.code, 'AD-02');
+  N.eliminarPlan(p, a.id);
+  const c = N.agregarPlan(p, { title: 'Tercero', rec: 'R' });
+  assert.equal(c.code, 'AD-03', 'no reutiliza códigos eliminados');
+  assert.throws(() => N.agregarPlan(p, { title: '', rec: 'R' }), /nombre del plan/);
+});
+
+test('eliminar y restaurar dejan trazabilidad', () => {
+  const p = nuevo(), x = p.planes[2];
+  N.eliminarPlan(p, x.id, AHORA);
+  assert.ok(!p.planes.includes(x));
+  assert.equal(p.planesEliminados[0].code, x.code);
+  N.restaurarPlan(p, x.id);
+  assert.ok(p.planes.includes(x));
+  assert.equal(p.planesEliminados.length, 0);
+});
+
+test('JSON canónico: claves ordenadas, sin espacios, igual que Python sort_keys', () => {
+  assert.equal(N.canonico({ b: 1, a: [true, null, 'ñ'], c: { z: 1, y: 'x"y' } }), '{"a":[true,null,"ñ"],"b":1,"c":{"y":"x\\"y","z":1}}');
+});
+
+test('paquete publicado: firma, verificación e integridad alterada', async () => {
+  const p = nuevo();
+  N.setDecision(p, p.planes[0].id, 'implementado', AHORA);
+  N.eliminarPlan(p, p.planes[3].id, AHORA);
+  const paq = await N.firmar(N.armarPaquete(p, AHORA));
+  assert.equal(paq.app, 'interlan-plan-mejora');
+  assert.equal(paq.schemaVersion, 1);
+  assert.equal(paq.integridad.algoritmo, 'SHA-256');
+  assert.match(paq.integridad.hash, /^[0-9a-f]{64}$/);
+  assert.equal(paq.planes.find(x => x.decision === 'implementado').state, 'aplic');
+  assert.equal(paq.planesEliminados.length, 1);
+  assert.equal(paq.planesEliminados[0].plan, undefined, 'no publica el contenido del plan eliminado');
+  assert.ok(await N.verificarIntegridad(paq));
+  const alterado = JSON.parse(JSON.stringify(paq)); alterado.planes[0].cur = 'editado a mano';
+  assert.equal(await N.verificarIntegridad(alterado), false);
+});
+
+test('retomar un plan publicado conserva lo llenado y la secuencia de adicionales', async () => {
+  const p = nuevo('ESC');
+  N.setCampo(p, p.planes[0].id, 'cur', 'SPF Off');
+  N.setDecision(p, p.planes[0].id, 'aprobado', AHORA);
+  N.agregarPlan(p, { title: 'Adicional', rec: 'R' });
+  N.agregarPlan(p, { title: 'Adicional 2', rec: 'R' });
+  const paq = JSON.parse(JSON.stringify(await N.firmar(N.armarPaquete(p, AHORA))));
+  assert.equal(N.tipoArchivo(paq), 'publicado');
+  const r = N.planDesdePublicado(paq);
+  const x = r.planes.find(y => y.id === p.planes[0].id);
+  assert.equal(x.cur, 'SPF Off'); assert.equal(x.decision, 'aprobado'); assert.equal(x.state, undefined);
+  assert.equal(r.meta.cliente, 'Distribuidora de Bogotá');
+  assert.equal(r.secuenciaAdicional, 2);
+  assert.equal(N.agregarPlan(r, { title: 'Nuevo', rec: 'R' }).code, 'AD-03');
+  assert.throws(() => N.planDesdePublicado({ app: 'interlan-plan-mejora', schemaVersion: 9 }), /no es válido/);
+});
+
+test('publicar exige motivo en "No aplica"; el respaldo no lo exige', async () => {
+  const p = nuevo(), id = p.planes[0].id;
+  N.setNoAplica(p, id, true, 'Motivo');
+  N.setCampo(p, id, 'observaciones', '');
+  assert.match(N.erroresPublicacion(p)[0], /No aplica/);
+  assert.throws(() => N.armarPaquete(p), /No se puede publicar/);
+  const resp = N.armarPaquete(p, AHORA, { validar: false });
+  assert.equal(resp.planes.find(x => x.id === id).noAplica, true);
+});
