@@ -1,0 +1,1014 @@
+{
+  "app": "interlan-plan-mejora-plantilla",
+  "schemaVersion": 1,
+  "solucion": {
+    "codigo": "ESC",
+    "nombre": "Symantec Email Security.cloud"
+  },
+  "versionPlantilla": "1.0.0",
+  "fechaPlantilla": "2026-11-26",
+  "descripcion": "Catálogo de planes de mejora para Symantec Email Security.cloud (Broadcom): configuraciones y políticas, tecnologías de protección, cobertura del servicio, higiene de consola y gobierno. Sin datos de clientes: Actual, Decisión y Observaciones los llena el técnico.",
+  "fuente": "Catálogo de la vista de referencia Assessment ESC",
+  "fases": {
+    "1": {
+      "l": "Fase 1 · Inmediata",
+      "w": "0 – 30 días"
+    },
+    "2": {
+      "l": "Fase 2 · Corto plazo",
+      "w": "30 – 60 días"
+    },
+    "3": {
+      "l": "Fase 3 · Consolidación",
+      "w": "60 – 90 días"
+    }
+  },
+  "grupos": [
+    {
+      "id": "pol",
+      "nombre": "Configuraciones y políticas",
+      "sub": "Configuración de Anti-Spam, Data Protection y las políticas de protección",
+      "prefijo": "PM",
+      "color": "#000000"
+    },
+    {
+      "id": "tec",
+      "nombre": "Tecnologías de protección",
+      "sub": "Capacidades del servicio sin habilitar",
+      "prefijo": "TEC",
+      "color": "#0000FF"
+    },
+    {
+      "id": "cob",
+      "nombre": "Cobertura del servicio",
+      "sub": "Enrutamiento, autenticación de dominios y Microsoft 365",
+      "prefijo": "COB",
+      "color": "#7AC943"
+    },
+    {
+      "id": "hig",
+      "nombre": "Higiene de consola",
+      "sub": "Listas, excepciones, remitentes aprobados y dominios personalizados",
+      "prefijo": "HIG",
+      "color": "#F7931E"
+    },
+    {
+      "id": "gob",
+      "nombre": "Gobierno y operación",
+      "sub": "Monitoreo, respuesta, identidad y acceso a la consola",
+      "prefijo": "GOB",
+      "color": "#ED2024"
+    }
+  ],
+  "planes": [
+    {
+      "id": "esc.pol.p_spfdmarc",
+      "grupo": "pol",
+      "code": "PM-01",
+      "title": "Aplicar SPF y DMARC con acción progresiva hasta cuarentena",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Anti-Spam · SPF y DMARC",
+      "curGuia": "Estado de SPF y DMARC en Anti-Spam (On/Off), acción configurada ante fallos y volumen detectado según el indicador del servicio.",
+      "rec": "Cuarentena para los fallos de SPF y DMARC tras un periodo de monitoreo, con aprobaciones solo SPF/DMARC para remitentes legítimos",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Correos que suplantan el dominio del remitente y fallan SPF o DMARC llegan al buzón con solo un encabezado.",
+      "biz": "Fraude por correo (BEC) y phishing que usa dominios de terceros o de la propia organización.",
+      "chgImpact": "Posible retención de correo legítimo de terceros mal configurados; se mitiga con el monitoreo previo y aprobaciones solo SPF/DMARC.",
+      "why": "Los tres mecanismos están habilitados pero no actúan: el filtrado de autenticación no protege.",
+      "s1": "Broadcom recomienda empezar con una acción suave y, con resultados satisfactorios, pasar a bloquear o poner en cuarentena; los mensajes en cuarentena se ven en Track and Trace y se conservan 14 días.",
+      "benefit": "El correo que falla la autenticación deja de llegar al usuario.",
+      "ms": "F1 · Inventario de emisores y dos semanas de monitoreo → F2 · Cuarentena en el dominio piloto → F3 · Extensión a la configuración global",
+      "steps": [
+        "Inventariar los emisores legítimos de terceros y validar su alineación SPF/DKIM",
+        "Revisar dos semanas de mensajes con encabezado de fallo (monitoreo del modo actual)",
+        "Aprobar solo para SPF/DMARC los remitentes legítimos que fallan (coordinado con HIG-04)",
+        "Pasar a cuarentena en un dominio piloto, que vuelve temporalmente a configuración personalizada solo para el piloto",
+        "Extender a la configuración global en el orden acordado con el cliente"
+      ],
+      "refs": {
+        "nist": "PR.DS-02 · DE.CM-09",
+        "sp": "SC-8 · SI-8",
+        "iso": "A.5.14 · A.8.23",
+        "cis": "9.5",
+        "mitre": "T1566 · T1656",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "Antispam best practice settings (KB 178322)",
+          "u": "https://knowledge.broadcom.com/external/article/178322/antispam-best-practice-settings.html"
+        },
+        {
+          "t": "Enforce SPF for a domain protected by Email Security.cloud (KB 178680)",
+          "u": "https://knowledge.broadcom.com/external/article/178680/enforce-spf-for-a-domain-protected-by-em.html"
+        }
+      ]
+    },
+    {
+      "id": "esc.pol.p_ctblock",
+      "grupo": "pol",
+      "code": "PM-02",
+      "title": "Activar la regla «If Malicious URL Scan Verdict Is True Then Block»",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Click-time Protection Policy",
+      "curGuia": "Estado de la regla de bloqueo por veredicto malicioso en Click-time Protection Policy y reglas activas (categorías y Default).",
+      "rec": "Regla 1 habilitada, por encima de las reglas de categoría",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Una URL con veredicto malicioso que no cae en las seis categorías se permite al clic.",
+      "biz": "Robo de credenciales y descarga de malware desde enlaces del correo.",
+      "chgImpact": "Bajo: solo bloquea URL con veredicto malicioso.",
+      "why": "Es la regla de bloqueo más directa y hoy está apagada.",
+      "benefit": "Bloqueo al clic de todo enlace con veredicto malicioso.",
+      "steps": [
+        "Validar el orden de evaluación de las reglas",
+        "Probar el comportamiento con una URL de prueba",
+        "Habilitar la regla 1 en ventana de cambio con monitoreo reforzado (piloto si la consola permite acotar la política)",
+        "Revisar los bloqueos durante una semana"
+      ],
+      "refs": {
+        "nist": "DE.CM-09 · PR.PS-01",
+        "sp": "SI-3 · SC-7",
+        "iso": "A.8.23",
+        "cis": "9.3",
+        "mitre": "T1566.002 · T1204.001",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.pol.p_sig",
+      "grupo": "pol",
+      "code": "PM-03",
+      "title": "Cambiar a cuarentena la acción del sistema de firmas",
+      "sev": "med",
+      "phase": 1,
+      "sec": "Anti-Spam · Sistema de firmas",
+      "curGuia": "Estado del sistema de firmas de Anti-Spam, acción configurada y volumen de detecciones entregadas.",
+      "rec": "Detecciones del sistema de firmas en cuarentena",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Spam y phishing masivo ya reconocido por firma llega al usuario.",
+      "biz": "Exposición de los usuarios a campañas conocidas y pérdida de productividad.",
+      "chgImpact": "Bajo: los mensajes identificados por firma pasan a cuarentena y se pueden liberar.",
+      "why": "La detección por firma tiene baja tasa de falsos positivos; entregar el correo anula su valor. Va en fase 1 como victoria rápida y reversible, después de HIG-01.",
+      "s1": "Buena práctica: políticas diferenciadas de bloqueo, cuarentena o entrega según la naturaleza de la detección; las detecciones por firma, de baja tasa de falsos positivos, van a cuarentena.",
+      "benefit": "Menos correo malicioso conocido en los buzones.",
+      "steps": [
+        "Revisar dos semanas de detecciones con encabezado (propuesta de Interlan)",
+        "Cambiar la acción a cuarentena en un dominio piloto (configuración personalizada temporal)",
+        "Extender a la configuración global",
+        "Monitorear las liberaciones de cuarentena durante una semana"
+      ],
+      "refs": {
+        "nist": "DE.CM-09 · PR.PS-01",
+        "sp": "SI-3 · SI-8",
+        "iso": "A.8.7",
+        "cis": "9.7",
+        "mitre": "T1566",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "Antispam best practice settings (KB 178322)",
+          "u": "https://knowledge.broadcom.com/external/article/178322/antispam-best-practice-settings.html"
+        }
+      ]
+    },
+    {
+      "id": "esc.pol.p_stp",
+      "grupo": "pol",
+      "code": "PM-04",
+      "title": "Habilitar la regla de dominios creados hace menos de 30 días en Scan-time Protection Policy",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Scan-time Protection Policy",
+      "curGuia": "Si existe una regla por antigüedad de dominio en Scan-time Protection Policy: estado, condiciones y acción.",
+      "rec": "Habilitada tras un piloto, con aprobaciones para remitentes nuevos legítimos y luego combinada con reputación o autenticación",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Campañas desde dominios recién registrados pasan sin evaluación reforzada.",
+      "biz": "Phishing dirigido con infraestructura nueva que evade las listas de reputación.",
+      "chgImpact": "Medio: posibles falsos positivos de remitentes nuevos legítimos. Se mitiga con dos semanas de solo señal («Apply Annotation») antes de retener correo.",
+      "why": "La regla valida la antigüedad del dominio en tres puntos del mensaje (dominio del sobre, From/Reply-To y HELO); basta con que uno cumpla. Como usa la antigüedad como único criterio, se habilita con piloto y revisión de la cuarentena.",
+      "s1": "Buena práctica: reforzar la evaluación de dominios con menos de 30 días combinada con evidencia adicional de riesgo (reputación o resultado de autenticación).",
+      "benefit": "Contención de campañas nuevas antes de que existan firmas.",
+      "steps": [
+        "Construir o revisar la regla de antigüedad de dominio (dominio del sobre, From/Reply-To o HELO con menos de 30 días → cuarentena) y obtener la autorización para habilitarla",
+        "Piloto de solo señal: habilitarla dos semanas con la acción «Apply Annotation» y revisar qué correo marca",
+        "Pasar a cuarentena y decidir con el cliente si es la del usuario (el destinatario puede liberar) o la de administrador",
+        "Aprobar a los remitentes nuevos legítimos detectados en el piloto",
+        "Evaluar con el cliente agregar reputación o resultado de autenticación como segunda condición"
+      ],
+      "refs": {
+        "nist": "DE.CM-09 · DE.AE-02",
+        "sp": "SI-3 · SI-4",
+        "iso": "A.8.7 · A.8.16",
+        "cis": "9.7",
+        "mitre": "T1566 · T1583.001",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.pol.p_lang",
+      "grupo": "pol",
+      "code": "PM-05",
+      "title": "Activar el filtrado de correo en idiomas ajenos a la operación (p. ej., japonés) con excepciones de negocio",
+      "sev": "low",
+      "phase": 2,
+      "sec": "Data Protection · contenido por idioma",
+      "curGuia": "Si existe una política de Data Protection por idioma o juego de caracteres: estado, prioridad, patrón, alcance y acción.",
+      "rec": "Activa tras una semana en «Solo registrar», con el patrón alineado y excepciones para remitentes de negocio",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Boletines y spam en idiomas sin relación con la operación llegan al buzón: suelen venir de dominios de alta reputación (plataformas de envío masivo) y superan SPF, DKIM y DMARC.",
+      "biz": "Pérdida de productividad y un canal que el phishing puede aprovechar con remitentes legítimos.",
+      "chgImpact": "Medio: puede retener correo de negocio legítimo (reportes de proveedores o notificaciones de servicios en la nube) en el que el idioma aparece solo en un nombre o en el hilo; se mitiga con la semana en «Solo registrar» y las excepciones de negocio.",
+      "why": "Complementa al antispam cuando el correo autentica bien y no trae contenido malicioso. Si la política se ubica antes de las excepciones «Permitir» de Data Protection, no hereda esas exclusiones. Fase 2: requiere definir excepciones antes de producción.",
+      "benefit": "Menos correo no deseado en idiomas ajenos a la operación sin retener correo de negocio.",
+      "steps": [
+        "Alinear el patrón de la expresión regular (p. ej., 3 o más caracteres hiragana o katakana seguidos) con la descripción de la política",
+        "Definir con el cliente las excepciones de negocio (remitentes y dominios) y si se analizan los adjuntos",
+        "Activar la política una semana con la acción «Solo registrar» y revisar las coincidencias",
+        "Cambiar la acción a cuarentena con notificación al administrador",
+        "Revisar semanalmente la cuarentena y las liberaciones durante el primer mes"
+      ],
+      "refs": {
+        "nist": "DE.CM-09 · PR.PS-01",
+        "sp": "SI-8",
+        "iso": "A.5.14 · A.8.7",
+        "cis": "9.7",
+        "mitre": "T1566",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.pol.p_attach",
+      "grupo": "pol",
+      "code": "PM-06",
+      "title": "Bloquear adjuntos de alto riesgo y evaluar las reglas de ejecutables antes de las excepciones",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Data Protection · adjuntos de alto riesgo",
+      "curGuia": "Orden de las políticas de Data Protection: excepciones «Permitir» frente a las reglas de ejecutables y de adjuntos de alto riesgo (HTML, SVG, ISO, LNK, OneNote, comprimidos) y su acción.",
+      "rec": "Reglas de ejecutables y de adjuntos de alto riesgo por encima de las excepciones, con cuarentena; excepciones acotadas a remitente y tipo de archivo",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Un correo que coincide con cualquiera de esas excepciones no pasa por las reglas de Data Protection que bloquean ejecutables y adjuntos de alto riesgo. El antimalware y Cynic se evalúan aparte según el orden de escaneo del servicio (validar el alcance exacto con Broadcom).",
+      "biz": "Infección de estaciones por adjuntos, la vía principal de ransomware y robo de credenciales con HTML o SVG.",
+      "chgImpact": "Medio: flujos de negocio que hoy intercambian ZIP, PDF o XLSX con exclusión pueden retenerse; se mitiga acotando cada excepción al remitente y tipo exactos.",
+      "why": "Si las excepciones «Permitir» que detienen la evaluación están por encima de las reglas de ejecutables, ganan sobre el bloqueo de ejecutables de Data Protection.",
+      "s1": "Broadcom documenta cómo bloquear archivos potencialmente maliciosos y adjuntos protegidos con contraseña con políticas de Data Protection, y publica buenas prácticas del servicio.",
+      "benefit": "Ningún ejecutable ni adjunto de alto riesgo llega al usuario por una excepción amplia.",
+      "ms": "F1 · Exportar las políticas y revisar las excepciones con el cliente → F2 · Reordenar las reglas y crear la regla de adjuntos de alto riesgo",
+      "steps": [
+        "Coordinar con PM-08: una sola exportación y un solo reordenamiento de Data Protection",
+        "Exportar las políticas de Data Protection con condiciones, alcance y acción",
+        "Revisar con el cliente cada excepción «Permitir» que detiene la evaluación y acotarla a remitente y tipo de archivo",
+        "Crear o ajustar la regla de adjuntos de alto riesgo (HTML, SVG, ISO, IMG, LNK, OneNote, comprimidos con contraseña) en cuarentena",
+        "Subir las reglas de ejecutables y adjuntos por encima de las excepciones en ventana de cambio",
+        "Revisar la cuarentena y las liberaciones durante dos semanas"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · DE.CM-09",
+        "sp": "SI-3 · SI-8",
+        "iso": "A.8.7",
+        "cis": "9.6 · 9.7",
+        "mitre": "T1566.001 · T1204.002",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.2.1 · 5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "Block potentially malicious files with a Data Protection policy (KB 178860)",
+          "u": "https://knowledge.broadcom.com/external/article/178860/block-potentially-malicious-files-with-a.html"
+        },
+        {
+          "t": "How to add a condition for password-protected attachment to a policy (KB 162724)",
+          "u": "https://knowledge.broadcom.com/external/article/162724/how-to-add-a-condition-for-passwordprote.html"
+        },
+        {
+          "t": "Email Data Protection Service Best Practices for Email Security.cloud (KB 179084)",
+          "u": "https://knowledge.broadcom.com/external/article/179084/email-data-protection-service-best-pract.html"
+        },
+        {
+          "t": "Orden de escaneo de Email Security.cloud (artículo 161438)",
+          "u": "https://knowledge.broadcom.com/external/article?articleNumber=161438"
+        }
+      ]
+    },
+    {
+      "id": "esc.pol.p_banner",
+      "grupo": "pol",
+      "code": "PM-07",
+      "title": "Agregar un banner de advertencia al correo externo",
+      "sev": "low",
+      "phase": 3,
+      "sec": "Anotaciones · correo externo",
+      "curGuia": "Anotaciones configuradas para el correo externo y si Data Protection etiqueta el asunto.",
+      "rec": "Banner breve en el correo entrante de remitentes externos, aplicado con la acción «Apply Annotation» de Scan-time Protection Policy y con excepciones para notificaciones internas",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "El usuario no distingue un correo externo que suplanta a un compañero o directivo.",
+      "biz": "Fraude por suplantación interna (BEC) que se apoya en la confianza del usuario.",
+      "chgImpact": "Bajo: cambia la apariencia del correo; algunos flujos automáticos pueden requerir excepción.",
+      "why": "Complementa TEC-01 y COB-02 con una señal visible para el usuario. La consola indica que las anotaciones se aplican desde la acción «Apply Annotation» de Scan-time Protection Policy.",
+      "s1": "Las anotaciones de Email Security.cloud son banners de texto o HTML que se agregan al inicio del correo desde Scan-time Protection Policy.",
+      "benefit": "Los usuarios identifican de inmediato el correo que viene de fuera.",
+      "steps": [
+        "Acordar con el cliente el texto del banner y las excepciones",
+        "Crear la anotación en Plataforma › Anotaciones",
+        "Crear la regla en Scan-time Protection Policy para remitentes externos",
+        "Probar con un grupo piloto",
+        "Extender a toda la organización"
+      ],
+      "refs": {
+        "nist": "PR.AT-01 · PR.PS-01",
+        "sp": "AT-2 · SI-8",
+        "iso": "A.6.3",
+        "cis": "9.7 · 14.2",
+        "mitre": "T1566 · T1656",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.pol.p_echo",
+      "grupo": "pol",
+      "code": "PM-08",
+      "title": "Validar la protección contra EchoSpoofing y acotar sus excepciones",
+      "sev": "high",
+      "phase": 2,
+      "sec": "Data Protection · EchoSpoofing",
+      "curGuia": "Política Anti-Spoofing (EchoSpoofing): estado, dirección, acción y prioridad; excepciones y políticas «Permitir» que se evalúan antes; relevo de salida usado.",
+      "rec": "Reglas iguales a la KB 375474 con todos los dominios propios y las IP de los gateways de salida como excepción, ninguna política «Permitir» de salida que la evite y sin dependencia del grupo de IP de alto riesgo de Microsoft",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Un atacante con su propio tenant de Microsoft 365 envía por el relevo hacia Broadcom correo que suplanta los dominios propios; sale firmado con DKIM y desde IP autorizadas en el SPF propio, por lo que llega a la bandeja de clientes y socios.",
+      "biz": "Fraude a clientes y proveedores con la marca de la organización y daño reputacional; los dominios pueden entrar en listas de bloqueo.",
+      "chgImpact": "Medio: una excepción incompleta retiene correo saliente legítimo (KB 432197); se valida primero con el registro de la política.",
+      "why": "Prioridad alta cuando la organización cumple la condición del ataque (salida por Microsoft 365) y hay políticas «Permitir» que se evalúan antes que la protección. Inicia en la fase 2 porque depende de PM-06, que reordena las mismas políticas de Data Protection. Broadcom documenta esta política para Email Security.cloud y Symantec reportó en junio de 2025 una variante nueva de EchoSpoofing que usa conectores hacia el proveedor de seguridad del correo.",
+      "s1": "KB 375474: política de Data Protection saliente «Anti-Spoofing» con una regla que detecta X-OriginatorOrg y otra que exceptúa los dominios y gateways propios, empezando en «Log Only».",
+      "benefit": "El correo que suplanta los dominios propios por el relevo de Microsoft 365 queda retenido antes de salir hacia terceros.",
+      "steps": [
+        "Exportar la configuración actual de la política Anti-Spoofing y de su excepción antes de cualquier cambio",
+        "Comparar las reglas de la política Anti-Spoofing con la KB 375474: X-OriginatorOrg en el encabezado y lista de excepciones con todos los dominios propios y las IP de los gateways de salida",
+        "Revisar en Track and Trace o en el registro de la política qué correo legítimo coincide con la excepción de la política Anti-Spoofing y acotarla a esos remitentes",
+        "Revisar las políticas «Permitir» de salida o en ambos sentidos que se evalúan antes de la política Anti-Spoofing y bajar su prioridad o acotarlas, en la misma ventana de cambio y con la misma exportación que PM-06",
+        "Revisar en el seguimiento de mensajes de Exchange Online el campo OutboundIpPoolName para confirmar que no se usa el grupo de alto riesgo",
+        "Monitorear el correo retenido por la política durante dos semanas y ajustar excepciones"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · DE.CM-09",
+        "sp": "SC-7 · SI-8",
+        "iso": "A.8.23 · A.5.14",
+        "cis": "9.5",
+        "mitre": "T1566 · T1656",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "How to monitor and block Echo Spoofing with a Data Protection Policy (KB 375474)",
+          "u": "https://knowledge.broadcom.com/external/article/375474/how-to-monitor-and-block-echospoofing-wi.html"
+        },
+        {
+          "t": "Relaying Email from the Microsoft High Risk Delivery Pool (KB 403405)",
+          "u": "https://knowledge.broadcom.com/external/article/403405/relaying-email-from-the-microsoft-high-r.html"
+        },
+        {
+          "t": "EchoSpoofing is Back (Symantec, 30-jun-2025)",
+          "u": "https://www.security.com/blog-post/echospoofing-back"
+        }
+      ]
+    },
+    {
+      "id": "esc.tec.t_uic",
+      "grupo": "tec",
+      "code": "TEC-01",
+      "title": "Habilitar User Impersonation Control para directivos y usuarios estratégicos",
+      "sev": "crit",
+      "phase": 1,
+      "sec": "Impersonation Control",
+      "curGuia": "Estado de User Impersonation Control, contenido de Protected User Names y acción configurada.",
+      "rec": "Control habilitado con directivos, finanzas y tesorería en la lista (nombres o grupo LDAP) y acción Quarantine",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Suplantación de directivos (whaling) y fraude por correo empresarial sin detección específica.",
+      "biz": "Transferencias fraudulentas y fuga de información.",
+      "chgImpact": "Bajo a medio: mensajes legítimos con nombres parecidos pueden ir a cuarentena; se mitiga con la lista de aprobados.",
+      "why": "Protege a los perfiles más atacados por fraude BEC. Si la identidad está integrada por SAML, este cubre solo el inicio de sesión; por eso antes del piloto se valida que los grupos LDAP estén disponibles en la consola o se protegen nombres de usuario.",
+      "s1": "Buena práctica: incorporar a los directivos y usuarios estratégicos y validar la cuarentena con pruebas controladas.",
+      "benefit": "Detección de intentos de suplantación dirigidos a perfiles de alto nivel.",
+      "steps": [
+        "Definir con el cliente las identidades críticas a proteger",
+        "Cargar los nombres o el grupo LDAP",
+        "Habilitar el control con acción Quarantine",
+        "Hacer una prueba controlada de suplantación",
+        "Programar la revisión trimestral de la lista"
+      ],
+      "refs": {
+        "nist": "PR.AA-05 · DE.CM-09",
+        "sp": "SI-8 · AT-2",
+        "iso": "A.5.14 · A.6.3",
+        "cis": "9.7 · 14.2",
+        "mitre": "T1656 · T1566",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.tec.t_attiso",
+      "grupo": "tec",
+      "code": "TEC-02",
+      "title": "Habilitar Attachment Isolation",
+      "sev": "high",
+      "phase": 2,
+      "sec": "ETDRI · Attachment Isolation",
+      "curGuia": "Estado de Attachment Isolation, periodo de aislamiento, acceso sin conexión y excepciones.",
+      "rec": "Habilitado para todos los usuarios con excepciones documentadas, acceso sin conexión deshabilitado y control alterno para ZIP",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Documentos maliciosos se abren directamente en el equipo del usuario.",
+      "biz": "Infección de estaciones por adjuntos de proveedores o terceros.",
+      "chgImpact": "Medio: los adjuntos sospechosos se abren en un visor aislado; terceros con intercambio frecuente necesitan excepción.",
+      "why": "El aislamiento está incluido en la licencia ETDRI (verificar el paquete contratado); en fase 2 porque depende de definir las excepciones.",
+      "s1": "La documentación de Broadcom indica que los ZIP no son compatibles con Attachment Isolation: mantener controles alternos.",
+      "benefit": "Capa adicional frente a adjuntos maliciosos.",
+      "steps": [
+        "Desmarcar el acceso sin conexión antes de habilitar",
+        "Definir con el cliente las fuentes aprobadas y excepciones (mínimo privilegio)",
+        "Habilitar en un grupo piloto",
+        "Mantener un control alterno para adjuntos ZIP",
+        "Extender a todos los usuarios"
+      ],
+      "refs": {
+        "nist": "PR.IR-01 · DE.CM-09",
+        "sp": "SC-44 · SI-3",
+        "iso": "A.8.7",
+        "cis": "9.6 · 9.7",
+        "mitre": "T1566.001 · T1204.002",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.tec.t_urliso",
+      "grupo": "tec",
+      "code": "TEC-03",
+      "title": "Habilitar el aislamiento de URL de riesgo (reglas 2 y 3 de Click-time)",
+      "sev": "med",
+      "phase": 3,
+      "sec": "ETDRI · URL isolation",
+      "curGuia": "Estado de URL isolation y de las reglas de aislamiento por riesgo y sin categoría en Click-time Protection Policy.",
+      "rec": "Reglas 2 y 3 habilitadas con aislamiento para URL de riesgo o sin categoría (incluido en ETDRI)",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Enlaces nuevos o sin clasificar se abren directo en el equipo del usuario.",
+      "biz": "Exposición a sitios de phishing recién creados.",
+      "chgImpact": "Medio: la página se abre en un navegador aislado; puede afectar flujos con formularios.",
+      "why": "Complementa la regla de bloqueo (PM-02) para lo que aún no tiene veredicto: las URL de categoría «Desconocido» con clics permitidos que después se bloquean son justo el caso que cubre la regla 3. En fase 3 porque depende de la experiencia con Attachment Isolation (TEC-02).",
+      "benefit": "Contención de enlaces de riesgo sin bloquear el trabajo.",
+      "steps": [
+        "Habilitar las reglas en un grupo piloto",
+        "Revisar la experiencia de usuario",
+        "Extender a toda la organización"
+      ],
+      "refs": {
+        "nist": "PR.IR-01",
+        "sp": "SC-44",
+        "iso": "A.8.23",
+        "cis": "9.3",
+        "mitre": "T1566.002 · T1189",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.tec.t_tls",
+      "grupo": "tec",
+      "code": "TEC-04",
+      "title": "Exigir TLS con socios críticos y definir el cifrado por política",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Cifrado · TLS y Policy-Based Encryption",
+      "curGuia": "Aplicaciones de TLS configuradas por dominio o partner comercial, MTA-STS/TLS-RPT publicados y estado de Policy-Based Encryption Essentials.",
+      "rec": "TLS obligatorio con los socios que intercambian información financiera o judicial; MTA-STS y TLS-RPT en los dominios propios (propuesta de Interlan); decisión documentada sobre PBE Essentials",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "El correo con información sensible puede viajar sin cifrar si el otro servidor no negocia TLS o si un atacante lo degrada.",
+      "biz": "Exposición de información financiera o judicial de clientes y posible incumplimiento regulatorio.",
+      "chgImpact": "Medio: si un socio no soporta TLS, su correo se rechaza; se mitiga validando a cada socio antes de exigirlo.",
+      "why": "La consola permite exigir TLS por dominio y por partner comercial; sin esa configuración, el cifrado depende de lo que negocie el otro servidor.",
+      "s1": "La consola de Email Security.cloud permite configurar aplicaciones de TLS por dominio y por partner comercial, y ofrece PBE Essentials en el paquete base.",
+      "benefit": "El correo sensible con socios críticos siempre viaja cifrado.",
+      "steps": [
+        "Identificar con el cliente los socios que intercambian información sensible",
+        "Verificar que sus servidores soporten TLS",
+        "Configurar los partners comerciales de TLS con aplicación obligatoria",
+        "Publicar MTA-STS y TLS-RPT en los dominios propios",
+        "Decidir con el cliente el uso de PBE Essentials y documentarlo"
+      ],
+      "refs": {
+        "nist": "PR.DS-02",
+        "sp": "SC-8 · SC-8(1)",
+        "iso": "A.5.14 · A.8.24",
+        "cis": "3.10",
+        "mitre": "T1557 · T1040",
+        "sfc": "Etapa de protección y detección",
+        "pci": "4.2.1"
+      }
+    },
+    {
+      "id": "esc.cob.c_mx",
+      "grupo": "cob",
+      "code": "COB-01",
+      "title": "Eliminar los MX alternos que entregan directo a Microsoft 365 o Exchange",
+      "sev": "crit",
+      "phase": 1,
+      "sec": "Registros MX",
+      "curGuia": "Registros MX publicados por dominio protegido, indicando si hay MX alternos hacia Microsoft 365 o Exchange.",
+      "rec": "Solo los dos MX de Broadcom en cada dominio",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Un atacante puede entregar correo por el MX alterno y omitir todo el filtrado.",
+      "biz": "Todo el resto de controles queda sin efecto para ese correo.",
+      "chgImpact": "Medio: un error en DNS puede detener la recepción; se mitiga bajando el TTL y con reversión preparada.",
+      "why": "Un MX alterno hacia Microsoft 365 o Exchange permite omitir el filtrado. Restringir el conector de entrada de Microsoft 365 a las IP de Broadcom limita la entrega directa aunque quede un MX alterno, pero no reemplaza eliminarlo.",
+      "s1": "Broadcom recomienda publicar como MX solo los dos registros de su clúster asignado, con prioridades distintas para el principal y el secundario.",
+      "benefit": "Todo el correo entrante pasa por el filtrado.",
+      "ms": "F1 · Confirmar los MX alternos y piloto en un dominio de bajo tráfico → F2 · Extensión al resto de dominios",
+      "steps": [
+        "Tomar el inventario de MX del hito 1 de COB-02",
+        "Confirmar con el área de arquitectura del cliente que los MX alternos no son necesarios",
+        "Bajar el TTL y eliminar los MX alternos en un dominio piloto de bajo tráfico",
+        "Extender al resto de dominios",
+        "Verificar la entrega de cada dominio"
+      ],
+      "refs": {
+        "nist": "PR.IR-01 · PR.PS-01",
+        "sp": "SC-7 · CM-7",
+        "iso": "A.8.20 · A.8.22",
+        "cis": "9.7 · 12.2",
+        "mitre": "T1566",
+        "sfc": "Etapa de protección y detección",
+        "pci": "1.4.1 · 5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "Restrict inbound email traffic by IP to prevent bypass of Email Security.cloud (KB 161546)",
+          "u": "https://knowledge.broadcom.com/external/article/161546/restrict-inbound-email-traffic-by-ip-to.html"
+        }
+      ]
+    },
+    {
+      "id": "esc.cob.c_auth",
+      "grupo": "cob",
+      "code": "COB-02",
+      "title": "Publicar y escalar SPF, DKIM y DMARC en todos los dominios protegidos",
+      "sev": "high",
+      "phase": 1,
+      "sec": "DNS · SPF, DKIM y DMARC de los dominios propios",
+      "curGuia": "Por dominio protegido: registros SPF, DKIM y DMARC publicados (política p=) y si Broadcom firma con DKIM.",
+      "rec": "Cada dominio con SPF que autorice a Broadcom y Microsoft 365, DKIM publicado con el selector configurado en Broadcom y DMARC escalado de p=none a p=quarantine y p=reject con reportes; los dominios que no envían correo con SPF «-all» y DMARC p=reject",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Sin DMARC en «reject», un atacante puede enviar correo a clientes y proveedores suplantando los dominios de la organización.",
+      "biz": "Fraude a clientes y proveedores y daño reputacional.",
+      "chgImpact": "Medio: correo legítimo de terceros que envían a nombre de la organización (facturación, marketing) puede fallar; se mitiga con el periodo de monitoreo en p=none y los reportes DMARC.",
+      "why": "Sin DMARC en p=reject los dominios pueden suplantarse hacia terceros. El inventario también entrega la lista de MX por dominio que necesita COB-01.",
+      "s1": "Broadcom documenta cómo implementar SPF para Email Security.cloud, cómo configurar la firma DKIM saliente y cómo interactúan SPF, DKIM y DMARC en el servicio.",
+      "benefit": "Los dominios de la organización dejan de poder suplantarse hacia terceros.",
+      "ms": "F1 · Inventario DNS por dominio y DMARC p=none con reportes → F2 · p=quarantine tras 4 semanas de reportes → F3 · p=reject por grupos de dominios",
+      "steps": [
+        "Inventariar por dominio MX, SPF, DKIM (selector de Broadcom) y DMARC publicados",
+        "Corregir SPF para que autorice a Broadcom y Microsoft 365 sin superar 10 consultas DNS",
+        "Publicar el registro DKIM del selector de Broadcom donde falte y DMARC p=none con reportes",
+        "Revisar 4 semanas de reportes y autorizar a los emisores legítimos de terceros",
+        "Escalar a p=quarantine y luego a p=reject por grupos de dominios"
+      ],
+      "refs": {
+        "nist": "PR.DS-02 · PR.PS-01",
+        "sp": "SI-8 · SC-8",
+        "iso": "A.5.14 · A.8.20",
+        "cis": "9.5",
+        "mitre": "T1566 · T1656",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "Implement SPF records for Email Security.cloud (KB 161394)",
+          "u": "https://knowledge.broadcom.com/external/article/161394/implement-spf-records-for-email-security.html"
+        },
+        {
+          "t": "Configuring DKIM signing for outbound mail (KB 171225)",
+          "u": "https://knowledge.broadcom.com/external/article/171225/configuring-dkim-signing-for-outbound-ma.html"
+        },
+        {
+          "t": "How SPF, DMARC and DKIM work in Email.cloud (KB 233661)",
+          "u": "https://knowledge.broadcom.com/external/article/233661/how-spf-dmarc-and-dkim-work-in-emailclou.html"
+        }
+      ]
+    },
+    {
+      "id": "esc.hig.h_global",
+      "grupo": "hig",
+      "code": "HIG-01",
+      "title": "Pasar a configuración global el antispam de los dominios con configuración personalizada",
+      "sev": "low",
+      "phase": 1,
+      "sec": "Anti-Spam · dominios personalizados",
+      "curGuia": "Dominios con configuración Anti-Spam personalizada y diferencias frente a la configuración global.",
+      "rec": "Todos los dominios con «Utilizar configuración global»",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Los ajustes futuros de la configuración global (PM-01 y PM-03) no aplicarían a estos dominios.",
+      "biz": "Protección desigual entre dominios o empresas de la organización.",
+      "chgImpact": "Por verificar: si los valores difieren de la global, el cambio puede enviar a cuarentena boletines y spam que hoy se entregan. Se compara campo por campo antes del cambio; reversión inmediata.",
+      "why": "Es prerrequisito de PM-01 y PM-03: sin él, esos cambios no cubren estos dominios; por eso va en fase 1 pese a su prioridad baja. Los dominios con configuración personalizada pueden explicar el indicador «Necesita atención»; GOB-02 lo verifica después del cambio.",
+      "benefit": "Una sola configuración que gobierna todos los dominios.",
+      "steps": [
+        "Comparar campo por campo la configuración personalizada con la global y revisar «View Details» del indicador «Necesita atención»",
+        "Guardar captura de la configuración personalizada (antes del cambio)",
+        "Cambiar cada dominio a «Utilizar configuración global»",
+        "Verificar el estado del servicio y la cuarentena a las 24 h"
+      ],
+      "refs": {
+        "nist": "PR.PS-01",
+        "sp": "CM-2 · CM-6",
+        "iso": "A.8.9",
+        "cis": "4.1",
+        "mitre": "T1566",
+        "sfc": "Etapa de protección y detección",
+        "pci": "2.2.1"
+      },
+      "fuentes": [
+        {
+          "t": "Antispam best practice settings (KB 178322)",
+          "u": "https://knowledge.broadcom.com/external/article/178322/antispam-best-practice-settings.html"
+        }
+      ]
+    },
+    {
+      "id": "esc.hig.h_ctdomains",
+      "grupo": "hig",
+      "code": "HIG-02",
+      "title": "Revisar y depurar los dominios aprobados de Click-time URL Protection",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Click-time URL Protection · dominios aprobados",
+      "curGuia": "Cantidad de dominios aprobados en Click-time URL Protection, uso de comodines y si hay revisión periódica.",
+      "rec": "Lista mínima, cada dominio con dueño y justificación, sin comodines amplios y revisión trimestral",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Un dominio aprobado comprometido entrega enlaces sin inspección.",
+      "biz": "Phishing que se aprovecha de la confianza en proveedores.",
+      "chgImpact": "Bajo: los enlaces de los dominios retirados vuelven a reescribirse.",
+      "why": "Buena práctica: un proceso periódico de revisión y autorización de los dominios aprobados.",
+      "benefit": "Menos excepciones al análisis de enlaces.",
+      "steps": [
+        "Exportar la lista de dominios aprobados",
+        "Validar con el cliente el dueño y la justificación de cada uno",
+        "Eliminar los no justificados y los comodines amplios",
+        "Definir la revisión trimestral"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · ID.RA-01",
+        "sp": "CM-7 · SI-3",
+        "iso": "A.8.23",
+        "cis": "9.3",
+        "mitre": "T1566.002",
+        "sfc": "Etapas de protección y detección; prevención",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.hig.h_approved",
+      "grupo": "hig",
+      "code": "HIG-03",
+      "title": "Depurar los remitentes aprobados que se excluyen del control de suplantación",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Impersonation Control · remitentes aprobados",
+      "curGuia": "Remitentes aprobados del control de suplantación: rangos IP, dominios completos, subdominios de rebote, direcciones propias o IP privadas.",
+      "rec": "Excepciones acotadas al remitente exacto (IP o subdominio del proveedor), sin direcciones propias ni IP privadas, con dueño, justificación y revisión trimestral",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Cualquiera que envíe desde el rango, el dominio del servicio en la nube o falsificando una dirección propia aprobada omite el control de suplantación.",
+      "biz": "Fraude a través de proveedores de confianza.",
+      "chgImpact": "Medio: retirar rangos, el dominio del servicio en la nube o subdominios de rebote puede enviar a cuarentena correo legítimo de las marcas que envían esos servicios; se identifica antes qué remitentes envían de verdad.",
+      "why": "Las excepciones más amplias que el remitente que las justifica (rangos de nube, dominios completos de servicios de envío, direcciones propias) anulan el control de suplantación para cualquiera que envíe desde ellas.",
+      "s1": "La consola indica, en la configuración de Control de suplantación, que esta lista es para mensajes enviados en nombre de la organización por otro fabricante de confianza.",
+      "benefit": "El control de suplantación cubre a casi todos los remitentes.",
+      "steps": [
+        "Identificar en Email Track and Trace (30 días) las IP y subdominios que realmente envían en nombre de la organización",
+        "Retirar las direcciones del propio dominio y, por higiene, la IP privada",
+        "Reemplazar los rangos y el dominio completo del servicio en la nube por los remitentes exactos, primero en un piloto",
+        "Validar con el cliente cada entrada restante y documentar dueño y justificación",
+        "Revisar las políticas de Data Protection que exceptúan la suplantación de dominio (activas e inactivas) y retirar las que no se usen",
+        "Definir la revisión trimestral"
+      ],
+      "refs": {
+        "nist": "PR.AA-05",
+        "sp": "AC-3 · SI-8",
+        "iso": "A.5.15",
+        "cis": "9.7",
+        "mitre": "T1656 · T1199",
+        "sfc": "Etapa de protección y detección",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.hig.h_aspam",
+      "grupo": "hig",
+      "code": "HIG-04",
+      "title": "Depurar los remitentes aprobados globales de Anti-Spam",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Anti-Spam · remitentes aprobados globales",
+      "curGuia": "Cantidad de remitentes aprobados globales de Anti-Spam y de qué detecciones exime cada uno.",
+      "rec": "Lista mínima con dueño, justificación y revisión trimestral; aprobaciones de SPF y DMARC solo en su lista específica; sin dominios de correo gratuito ni dominios completos de proveedores masivos",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Un remitente aprobado suplantado o comprometido entrega phishing sin pasar por los filtros antispam.",
+      "biz": "Fraude a través de proveedores de confianza y correo masivo sin control.",
+      "chgImpact": "Bajo a medio: los remitentes retirados vuelven a evaluarse y algunos pueden ir a cuarentena; se liberan y se reaprueban con justificación.",
+      "why": "En Email Security.cloud estas aprobaciones evitan los filtros antispam; una lista extensa es una vía de evasión, no solo un tema de higiene.",
+      "s1": "Las buenas prácticas antispam de Broadcom recomiendan aprobaciones mínimas y, para SPF y DMARC, aprobar dominio, dirección o IP solo para ese control.",
+      "benefit": "Los filtros antispam cubren casi todo el correo entrante.",
+      "ms": "F1 · Exportar y clasificar las entradas → F2 · Retirar las entradas sin justificación y definir la revisión trimestral",
+      "steps": [
+        "Exportar la lista global y las aprobaciones por grupo o usuario",
+        "Clasificar cada entrada: dueño, justificación y última coincidencia",
+        "Retirar con el cliente las entradas sin justificación, de correo gratuito o demasiado amplias",
+        "Mover a la lista de SPF y DMARC las aprobaciones que solo buscaban evitar esos controles",
+        "Definir la revisión trimestral"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · ID.RA-01",
+        "sp": "CM-7 · SI-8",
+        "iso": "A.8.7 · A.5.14",
+        "cis": "9.7",
+        "mitre": "T1566 · T1199",
+        "sfc": "Etapas de protección y detección; prevención",
+        "pci": "5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "Antispam best practice settings (KB 178322)",
+          "u": "https://knowledge.broadcom.com/external/article/178322/antispam-best-practice-settings.html"
+        }
+      ]
+    },
+    {
+      "id": "esc.hig.h_clean",
+      "grupo": "hig",
+      "code": "HIG-05",
+      "title": "Depurar listas, políticas, grupos, IP de envío y excepciones sin uso",
+      "sev": "low",
+      "phase": 3,
+      "sec": "Listas, políticas, grupos e IP de envío",
+      "curGuia": "Listas, políticas de Data Protection, grupos, IP de envío y excepciones inactivas, de prueba o sin uso (cantidades).",
+      "rec": "Solo elementos vigentes, con dueño y justificación; servicios sin uso documentados como no requeridos; revisión semestral",
+      "impact": "Bajo",
+      "effort": "Bajo",
+      "risk": "Excepciones e IP olvidadas se convierten en vías de evasión y dificultan auditar la consola.",
+      "biz": "Más tiempo de operación y riesgo de errores al cambiar políticas.",
+      "chgImpact": "Bajo: se retira solo lo que el cliente confirme que no está en uso; se exporta antes de eliminar.",
+      "why": "Reúne en un solo plan la depuración de elementos sin uso.",
+      "benefit": "Una consola sin excepciones olvidadas y fácil de auditar.",
+      "steps": [
+        "Exportar listas, políticas, grupos e IP de envío",
+        "Validar con el cliente cada elemento inactivo, de prueba o sin política",
+        "Confirmar con Infraestructura las IP de envío vigentes",
+        "Retirar lo no vigente y las excepciones de simulaciones de phishing ya terminadas",
+        "Documentar la decisión sobre Image Control y programar la revisión semestral"
+      ],
+      "refs": {
+        "nist": "PR.PS-01",
+        "sp": "CM-2 · CM-7 · AC-2",
+        "iso": "A.8.9",
+        "cis": "4.1",
+        "mitre": "T1566",
+        "sfc": "Etapa de protección y detección",
+        "pci": "2.2.1"
+      }
+    },
+    {
+      "id": "esc.hig.h_quar",
+      "grupo": "hig",
+      "code": "HIG-06",
+      "title": "Revisar la cuarentena: liberar el correo de negocio que se confirme y reducir los falsos positivos",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Cuarentena · falsos positivos",
+      "curGuia": "Volumen en cuarentena por motivo, si hay correo de negocio retenido, quién lo revisa y si el resumen de cuarentena llega a los usuarios.",
+      "rec": "Cuarentena clasificada por motivo, con revisión diaria de los buzones críticos acordados con el cliente, resumen de cuarentena verificado para los usuarios, excepciones solo para remitentes exactos y autenticados, y bloqueo de los dominios que imitan marcas",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Si hay correo legítimo retenido y nadie lo revisa a tiempo, un requerimiento jurídico, una urgencia o un caso de salud ocupacional llegan tarde o no llegan. Con un volumen alto en cuarentena la revisión manual no es viable, así que un falso positivo grave pasa inadvertido; y si se responde aprobando dominios completos, se abre una vía de suplantación.",
+      "biz": "Plazos legales y de atención de urgencias incumplidos por correo retenido.",
+      "chgImpact": "Bajo: clasificar y revisar no cambia la configuración. En la primera quincena solo se libera mensaje por mensaje; las excepciones nuevas se crean después de la depuración de HIG-03 y HIG-04, una por una, para el remitente exacto y autenticado (SPF o DKIM válidos), nunca para un dominio completo de correo gratuito o de un servicio compartido.",
+      "why": "Una cuarentena grande y sin clasificar oculta posible correo de negocio (respuestas de formularios, requerimientos jurídicos, casos enviados por proveedores) entre boletines de servicios de envío masivo, junto a intentos de suplantación bien retenidos (por ejemplo, rebotes desde dominios que imitan a servicios de correo conocidos). La vista de administrador no muestra por sí sola el motivo de cada mensaje ni si el resumen de cuarentena llega a los usuarios. Se relaciona con HIG-03, HIG-04 y PM-08: la salida no es aprobar más remitentes, sino acotarlos.",
+      "s1": "Portal Symantec Email Quarantine (vista de administrador): «Mensajes de correo electrónico en cuarentena», con los filtros «Todos los dominios» y «Todos Días».",
+      "benefit": "El correo de negocio llega a tiempo y la cuarentena queda en lo que de verdad es amenaza.",
+      "steps": [
+        "Filtrar la cuarentena por motivo (spam, boletines, contenido, malware) y por dominio de destino para saber de dónde sale el volumen retenido",
+        "Acordar con el cliente los buzones críticos (por ejemplo, jurídicos y de urgencias) y quién los revisa cada día",
+        "Validar con el cliente los mensajes de negocio retenidos y liberar solo los que se confirmen legítimos, uno por uno",
+        "Verificar que el resumen de cuarentena llegue a los usuarios de los buzones críticos para que revisen su propio correo",
+        "Después de depurar HIG-03 y HIG-04, crear excepciones solo para remitentes exactos y autenticados (por ejemplo, el remitente de Microsoft Forms con DKIM válido), coherentes con PM-08",
+        "Bloquear los dominios que imitan marcas (por ejemplo, servicios de correo conocidos) y reportar a Broadcom los falsos positivos confirmados",
+        "Medir cada semana el volumen en cuarentena y la tasa de liberación, y revisarlos en la reunión mensual"
+      ],
+      "refs": {
+        "nist": "DE.AE-02 · RS.AN-03",
+        "sp": "SI-8 · SI-4",
+        "iso": "A.5.14 · A.8.16",
+        "cis": "9.7",
+        "mitre": "T1566",
+        "sfc": "Etapas de protección y detección; respuesta y comunicación",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.gob.g_etdr",
+      "grupo": "gob",
+      "code": "GOB-01",
+      "title": "Exportar, analizar y documentar los incidentes de alta severidad de ETDR",
+      "sev": "med",
+      "phase": 1,
+      "sec": "ETDR · incidentes",
+      "curGuia": "Incidentes de alta severidad de ETDR en los últimos 30 días: veredicto, acción y si hay correlación documentada.",
+      "rec": "Incidentes correlacionados con acciones y conclusiones documentadas",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Una campaña dirigida con adjuntos maliciosos sin seguimiento.",
+      "biz": "Pérdida de trazabilidad para auditoría.",
+      "chgImpact": "Ninguno sobre el servicio: es análisis.",
+      "why": "La correlación de eventos y la trazabilidad de los incidentes son necesarias para auditoría. Va en fase 1 porque no tiene impacto en el servicio.",
+      "benefit": "Trazabilidad de los incidentes para auditoría.",
+      "steps": [
+        "Exportar de inmediato los incidentes: la consola solo consulta los últimos 30 días",
+        "Correlacionar remitentes, destinatarios, asuntos y fechas",
+        "Confirmar con el cliente el tratamiento de los mensajes",
+        "Documentar evidencia y conclusiones"
+      ],
+      "refs": {
+        "nist": "RS.AN-03 · DE.AE-02",
+        "sp": "IR-4 · IR-5",
+        "iso": "A.5.25 · A.5.28",
+        "cis": "8.11 · 17.4",
+        "mitre": "T1566.001",
+        "sfc": "Etapas de respuesta y comunicación; protección y detección",
+        "pci": "10.4.1 · 12.10.1"
+      }
+    },
+    {
+      "id": "esc.gob.g_attn",
+      "grupo": "gob",
+      "code": "GOB-02",
+      "title": "Verificar el indicador «Necesita atención» después de HIG-01 y cerrar lo que persista",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Estado del servicio · Necesita atención",
+      "curGuia": "Mecanismos que aparecen en «Necesita atención» (boletines, firmas, Skeptic, DMARC, SPF, IP dinámicas) con el volumen detectado y entregado.",
+      "rec": "Indicador sin mecanismos en «Necesita atención», o con la causa documentada por dominio",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Si la causa no es solo la configuración personalizada, sigue entregándose correo ya detectado como sospechoso.",
+      "biz": "Correo sospechoso en los buzones pese a que el servicio lo detecta.",
+      "chgImpact": "Ninguno: es verificación; cualquier ajuste se propone como plan aparte.",
+      "why": "La consola puede reportar mecanismos como no habilitados en el periodo aunque la configuración global los tenga habilitados; una causa probable son los dominios con configuración personalizada, que hay que confirmar después de HIG-01.",
+      "benefit": "Confirmación de que el servicio protege lo que detecta.",
+      "steps": [
+        "Revisar el indicador de 7 días una semana después de HIG-01",
+        "Si persisten mecanismos, identificar con «View Details» los dominios afectados",
+        "Proponer al cliente el ajuste por dominio",
+        "Documentar el resultado"
+      ],
+      "refs": {
+        "nist": "DE.CM-09 · ID.IM-02",
+        "sp": "CA-7 · SI-4",
+        "iso": "A.8.16",
+        "cis": "9.7",
+        "mitre": "T1566",
+        "sfc": "Etapas de protección y detección; prevención",
+        "pci": "5.4.1"
+      }
+    },
+    {
+      "id": "esc.gob.g_outbound",
+      "grupo": "gob",
+      "code": "GOB-05",
+      "title": "Investigar la posible cuenta comprometida y habilitar la alerta de malware saliente y el monitoreo de la cola",
+      "sev": "crit",
+      "phase": 1,
+      "sec": "Correo saliente · posible cuenta comprometida",
+      "curGuia": "Detecciones de malware saliente, configuración de la alerta de malware saliente y estado de la cola de salida (volumen y antigüedad).",
+      "rec": "Alerta de malware saliente hacia el buzón del SOC y revisión diaria de la cola de salida con umbral de antigüedad",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Una cuenta comprometida puede estar enviando malware a clientes y proveedores, y la cola puede devolver correo legítimo al llegar a 7 días.",
+      "biz": "Daño reputacional, bloqueo de los dominios en listas negras y correo de negocio no entregado.",
+      "chgImpact": "Ninguno sobre el filtrado.",
+      "why": "Prioridad crítica: puede haber una cuenta comprometida enviando malware. Los pasos 1 a 4 son de investigación, no cambian la configuración y se ejecutan de inmediato, sin esperar la autorización del plan; la alerta y el monitoreo dejan el control permanente.",
+      "benefit": "El SOC se entera el mismo día del malware saliente y de los retrasos de entrega.",
+      "steps": [
+        "Escalar a respuesta a incidentes del SOC del cliente",
+        "Revisar en Track and Trace los correos en cola y la causa del rechazo",
+        "Revisar las cuentas con detecciones salientes y sus inicios de sesión en Microsoft 365",
+        "Escalar con Broadcom el retraso antes de que el correo se devuelva",
+        "Habilitar la alerta de malware saliente hacia el buzón del SOC",
+        "Definir la revisión diaria de la cola de salida y un umbral de antigüedad (propuesta de Interlan: 24 horas)",
+        "Documentar el procedimiento de escalamiento con Broadcom",
+        "Revisar el funcionamiento en la reunión mensual"
+      ],
+      "refs": {
+        "nist": "DE.AE-02 · RS.AN-03",
+        "sp": "IR-4 · SI-4",
+        "iso": "A.5.25 · A.8.16",
+        "cis": "17.4 · 8.11",
+        "mitre": "T1078 · T1534",
+        "sfc": "Etapas de protección y detección; respuesta y comunicación",
+        "pci": "10.4.1 · 12.10.1"
+      }
+    },
+    {
+      "id": "esc.gob.g_report",
+      "grupo": "gob",
+      "code": "GOB-07",
+      "title": "Configurar los avisos de retraso al remitente",
+      "sev": "low",
+      "phase": 3,
+      "sec": "Operación · informes y avisos",
+      "curGuia": "Horas configuradas para los avisos de retraso al remitente (entrante y saliente).",
+      "rec": "Avisos de retraso al remitente (propuesta de Interlan: 4, 24 y 72 horas)",
+      "impact": "Bajo",
+      "effort": "Bajo",
+      "risk": "Los remitentes no saben que su correo está retenido hasta que se devuelve.",
+      "biz": "Reclamos por correo no entregado.",
+      "chgImpact": "Ninguno sobre el filtrado.",
+      "why": "Complementa los informes programados: el aviso de retraso informa al remitente antes de que el correo se devuelva.",
+      "benefit": "Los remitentes se enteran a tiempo de los retrasos de entrega.",
+      "steps": [
+        "Configurar las horas de aviso de retraso entrante y saliente",
+        "Probar el aviso con un destino de prueba",
+        "Revisar los reclamos por correo retenido en la reunión mensual"
+      ],
+      "refs": {
+        "nist": "DE.CM-09 · ID.IM-02",
+        "sp": "CA-7 · AU-6",
+        "iso": "A.8.16",
+        "cis": "8.11",
+        "mitre": "No aplica",
+        "sfc": "Etapas de protección y detección; prevención",
+        "pci": "10.4.1"
+      }
+    },
+    {
+      "id": "esc.gob.g_roles",
+      "grupo": "gob",
+      "code": "GOB-09",
+      "title": "Revisar y validar los accesos y roles de la consola de administración",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Administración · accesos y roles",
+      "curGuia": "Usuarios de la consola por tipo (administradores propios y externos, accesos personalizados, cuentas de servicio) y si hay validación de dueño, rol y vigencia.",
+      "rec": "Cada cuenta con dueño, rol mínimo y vigencia; administradores externos y cuentas de servicio acotados; recertificación trimestral",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Una cuenta con más permisos de los necesarios, de un externo que ya no presta el servicio o de servicio sin dueño puede desactivar protecciones, aprobar remitentes o liberar correo en cuarentena sin que se note.",
+      "biz": "Cambios no autorizados en la protección del correo y pérdida de trazabilidad.",
+      "chgImpact": "Bajo: los permisos se ajustan solo después de validar cada cuenta con el cliente, y antes se exporta la lista de usuarios y roles para poder restaurar.",
+      "why": "Complementa el acceso seguro a la consola (2FA, federación, restricción por IP): este plan revisa quién entra y con qué permisos.",
+      "benefit": "Solo las personas necesarias administran el correo, con el permiso justo y trazable.",
+      "steps": [
+        "Exportar la lista de usuarios de la consola con rol, permisos, último acceso y fecha de creación",
+        "Validar con el cliente el dueño y la necesidad de cada cuenta, y deshabilitar las que no tengan dueño o no se usen",
+        "Dejar los administradores de la organización en el mínimo necesario (al menos dos por continuidad) y pasar los demás a roles personalizados",
+        "Limitar los administradores externos al alcance y la vigencia de su relación con la organización, con cuenta nominal y retiro al terminar",
+        "Revisar los accesos personalizados contra el cargo de cada usuario (por ejemplo, solo cuarentena o solo reportes)",
+        "Documentar las cuentas de servicio (uso, dueño, permisos mínimos y rotación de credenciales) y verificar que no inicien sesión de forma interactiva",
+        "Recertificar los accesos cada trimestre y al retiro de un empleado o de un proveedor"
+      ],
+      "refs": {
+        "nist": "PR.AA-05",
+        "sp": "AC-2 · AC-6",
+        "iso": "A.5.15 · A.5.18 · A.8.2",
+        "cis": "5.1 · 5.4 · 6.8",
+        "mitre": "T1078",
+        "sfc": "Etapa de protección y detección",
+        "pci": "7.2.4"
+      }
+    }
+  ]
+}
