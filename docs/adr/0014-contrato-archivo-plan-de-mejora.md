@@ -1,7 +1,8 @@
 # ADR-0014 — Contrato y nombre del archivo de plan de mejora
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado; sección "Nombre del archivo" reemplazada por [ADR-0017](0017-nombre-archivo-con-anio-de-4-digitos.md)
 - **Fecha**: 2026-11-25
+- **Fecha de cambio de estado**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo) definió el nombre del archivo; estructura propuesta por agente de IA
 - **Relacionado con**: ADR-0011, ADR-0013, ADR-0015
 - **Origen en la guía**: `03-API-Backend.md` §7 (validación, JSON Schema) · `01-Comun-Transversal.md` §15 (contratos)
