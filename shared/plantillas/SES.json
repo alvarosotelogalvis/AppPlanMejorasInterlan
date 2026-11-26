@@ -1,0 +1,1126 @@
+{
+  "app": "interlan-plan-mejora-plantilla",
+  "schemaVersion": 1,
+  "solucion": {
+    "codigo": "SES",
+    "nombre": "Symantec Endpoint Security"
+  },
+  "versionPlantilla": "1.0.0",
+  "fechaPlantilla": "2026-11-26",
+  "descripcion": "Catálogo de planes de mejora para assessments de Symantec Endpoint Security (SES): controles de las políticas de la consola, cobertura del agente, higiene de consola, tecnologías de protección, gobierno y operación, integraciones API e integraciones disponibles. Sin datos de clientes: el técnico registra el estado actual, la decisión y las observaciones de cada plan.",
+  "fuente": "Catálogo de la vista de referencia SES V24 (Nov 1)",
+  "fases": {
+    "1": {
+      "l": "Fase 1 · Inmediata",
+      "w": "0 – 30 días"
+    },
+    "2": {
+      "l": "Fase 2 · Corto plazo",
+      "w": "30 – 60 días"
+    },
+    "3": {
+      "l": "Fase 3 · Consolidación",
+      "w": "60 – 90 días"
+    }
+  },
+  "grupos": [
+    {
+      "id": "pol",
+      "nombre": "Políticas de la consola",
+      "sub": "Un plan por control · se aplica una vez sobre todas las políticas afectadas",
+      "prefijo": "PM",
+      "color": "#000000"
+    },
+    {
+      "id": "cob",
+      "nombre": "Cobertura del agente",
+      "prefijo": "COB",
+      "color": "#7AC943"
+    },
+    {
+      "id": "hig",
+      "nombre": "Higiene de consola",
+      "prefijo": "HIG",
+      "color": "#F7931E"
+    },
+    {
+      "id": "tec",
+      "nombre": "Tecnologías de protección",
+      "prefijo": "TEC",
+      "color": "#0000FF"
+    },
+    {
+      "id": "gob",
+      "nombre": "Gobierno y operación",
+      "sub": "Controles de gobierno y operación fuera de las políticas · estado validado con el cliente",
+      "prefijo": "GOB",
+      "color": "#ED2024"
+    },
+    {
+      "id": "api",
+      "nombre": "Integraciones API",
+      "sub": "Propuestas con la API REST de SES · se implementan solo con autorización del cliente",
+      "prefijo": "API",
+      "color": "#6706A5"
+    },
+    {
+      "id": "int",
+      "nombre": "Integraciones disponibles",
+      "sub": "Planes opcionales de integración · se implementan solo con autorización del cliente",
+      "prefijo": "INT",
+      "color": "#F7931E"
+    }
+  ],
+  "planes": [
+    {
+      "id": "ses.pol.r_tamper",
+      "grupo": "pol",
+      "code": "PM-01",
+      "title": "Mantener Tamper Protection activo con Block and log",
+      "sev": "crit",
+      "phase": 1,
+      "sec": "System · Tamper Protection",
+      "curGuia": "Estado de Tamper Protection y acción configurada en cada política System",
+      "rec": "On · Block and log",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Un atacante o un usuario con privilegios puede detener, modificar o desinstalar el agente antes de ejecutar su ataque.",
+      "biz": "Pérdida total de protección y visibilidad en el equipo comprometido.",
+      "chgImpact": "Sin impacto operativo; solo afecta procesos que intentan modificar el software de Symantec.",
+      "why": "Es la protección del propio agente: sin ella el resto de controles puede desactivarse.",
+      "s1": "Broadcom recomienda mantener Tamper Protection habilitado con la acción Block and log en todos los grupos.",
+      "benefit": "Integridad del agente.",
+      "steps": [
+        "Confirmar la configuración en todas las políticas System",
+        "Revisar los eventos de Tamper Protection del último mes"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · DE.CM-09",
+        "sp": "SI-7 · CM-5",
+        "iso": "A.8.7 · A.8.9",
+        "cis": "10.1 · 10.6",
+        "mitre": "T1562.001",
+        "sfc": "Etapas de protección y detección",
+        "pci": "5.3.5"
+      }
+    },
+    {
+      "id": "ses.pol.r_ap",
+      "grupo": "pol",
+      "code": "PM-02",
+      "title": "Mantener Auto-Protect activo",
+      "sev": "crit",
+      "phase": 1,
+      "sec": "Malware Protection",
+      "curGuia": "Estado de Auto-Protect en cada política de Malware Protection",
+      "rec": "On",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Los archivos maliciosos no se analizan en tiempo real.",
+      "biz": "Infecciones no detectadas.",
+      "chgImpact": "Ninguno.",
+      "why": "Es la protección antimalware en tiempo real.",
+      "s1": "Broadcom recomienda mantener Auto-Protect habilitado y bloqueado, cargarlo al iniciar el equipo y reactivarlo a los 5 minutos si se desactiva; es la base de la protección contra ransomware.",
+      "benefit": "Protección en tiempo real.",
+      "steps": [
+        "Verificar la configuración en todas las políticas"
+      ],
+      "refs": {
+        "nist": "DE.CM-09",
+        "sp": "SI-3",
+        "iso": "A.8.7",
+        "cis": "10.1",
+        "mitre": "T1204",
+        "sfc": "Etapa de detección",
+        "pci": "5.2.2 · 5.3.2"
+      },
+      "fuentes": [
+        {
+          "t": "Recommended security settings for Endpoint Protection (KB 155348)",
+          "u": "https://knowledge.broadcom.com/external/article/155348/recommended-security-settings-for-endpoi.html"
+        },
+        {
+          "t": "Ransomware protection using Symantec Endpoint Protection (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/Using-policies-to-manage-security/preventing-ransomware-attacks-with-download-insigh-v117437993-d49e3589.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.pol.r_mem",
+      "grupo": "pol",
+      "code": "PM-03",
+      "title": "Confirmar Memory Exploit Mitigation activo y fuera de modo monitor",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Exploit Protection",
+      "curGuia": "Estado de Memory Exploit Mitigation y del modo monitor (Run in monitor mode) en cada política de Exploit Protection",
+      "rec": "Memory Exploit Mitigation On · Run in monitor mode Off · Java Protection On",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Si la mitigación está en modo monitor, los exploits de memoria contra navegadores, Office y lectores PDF solo se registran.",
+      "biz": "Compromiso del equipo al abrir un documento o sitio malicioso.",
+      "chgImpact": "Puede detener aplicaciones antiguas incompatibles; se gestiona por técnica y aplicación.",
+      "why": "Las técnicas pueden estar en Default (On) y aun así no aplicarse si el interruptor general de la política está apagado o en modo monitor.",
+      "s1": "Broadcom recomienda habilitar Memory Exploit Mitigation para proteger contra vulnerabilidades de software sin parche, y usar la auditoría para medir falsos positivos antes de bloquear.",
+      "benefit": "Bloqueo de exploits de día cero.",
+      "steps": [
+        "Revisar General Settings de cada política de Memory Exploit Mitigation (interruptor general y modo monitor)",
+        "Si está en monitor, revisar los eventos y pasar a protección por grupos"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · DE.CM-09",
+        "sp": "SI-16 · SI-3",
+        "iso": "A.8.7 · A.8.8",
+        "cis": "10.5",
+        "mitre": "T1203 · T1068",
+        "sfc": "Etapas de protección y detección",
+        "pci": "5.2.2"
+      },
+      "fuentes": [
+        {
+          "t": "Ransomware protection using Symantec Endpoint Protection (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/Using-policies-to-manage-security/preventing-ransomware-attacks-with-download-insigh-v117437993-d49e3589.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.pol.r_pwd",
+      "grupo": "pol",
+      "code": "PM-04",
+      "title": "Configurar contraseña de cliente para detener y desinstalar el agente",
+      "sev": "high",
+      "phase": 1,
+      "area": "Protección del agente",
+      "sec": "System · Client Password",
+      "curGuia": "Si hay contraseña de cliente y si se exige para detener el servicio y desinstalar, en cada política System",
+      "rec": "Contraseña robusta custodiada · requerida para detener el servicio, desinstalar, importar/exportar políticas y Cleanwipe",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Un usuario o atacante con privilegios de administrador local puede detener o desinstalar el agente sin ninguna autenticación adicional.",
+      "biz": "Equipos de la red sin protección y sin alerta en la consola.",
+      "chgImpact": "Soporte técnico necesitará la contraseña para reinstalaciones; definir su custodia y rotación.",
+      "why": "Complementa Tamper Protection: impide la desinstalación o detención legítima por parte de usuarios no autorizados.",
+      "s1": "Broadcom recomienda proteger con contraseña la desinstalación y la detención del servicio del cliente.",
+      "benefit": "El agente no puede retirarse sin autorización.",
+      "steps": [
+        "Definir la contraseña y su custodia (bóveda de contraseñas)",
+        "Marcar las opciones recomendadas en Client Password Settings",
+        "Aplicar a un grupo piloto y luego a todas las políticas System"
+      ],
+      "refs": {
+        "nist": "PR.AA-05 · PR.PS-01",
+        "sp": "AC-3 · CM-5",
+        "iso": "A.8.2 · A.8.9",
+        "cis": "4.1 · 10.6",
+        "mitre": "T1562.001 · T1489",
+        "sfc": "Etapa de protección",
+        "pci": "5.3.5"
+      }
+    },
+    {
+      "id": "ses.pol.r_fwOn",
+      "grupo": "pol",
+      "code": "PM-05",
+      "title": "Activar el firewall del agente",
+      "sev": "high",
+      "phase": 1,
+      "area": "Red y dispositivos",
+      "sec": "Firewall",
+      "curGuia": "Estado del firewall y número de reglas configuradas en cada política de Firewall",
+      "rec": "Firewall On con las reglas definidas",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Las reglas configuradas no se aplican: el equipo queda sin filtrado de tráfico ni detección de escaneo de puertos.",
+      "biz": "Exposición de equipos a movimiento lateral y a redes no confiables.",
+      "chgImpact": "Puede bloquear servicios no contemplados en las reglas; activar primero en un grupo piloto.",
+      "why": "Una política de firewall con reglas pero desactivada da una falsa sensación de control.",
+      "s1": "Activar el firewall en macOS y Windows y aplicar la política con un periodo de monitoreo del Traffic Log.",
+      "benefit": "Control de tráfico en los equipos.",
+      "steps": [
+        "Validar las reglas actuales de la política con el área de infraestructura",
+        "Activar el firewall en un grupo piloto",
+        "Revisar el Traffic Log una semana y extender"
+      ],
+      "refs": {
+        "nist": "PR.IR-01 · PR.PS-01",
+        "sp": "SC-7 · AC-4",
+        "iso": "A.8.20 · A.8.22",
+        "cis": "4.4 · 4.5",
+        "mitre": "T1021 · T1046",
+        "sfc": "Etapa de protección",
+        "pci": "1.5.1"
+      },
+      "fuentes": [
+        {
+          "t": "Network Threat Protection (Firewall) Overview and Best Practices (KB 155064)",
+          "u": "https://knowledge.broadcom.com/external/article/155064/endpoint-protection-network-threat-prote.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.pol.r_usb",
+      "grupo": "pol",
+      "code": "PM-06",
+      "title": "Controlar el almacenamiento USB y depurar sus excepciones",
+      "sev": "high",
+      "phase": 1,
+      "area": "Red y dispositivos",
+      "sec": "Device Control",
+      "curGuia": "Acción sobre las clases de almacenamiento (Disk Drives, CD/DVD) y número de excepciones Allow en cada política de Device Control",
+      "rec": "Almacenamiento bloqueado por clase · ≤ 5 excepciones por Device ID aprobadas y con vigencia",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Los medios removibles permitidos permiten sacar información o ingresar malware sin control.",
+      "biz": "Fuga de información de clientes y riesgo regulatorio (SFC, PCI DSS).",
+      "chgImpact": "Usuarios con excepción vigente pueden perder acceso; validar cada caso con el área de seguridad.",
+      "why": "Cada excepción de almacenamiento es una vía de exfiltración que debe estar justificada.",
+      "s1": "Broadcom recomienda bloquear las clases de almacenamiento y permitir solo dispositivos aprobados por Device ID.",
+      "benefit": "Menor riesgo de fuga de información.",
+      "steps": [
+        "Exportar las reglas Allow de almacenamiento y validar su vigencia con el cliente",
+        "Eliminar las no vigentes",
+        "Bloquear la clase Disk Drives en las políticas que hoy la permiten (Allow All)",
+        "Definir un procedimiento de excepción con vencimiento"
+      ],
+      "refs": {
+        "nist": "PR.DS-01 · PR.PS-01",
+        "sp": "MP-7 · SC-41",
+        "iso": "A.7.10 · A.8.12",
+        "cis": "10.3 · 3.3",
+        "mitre": "T1052 · T1091",
+        "sfc": "Etapa de protección",
+        "pci": "5.3.3 · 9.4.1"
+      }
+    },
+    {
+      "id": "ses.pol.r_fullScan",
+      "grupo": "pol",
+      "code": "PM-07",
+      "title": "Programar un escaneo completo semanal",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Malware Protection",
+      "curGuia": "Escaneos programados activos (nombre, tipo y periodicidad) en cada política de Malware Protection",
+      "rec": "Escaneo completo semanal activo",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Amenazas latentes no se detectan.",
+      "biz": "Persistencia de malware.",
+      "chgImpact": "Uso de recursos en la ventana del escaneo.",
+      "why": "El escaneo completo complementa la protección en tiempo real.",
+      "s1": "Broadcom recomienda mantener el escaneo activo diario y el escaneo completo semanal que trae la política por defecto.",
+      "benefit": "Detección de amenazas latentes.",
+      "steps": [
+        "Activar el escaneo completo semanal"
+      ],
+      "refs": {
+        "nist": "DE.CM-09",
+        "sp": "SI-3",
+        "iso": "A.8.7",
+        "cis": "10.1",
+        "mitre": "T1547",
+        "sfc": "Etapa de detección",
+        "pci": "5.3.2"
+      },
+      "fuentes": [
+        {
+          "t": "Antimalware Policy Settings · Symantec Endpoint Security (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-security/sescloud/Protection/antimalware-policy-advanced-settings-v128420816-d4155e13131/antimalware-policy-settings-v127972728-d4155e12968.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.pol.r_urlRep",
+      "grupo": "pol",
+      "code": "PM-08",
+      "title": "Activar URL reputation en Intrusion Prevention",
+      "sev": "med",
+      "phase": 2,
+      "area": "Ransomware y amenazas",
+      "sec": "Intrusion Prevention",
+      "curGuia": "Estado de URL reputation en cada política de Intrusion Prevention",
+      "rec": "On",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Se permite navegar a sitios con baja reputación usados para phishing y descarga de malware.",
+      "biz": "Mayor probabilidad de infección y robo de credenciales.",
+      "chgImpact": "Puede bloquear sitios poco conocidos; habilitar con notificación al usuario.",
+      "why": "Añade una capa de prevención antes de la descarga del malware.",
+      "s1": "Broadcom recomienda IPS con URL Reputation para bloquear descargas drive-by y comunicaciones de comando y control del ransomware.",
+      "benefit": "Prevención de phishing y descargas maliciosas.",
+      "steps": [
+        "Activar en un grupo piloto",
+        "Revisar bloqueos y crear excepciones de dominio",
+        "Extender a todas las políticas IPS"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · DE.CM-01",
+        "sp": "SC-7 · SI-3",
+        "iso": "A.8.23",
+        "cis": "9.3",
+        "mitre": "T1566.002 · T1189",
+        "sfc": "Etapas de protección y detección",
+        "pci": "5.4.1"
+      },
+      "fuentes": [
+        {
+          "t": "Ransomware protection using Symantec Endpoint Protection (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/Using-policies-to-manage-security/preventing-ransomware-attacks-with-download-insigh-v117437993-d49e3589.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.pol.r_extExcl",
+      "grupo": "pol",
+      "code": "PM-09",
+      "title": "Justificar o reducir las exclusiones por extensión de archivos de datos",
+      "sev": "med",
+      "phase": 2,
+      "area": "Ransomware y amenazas",
+      "sec": "Allow List",
+      "curGuia": "Número de extensiones excluidas de Auto-Protect y de los escaneos, y si están justificadas, en cada Allow List",
+      "rec": "Exclusiones por extensión documentadas y limitadas a rutas específicas",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Archivos con esas extensiones no se analizan en ninguna ubicación del equipo.",
+      "biz": "Punto ciego para documentos o bases de datos manipulados.",
+      "chgImpact": "Puede afectar el rendimiento de aplicaciones de bases de datos locales; usar exclusiones por ruta.",
+      "why": "Las exclusiones por extensión son globales; las exclusiones por ruta reducen el alcance.",
+      "s1": "Broadcom recomienda evitar exclusiones amplias salvo que el fabricante de la aplicación las exija, porque el malware ubicado en lo excluido queda oculto para el agente.",
+      "benefit": "Menos puntos ciegos.",
+      "steps": [
+        "Validar con los dueños de aplicaciones la necesidad de cada extensión",
+        "Reemplazar por exclusiones de ruta",
+        "Documentar las que se mantengan"
+      ],
+      "refs": {
+        "nist": "PR.PS-01",
+        "sp": "SI-3 · CM-6",
+        "iso": "A.8.7 · A.8.9",
+        "cis": "10.1",
+        "mitre": "T1027",
+        "sfc": "Etapa de protección",
+        "pci": "5.3.2"
+      },
+      "fuentes": [
+        {
+          "t": "Best practices for Endpoint Protection on Windows servers (KB 177535)",
+          "u": "https://knowledge.broadcom.com/external/article/177535/best-practices-for-endpoint-protection-o.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.pol.r_cabRansom",
+      "grupo": "pol",
+      "code": "PM-10",
+      "title": "Retirar las reglas CAB heredadas de SEPM que bloquean archivos de ransomware por extensión",
+      "sev": "low",
+      "phase": 3,
+      "area": "Ransomware y amenazas",
+      "sec": "Custom Application Behavior",
+      "curGuia": "Reglas CAB heredadas de SEPM que bloquean archivos de ransomware por extensión y su estado (On, Monitor u Off)",
+      "rec": "Retirar la regla heredada; la protección contra ransomware queda a cargo de las firmas y de la protección por comportamiento de SES",
+      "impact": "Bajo",
+      "effort": "Bajo",
+      "risk": "Estas reglas se crearon en SEPM para bloquear extensiones de ransomware; si quedan en Monitor no bloquean, generan eventos sin valor y dan una falsa sensación de control.",
+      "biz": "Mayor esfuerzo de administración y revisión de eventos sin beneficio de protección.",
+      "chgImpact": "Bajo si la regla está en Monitor (retirarla no cambia el bloqueo actual); exportar la política antes del cambio.",
+      "why": "SES contiene tecnologías de protección contra ransomware en sus firmas y a nivel de comportamiento; mantener reglas heredadas por extensión complica la administración de las políticas CAB.",
+      "s1": "SES protege contra ransomware con sus firmas y con la protección por comportamiento; las reglas personalizadas heredadas de SEPM deben revisarse y retirarse cuando ya no aportan protección.",
+      "benefit": "Políticas CAB más simples, sin reglas heredadas que no aportan protección.",
+      "steps": [
+        "Confirmar que Auto-Protect y la protección por comportamiento están activos en los grupos que usan estas políticas",
+        "Exportar la política CAB como respaldo",
+        "Retirar la regla en un grupo piloto y revisar los eventos durante una semana",
+        "Retirarla de todas las políticas afectadas y registrar el cambio"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · GV.PO-01",
+        "sp": "CM-2 · CM-7",
+        "iso": "A.8.9 · A.8.7",
+        "cis": "4.1 · 10.1",
+        "mitre": "T1486",
+        "sfc": "Etapas de protección y gobierno",
+        "pci": "5.2.2 · 6.5.1"
+      },
+      "fuentes": [
+        {
+          "t": "Ransomware protection using Symantec Endpoint Protection (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-protection/all/Using-policies-to-manage-security/preventing-ransomware-attacks-with-download-insigh-v117437993-d49e3589.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.cob.cov_ver",
+      "grupo": "cob",
+      "code": "COB-01",
+      "title": "Actualizar el agente de las estaciones a la versión vigente",
+      "sev": "med",
+      "phase": 2,
+      "area": "Protección del agente",
+      "sec": "Versión del agente",
+      "curGuia": "Porcentaje de estaciones en la versión vigente del agente, fecha del reporte y cantidad en versiones anteriores u otras",
+      "rec": "≥ 95% de las estaciones en la versión vigente",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Los agentes antiguos no reciben las últimas mejoras de detección y correcciones de seguridad del propio agente.",
+      "biz": "Protección desigual entre equipos y mayor esfuerzo de soporte.",
+      "chgImpact": "La actualización puede requerir reinicio; programar por grupos y fuera del horario de atención.",
+      "why": "Una base homogénea y actualizada facilita aplicar las políticas y reduce brechas de protección.",
+      "s1": "Broadcom recomienda mantener los agentes en una versión soportada y actualizarlos por grupos con políticas de actualización.",
+      "benefit": "Parque homogéneo y soportado.",
+      "steps": [
+        "Identificar las estaciones en versiones anteriores a la vigente u otras versiones",
+        "Programar la actualización por grupos (política de upgrade)",
+        "Verificar el resultado en el panel de versiones"
+      ],
+      "refs": {
+        "nist": "PR.PS-02 · ID.AM-08",
+        "sp": "SI-2 · CM-8",
+        "iso": "A.8.8 · A.8.19",
+        "cis": "2.2 · 7.4",
+        "mitre": "T1211",
+        "sfc": "Etapas de protección y identificación",
+        "pci": "5.3.1 · 6.3.3"
+      }
+    },
+    {
+      "id": "ses.cob.cov_mig",
+      "grupo": "cob",
+      "code": "COB-02",
+      "title": "Cerrar la migración de SEPM a SES y depurar los agentes en SEPM",
+      "sev": "med",
+      "phase": 2,
+      "area": "Protección del agente",
+      "sec": "Migración SEPM → SES",
+      "curGuia": "Equipos migrados a SES frente a la base de SEPM (cantidad y porcentaje) y estaciones que siguen online en SEPM",
+      "rec": "100% de las estaciones vigentes administradas en SES y consola SEPM depurada",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Las estaciones que siguen en SEPM no reciben las políticas documentadas en SES ni sus módulos nuevos; quedan dos consolas con criterios distintos.",
+      "biz": "Protección y visibilidad desiguales; doble administración y reportes que no cuadran con el inventario.",
+      "chgImpact": "La migración reemplaza el agente y puede requerir reinicio; programar por grupos y validar aplicaciones críticas.",
+      "why": "Una sola consola con todos los equipos permite aplicar y auditar las políticas de forma homogénea.",
+      "s1": "Broadcom recomienda completar la migración a la consola cloud de SES y retirar los clientes huérfanos de SEPM.",
+      "benefit": "Todo el parque bajo las políticas de SES.",
+      "steps": [
+        "Clasificar los equipos que siguen online en SEPM (migrar, excepción o retiro)",
+        "Depurar en SEPM los agentes de equipos dados de baja",
+        "Migrar los pendientes por grupos y validar que reporten en SES",
+        "Conciliar el total con el inventario de activos (CMDB)"
+      ],
+      "refs": {
+        "nist": "ID.AM-01 · PR.PS-02",
+        "sp": "CM-8 · SI-3",
+        "iso": "A.5.9 · A.8.7",
+        "cis": "1.1 · 10.1",
+        "mitre": "T1562.001",
+        "sfc": "Etapas de identificación y protección"
+      }
+    },
+    {
+      "id": "ses.hig.hig_admin",
+      "grupo": "hig",
+      "code": "HIG-01",
+      "title": "Depurar las cuentas de administración de la consola",
+      "sev": "med",
+      "phase": 2,
+      "area": "Organización de la consola",
+      "sec": "Administradores",
+      "curGuia": "Total de cuentas de administración, cuántas son Super Administrator y cuántas tienen consentimiento pendiente o no han iniciado sesión",
+      "rec": "≤ 3 Super Administrator · sin cuentas pendientes o inactivas · revisión trimestral",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Cuentas sin uso o pendientes aumentan la superficie de acceso a la consola; un acceso indebido permite desactivar protecciones.",
+      "biz": "Riesgo de cambios no autorizados y hallazgos de auditoría.",
+      "chgImpact": "Retirar accesos no usados; confirmar con cada área.",
+      "why": "El principio de mínimo privilegio aplica también a la consola de seguridad.",
+      "s1": "Asignar roles con el mínimo privilegio y revisar periódicamente las cuentas.",
+      "benefit": "Menor superficie de acceso a la consola.",
+      "steps": [
+        "Validar con el cliente las cuentas con consentimiento pendiente o sin inicio de sesión",
+        "Retirar las que no se usarán",
+        "Programar una revisión trimestral de accesos"
+      ],
+      "refs": {
+        "nist": "PR.AA-05 · GV.RR-04",
+        "sp": "AC-2 · AC-6",
+        "iso": "A.5.15 · A.5.18 · A.8.2",
+        "cis": "5.3 · 6.1 · 6.8",
+        "mitre": "T1078",
+        "sfc": "Etapas de protección y gobierno",
+        "pci": "7.2.1 · 7.2.4 · 8.2.6"
+      }
+    },
+    {
+      "id": "ses.hig.hig_pol",
+      "grupo": "hig",
+      "code": "HIG-02",
+      "title": "Depurar políticas y grupos sin uso",
+      "sev": "low",
+      "phase": 3,
+      "area": "Organización de la consola",
+      "sec": "Políticas y grupos",
+      "curGuia": "Políticas sin dispositivos frente al total (cuántas obsoletas o copias) y grupos vacíos o de prueba frente al total",
+      "rec": "Solo políticas y grupos vigentes, con nomenclatura estándar (tipo · área · vigencia) y el caso registrado en la descripción",
+      "impact": "Bajo",
+      "effort": "Bajo",
+      "risk": "Políticas duplicadas u obsoletas y grupos de prueba con políticas permisivas facilitan que un equipo quede con una configuración débil por error.",
+      "biz": "Mayor esfuerzo de administración y auditoría.",
+      "chgImpact": "Exportar las políticas antes de eliminarlas (Export to ZIP file) y confirmar que los grupos no tengan subgrupos con equipos.",
+      "why": "Una consola limpia reduce errores de asignación.",
+      "s1": "Mantener una política por propósito y documentar su alcance.",
+      "benefit": "Consola ordenada y auditable.",
+      "steps": [
+        "Entregar al cliente el listado de políticas y grupos para validación",
+        "Exportar las políticas a eliminar",
+        "Eliminar políticas y grupos autorizados y registrar el cambio"
+      ],
+      "refs": {
+        "nist": "GV.PO-01 · PR.PS-01 · ID.AM-01",
+        "sp": "CM-2 · CM-3 · CM-8",
+        "iso": "A.8.9 · A.5.37 · A.5.9",
+        "cis": "4.1 · 1.1",
+        "sfc": "Etapas de gobierno y protección y identificación",
+        "pci": "2.2.1 · 6.5.1"
+      }
+    },
+    {
+      "id": "ses.hig.hig_fwname",
+      "grupo": "hig",
+      "code": "HIG-03",
+      "title": "Renombrar las políticas cuyo nombre contradice su configuración",
+      "sev": "low",
+      "phase": 3,
+      "area": "Organización de la consola",
+      "sec": "Nomenclatura",
+      "curGuia": "Políticas cuyo nombre contradice su configuración o alcance, y equipos asignados a cada una",
+      "rec": "Nombre que refleje la configuración y el alcance vigentes (tipo · área · vigencia), sin términos que la contradigan (p. ej., «sin FW» en una política con firewall habilitado)",
+      "impact": "Bajo",
+      "effort": "Bajo",
+      "risk": "Un nombre que no corresponde a la configuración real induce errores de asignación y hallazgos de auditoría incorrectos (por ejemplo, aparentar equipos sin firewall cuando el firewall está habilitado).",
+      "biz": "Confusión en auditorías y en la operación diaria de la consola.",
+      "chgImpact": "Ninguno sobre la protección: solo cambia el nombre de la política; se registra en control de cambios.",
+      "why": "La nomenclatura de la consola debe reflejar la configuración vigente para que la documentación y las auditorías sean confiables.",
+      "s1": "Mantener una política por propósito, con un nombre que documente su alcance.",
+      "benefit": "Nombres de políticas alineados con su configuración real.",
+      "steps": [
+        "Acordar con el cliente el nuevo nombre según la nomenclatura estándar",
+        "Renombrar la política en la consola y registrar el cambio",
+        "Actualizar este dashboard y la documentación de políticas"
+      ],
+      "refs": {
+        "nist": "GV.PO-01 · PR.PS-01",
+        "sp": "CM-2 · CM-3",
+        "iso": "A.8.9 · A.5.37",
+        "cis": "4.1",
+        "sfc": "Etapas de gobierno y protección",
+        "pci": "1.2.2 · 1.2.7"
+      }
+    },
+    {
+      "id": "ses.tec.tec_tdad",
+      "grupo": "tec",
+      "code": "TEC-01",
+      "title": "Implementar Threat Defense for Active Directory (TDAD) por fases",
+      "sev": "high",
+      "phase": 2,
+      "sec": "Active Directory Security",
+      "curGuia": "Estado de TDAD en la Feature Selection, políticas TDAD asignadas y AD Gateway desplegado",
+      "rec": "TDAD en las estaciones de trabajo y equipos en alcance administrados con SES (no en controladores de dominio) · AD Gateway en servidor miembro dedicado con agente SES ≥ 14.3 RU4 · política en Monitor en piloto · bloqueo por áreas (procesos, SMB, LDAP) tras validar",
+      "impact": "Alto",
+      "effort": "Alto",
+      "risk": "Un atacante con acceso a una estación puede enumerar el Directorio Activo, robar credenciales de la memoria (LSASS) y moverse lateralmente con pass-the-hash o pass-the-ticket sin que los controles actuales lo detecten.",
+      "biz": "Compromiso de cuentas privilegiadas y del dominio, con impacto en toda la operación y riesgo regulatorio.",
+      "chgImpact": "Bajo en modo Monitor: TDAD inyecta datos y cuentas de engaño en la memoria del equipo sin cambios en el Directorio Activo. Los controladores de dominio quedan fuera (el agente TDAD no está soportado en ellos); si hay servidores protegidos con otro EDR también quedan fuera, con riesgo residual de movimiento lateral desde ellos. Requiere un servidor miembro para el AD Gateway con agente SES (no instalar dos EDR en el mismo servidor) y una cuenta de servicio.",
+      "why": "Las políticas actuales protegen archivos y red, pero no detectan el reconocimiento del Directorio Activo ni el uso indebido de credenciales, base del movimiento lateral en ataques de ransomware.",
+      "s1": "Broadcom indica que el AD Gateway es un dispositivo administrado con el Symantec Agent 14.3 RU4 o superior que cumpla los requisitos mínimos, registrado por dominio desde Integration › Active Directory; el agente TDAD no está soportado en controladores de dominio. Se recomienda un gateway por dominio, unido al dominio y con alta disponibilidad, crear la política TDAD y aplicarla a los dispositivos, iniciando en el modo Monitor/Audit predeterminado antes de habilitar el bloqueo de procesos, SMB o LDAP.",
+      "benefit": "Detección temprana de reconocimiento de AD, robo de credenciales y movimiento lateral.",
+      "steps": [
+        "Confirmar con Broadcom la licencia de TDAD y definir los dominios en alcance",
+        "Aprovisionar un servidor miembro dedicado (VM) solo con el agente SES ≥ 14.3 RU4 para el AD Gateway; si se reutiliza un servidor con otro EDR, validar coexistencia y exclusiones con ambos fabricantes",
+        "Crear la cuenta de servicio del AD Gateway (usuario de dominio con administrador local en el gateway, mínimo privilegio)",
+        "Registrar el AD Gateway por dominio: Windows 10 1903+ o Windows Server 2019+ x64, unido al dominio y que no sea controlador de dominio",
+        "Configurar el dominio, revisar la topología y generar las máscaras de engaño",
+        "Crear la política TDAD en Monitor/Audit y asignarla a un grupo piloto",
+        "Revisar durante 2 a 4 semanas los eventos 8040 y 8026 y los incidentes TDAD",
+        "Extender en Monitor a todos los grupos en alcance (controladores de dominio y equipos protegidos con otro EDR fuera de alcance)",
+        "Si hay equipos fuera de alcance (p. ej., servidores con otro EDR), documentar el riesgo residual y validar con el cliente su cobertura de identidad",
+        "Habilitar el bloqueo por áreas (procesos, SMB, LDAP) con autorización del cliente"
+      ],
+      "refs": {
+        "nist": "PR.AA-01 · DE.CM-01 · DE.AE-02",
+        "sp": "AC-2 · SC-26 · SI-4",
+        "iso": "A.5.15 · A.8.5 · A.8.16",
+        "cis": "5.4 · 13.1",
+        "mitre": "T1087.002 · T1558.003 · T1003.001 · T1550.002 · T1550.003",
+        "sfc": "Etapas de protección y detección",
+        "pci": "7.2.1 · 8.2.6 · 11.5.1"
+      },
+      "fuentes": [
+        {
+          "t": "Getting started with Threat Defense for Active Directory · SES (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-security/sescloud/Using-Threat-Defense-for-Active-Directory/Getting-Started-with-Threat-Defense-for-Active-Directory.html"
+        },
+        {
+          "t": "Using Threat Defense for Active Directory · SES (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-security/sescloud/Using-Threat-Defense-for-Active-Directory.html"
+        },
+        {
+          "t": "Adding and updating an AD Gateway for on-premises AD domain · SES (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-security/sescloud/Using-Threat-Defense-for-Active-Directory/Creating-an-AD-Gateway.html"
+        },
+        {
+          "t": "Cannot enable Threat Defense for Active Directory on a Domain Controller (KB 174258)",
+          "u": "https://knowledge.broadcom.com/external/article/174258/cannot-enable-threat-defense-for-active.html"
+        }
+      ]
+    },
+    {
+      "id": "ses.tec.tec_mtd",
+      "grupo": "tec",
+      "code": "TEC-02",
+      "title": "Implementar Mobile Threat Defense en los móviles corporativos",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Mobile Threat Defense",
+      "curGuia": "Política y grupo para móviles, equipos inscritos, inventario de móviles corporativos y MDM/UEM en uso",
+      "rec": "Móviles corporativos (Android, iOS y iPadOS) inscritos en SES con política de Mobile Threat Defense · riesgo del dispositivo enviado al MDM/UEM para condicionar el acceso a correo y aplicaciones",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "Los móviles que acceden a correo y aplicaciones de la entidad quedan sin detección de phishing por SMS o mensajería, redes Wi-Fi maliciosas (intermediario), aplicaciones riesgosas ni sistemas operativos vulnerables o con jailbreak/root.",
+      "biz": "Robo de credenciales y de información de clientes desde el móvil, con posible impacto regulatorio.",
+      "chgImpact": "Bajo a medio: requiere instalar la app móvil de Symantec en cada equipo y, si existe MDM/UEM, configurar la integración; no afecta las estaciones de trabajo.",
+      "why": "El móvil es hoy un canal de acceso a la información de la entidad que la consola no protege ni ve; el módulo está incluido desde SES Enterprise según la ficha de Broadcom.",
+      "s1": "Broadcom describe Mobile Threat Defense como protección de dispositivos iOS y Android frente a amenazas de red, aplicaciones maliciosas y vulnerabilidades del sistema, con integración a soluciones EMM/MDM para aplicar políticas de cumplimiento según el riesgo del dispositivo.",
+      "benefit": "Visibilidad y protección del canal móvil con acceso condicionado al riesgo.",
+      "steps": [
+        "Confirmar con Broadcom que la licencia contratada incluye Mobile Threat Defense",
+        "Inventariar los móviles corporativos y los de uso personal que acceden a correo y aplicaciones (BYOD)",
+        "Validar el MDM/UEM del cliente y configurar la integración con SES",
+        "Crear la política móvil y el grupo de dispositivos; definir las acciones por nivel de riesgo",
+        "Piloto con un grupo de usuarios y revisión de alertas durante 2 semanas",
+        "Inscribir los móviles por áreas con la app de Symantec",
+        "Integrar las alertas móviles al SIEM y al proceso de respuesta"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · DE.CM-01 · PR.AA-05",
+        "sp": "AC-19 · SI-3 · SI-4",
+        "iso": "A.8.1 · A.6.7 · A.8.7",
+        "cis": "4.11 · 4.12 · 10.1",
+        "mitre": "T1660 · T1474 · T1639",
+        "sfc": "Etapas de protección y detección",
+        "pci": "5.2.1 · 5.3.1 · 12.3.4"
+      },
+      "fuentes": [
+        {
+          "t": "Symantec Endpoint Protection Mobile · data sheet (Broadcom)",
+          "u": "https://docs.broadcom.com/doc/sep-mobile-data-sheet"
+        },
+        {
+          "t": "Symantec Endpoint Protection Mobile for EMM (Broadcom)",
+          "u": "https://docs.broadcom.com/doc/endpoint-protection-mobile-for-emm-en"
+        }
+      ]
+    },
+    {
+      "id": "ses.gob.gob_mfa",
+      "grupo": "gob",
+      "code": "GOB-01",
+      "title": "Proteger el acceso a la consola con SSO, MFA y roles de mínimo privilegio",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Acceso a la consola",
+      "curGuia": "Proveedor de identidad, MFA y roles asignados para el acceso a la consola",
+      "rec": "Inicio de sesión con el proveedor de identidad corporativo y MFA obligatorio · roles por función (operación, auditoría, administración) · revisión trimestral",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Una contraseña robada de un administrador permite desactivar protecciones, crear exclusiones o borrar evidencia en todos los equipos.",
+      "biz": "Compromiso masivo de la protección de endpoints con impacto en toda la operación.",
+      "chgImpact": "Bajo: los administradores deben iniciar sesión con el proveedor de identidad; coordinar con el área de identidad.",
+      "why": "La consola de seguridad es un activo de alto privilegio: un solo acceso indebido tiene alcance sobre toda la flota.",
+      "benefit": "Acceso a la consola resistente al robo de credenciales.",
+      "steps": [
+        "Verificar la configuración de inicio de sesión y MFA de la consola",
+        "Integrar el proveedor de identidad corporativo (SSO) con MFA obligatorio",
+        "Definir roles por función y reasignar las cuentas",
+        "Programar la revisión trimestral de accesos"
+      ],
+      "refs": {
+        "nist": "PR.AA-01 · PR.AA-03 · PR.AA-05",
+        "sp": "IA-2(1) · AC-2 · AC-6",
+        "iso": "A.5.15 · A.5.17 · A.8.2 · A.8.5",
+        "cis": "5.4 · 6.3 · 6.5",
+        "mitre": "T1078 · T1562.001",
+        "sfc": "Etapa de protección",
+        "pci": "7.2.1 · 8.4.1 · 8.2.6"
+      }
+    },
+    {
+      "id": "ses.gob.gob_api",
+      "grupo": "gob",
+      "code": "GOB-02",
+      "title": "Gobernar las cuentas de API de la consola",
+      "sev": "high",
+      "phase": 1,
+      "sec": "Cuentas API",
+      "curGuia": "Client Applications existentes con su propietario, propósito y privilegios",
+      "rec": "Inventario de Client Applications con propietario y propósito · privilegios mínimos · cuentas separadas de lectura y de acción · secretos en bóveda con rotación",
+      "impact": "Alto",
+      "effort": "Bajo",
+      "risk": "Un secreto de API filtrado da acceso programático a la consola, con posibilidad de modificar políticas o enviar comandos a los equipos sin pasar por la interfaz.",
+      "biz": "Cambios masivos no autorizados difíciles de detectar.",
+      "chgImpact": "Bajo: retirar o restringir cuentas sin propósito puede afectar integraciones no documentadas; validar con cada propietario.",
+      "why": "Las cuentas de API suelen quedar fuera de la revisión de accesos y tienen privilegios amplios.",
+      "s1": "La consola permite seleccionar los privilegios de cada Client Application y generar su secreto OAuth desde Integration › Client Applications.",
+      "benefit": "Integraciones controladas y auditables.",
+      "steps": [
+        "Listar las Client Applications con su propietario, propósito y privilegios (nombres anonimizados en el informe)",
+        "Retirar las cuentas sin propósito documentado",
+        "Reducir privilegios y separar lectura de acción",
+        "Guardar los secretos en una bóveda y definir su rotación"
+      ],
+      "refs": {
+        "nist": "PR.AA-01 · PR.AA-05 · GV.SC-04",
+        "sp": "AC-2 · AC-6 · IA-5",
+        "iso": "A.5.16 · A.5.17 · A.5.18",
+        "cis": "5.1 · 5.6 · 6.8",
+        "mitre": "T1552 · T1098",
+        "sfc": "Etapas de protección y gobierno",
+        "pci": "7.2.1 · 8.6.1 · 8.6.3"
+      },
+      "fuentes": [
+        {
+          "t": "Symantec Endpoint Security (SES) APIs · Authentication y catálogo (apidocs.security.com)",
+          "u": "https://apidocs.security.com/#/doc?id=ses_auth"
+        }
+      ]
+    },
+    {
+      "id": "ses.gob.gob_alert",
+      "grupo": "gob",
+      "code": "GOB-03",
+      "title": "Configurar alertas de la consola para los eventos críticos",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Notificaciones",
+      "curGuia": "Reglas de notificación configuradas en la consola y sus destinatarios",
+      "rec": "Alertas inmediatas a SOC y administradores para tamper, ransomware, agente desactivado, brote y fallas de actualización",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Los eventos críticos dependen de que alguien revise la consola; un brote puede avanzar horas antes de atenderse.",
+      "biz": "Mayor alcance de un incidente y tiempos de respuesta difíciles de demostrar.",
+      "chgImpact": "Bajo: ajustar umbrales para evitar ruido.",
+      "why": "Las alertas de la consola complementan el SIEM y avisan de inmediato a los administradores.",
+      "benefit": "Respuesta oportuna a eventos críticos.",
+      "steps": [
+        "Revisar las notificaciones existentes y sus destinatarios",
+        "Definir los eventos críticos y sus umbrales con el cliente",
+        "Configurar las alertas y probarlas",
+        "Revisar el volumen de alertas al mes"
+      ],
+      "refs": {
+        "nist": "DE.AE-06 · RS.MA-01",
+        "sp": "IR-6 · SI-4(5)",
+        "iso": "A.5.25 · A.6.8",
+        "cis": "17.4 · 8.11",
+        "sfc": "Etapas de detección y respuesta",
+        "pci": "10.7.1 · 12.10.5"
+      }
+    },
+    {
+      "id": "ses.gob.gob_exc",
+      "grupo": "gob",
+      "code": "GOB-04",
+      "title": "Gobernar las exclusiones con propietario, justificación y vencimiento",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Excepciones",
+      "curGuia": "Cantidad de exclusiones por nombre, dominio y hash en las Allow List, y si tienen propietario, justificación y vencimiento",
+      "rec": "Registro de excepciones con propietario, justificación, fecha de vencimiento y aprobación · revisión semestral",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Las exclusiones se acumulan sin revisión y se convierten en puntos ciegos que un atacante puede aprovechar.",
+      "biz": "Pérdida gradual de protección sin que se refleje en los indicadores.",
+      "chgImpact": "Bajo: es un proceso; al retirar exclusiones vencidas se valida con el área dueña.",
+      "why": "Sin un proceso, las exclusiones riesgosas reaparecen aunque se depuren.",
+      "benefit": "Exclusiones mínimas y justificadas.",
+      "steps": [
+        "Crear el registro de excepciones con propietario y vencimiento",
+        "Asignar propietario a las exclusiones actuales",
+        "Retirar las que nadie respalde",
+        "Revisar el registro cada semestre"
+      ],
+      "refs": {
+        "nist": "GV.PO-02 · PR.PS-01",
+        "sp": "CM-6 · CA-7",
+        "iso": "A.5.1 · A.8.9",
+        "cis": "4.1 · 10.1",
+        "sfc": "Etapas de gobierno y protección",
+        "pci": "5.3.2 · 6.5.1"
+      }
+    },
+    {
+      "id": "ses.gob.gob_chg",
+      "grupo": "gob",
+      "code": "GOB-05",
+      "title": "Formalizar el control de cambios de las políticas de SES",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Control de cambios",
+      "curGuia": "Uso del versionado de políticas y proceso de aprobación, piloto y reversa de los cambios",
+      "rec": "Cambios con solicitud, aprobación, piloto y plan de reversa · respaldo de versiones antes de cada cambio",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Un cambio sin control puede dejar sin protección a miles de equipos o interrumpir la operación, sin forma rápida de volver atrás.",
+      "biz": "Interrupciones de servicio o brechas de protección no detectadas; hallazgo de auditoría.",
+      "chgImpact": "Bajo: es un proceso alineado con la gestión de cambios existente del cliente.",
+      "why": "Las políticas de SES aplican a toda la flota; un error se propaga de inmediato.",
+      "benefit": "Cambios trazables y reversibles.",
+      "steps": [
+        "Integrar los cambios de SES al proceso de gestión de cambios del cliente",
+        "Respaldar la versión vigente de la política antes de cada cambio",
+        "Aplicar primero en un grupo piloto",
+        "Documentar el resultado y la reversa"
+      ],
+      "refs": {
+        "nist": "PR.PS-01 · ID.RA-07",
+        "sp": "CM-3 · CM-4",
+        "iso": "A.8.32 · A.8.9",
+        "cis": "4.1",
+        "sfc": "Etapas de protección y identificación",
+        "pci": "6.5.1 · 6.5.2"
+      }
+    },
+    {
+      "id": "ses.gob.gob_test",
+      "grupo": "gob",
+      "code": "GOB-06",
+      "title": "Probar la eficacia de las políticas cada trimestre",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Pruebas",
+      "curGuia": "Pruebas de detección o simulación de ataques realizadas y su periodicidad",
+      "rec": "Pruebas controladas trimestrales por grupo (archivo de prueba EICAR, simulación de técnicas ATT&CK priorizadas) con informe de resultados",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Una política puede verse correcta en la consola y aun así no detener el ataque por exclusiones o modos de monitoreo.",
+      "biz": "Falsa sensación de seguridad.",
+      "chgImpact": "Bajo: pruebas inocuas en equipos piloto con autorización.",
+      "why": "Verificar el resultado es la única forma de confirmar que los controles funcionan.",
+      "benefit": "Evidencia objetiva de la eficacia de los controles.",
+      "steps": [
+        "Definir con el cliente el alcance y la ventana de las pruebas",
+        "Ejecutar las pruebas en un equipo por grupo",
+        "Comparar el resultado con la configuración esperada de cada política",
+        "Registrar los hallazgos como planes de mejora"
+      ],
+      "refs": {
+        "nist": "ID.IM-02 · DE.CM-09",
+        "sp": "CA-2 · CA-8",
+        "iso": "A.5.36 · A.8.8",
+        "cis": "18.1 · 18.2",
+        "sfc": "Etapas de identificación y detección",
+        "pci": "11.4.1 · 11.5.1"
+      }
+    },
+    {
+      "id": "ses.api.api_doc",
+      "grupo": "api",
+      "code": "API-01",
+      "title": "Mantener vivo este dashboard con la extracción automática de políticas",
+      "sev": "high",
+      "phase": 1,
+      "area": "Automatización con API",
+      "sec": "Fase 1 · GET /v1/policies",
+      "curGuia": "Cómo se documentan hoy las políticas de la consola (manual, capturas o extracción) y qué parámetros quedan sin dato",
+      "rec": "Extracción programada de políticas, versiones y asignaciones vía API, importable en el dashboard, con alerta cuando una política se aparta de la línea base",
+      "impact": "Alto",
+      "effort": "Medio",
+      "risk": "La documentación queda desactualizada al primer cambio y los parámetros no capturados no se pueden evaluar.",
+      "biz": "Decisiones y auditorías basadas en información vieja o incompleta.",
+      "chgImpact": "Ninguno sobre los equipos: solo lectura con una Client Application de privilegios mínimos.",
+      "why": "Cierra los N/D del assessment y deja un histórico real de los cambios en la consola.",
+      "benefit": "Documentación siempre al día y evidencia de cambios para SFC y PCI.",
+      "steps": [
+        "Crear una Client Application de solo lectura (políticas, grupos, dispositivos)",
+        "Desarrollar el extractor que genere el JSON de importación del dashboard, con anonimización",
+        "Programar la extracción semanal y comparar contra la línea base",
+        "Notificar las desviaciones al cliente y al servicio gestionado"
+      ],
+      "refs": {
+        "nist": "ID.AM-08 · PR.PS-01 · DE.CM-09",
+        "sp": "CM-2 · CM-3 · CM-6",
+        "iso": "A.8.9 · A.8.32",
+        "cis": "4.1 · 4.2",
+        "sfc": "Etapas de identificación y protección y detección",
+        "pci": "1.2.7 · 6.5.1"
+      },
+      "fuentes": [
+        {
+          "t": "Symantec Endpoint Security (SES) APIs · Authentication y catálogo (apidocs.security.com)",
+          "u": "https://apidocs.security.com/#/doc?id=ses_auth"
+        }
+      ]
+    },
+    {
+      "id": "ses.api.api_health",
+      "grupo": "api",
+      "code": "API-02",
+      "title": "Reporte automático de salud y cobertura del agente",
+      "sev": "med",
+      "phase": 1,
+      "sec": "Fase 1 · GET /v1/devices",
+      "curGuia": "Si existe un reporte automático de salud y cobertura del agente, su contenido y periodicidad",
+      "rec": "Reporte mensual automático: versión del agente, estado de protección, última conexión, equipos sin política o sin comunicación",
+      "impact": "Medio",
+      "effort": "Bajo",
+      "risk": "Equipos con agente desactualizado o sin comunicación pierden protección sin que nadie lo note.",
+      "biz": "Brechas de cobertura que solo se detectan en un incidente.",
+      "chgImpact": "Ninguno: solo lectura. La depuración de equipos obsoletos (DELETE) se hace con aprobación del cliente.",
+      "why": "Alimenta el módulo de Cobertura con datos reales y medibles.",
+      "benefit": "Cobertura medible y depuración controlada.",
+      "steps": [
+        "Consultar dispositivos y grupos con la cuenta de solo lectura",
+        "Calcular los indicadores del módulo de Cobertura",
+        "Generar el reporte mensual para el cliente",
+        "Proponer la depuración de equipos obsoletos para aprobación"
+      ],
+      "refs": {
+        "nist": "ID.AM-01 · DE.CM-09",
+        "sp": "CM-8 · SI-2",
+        "iso": "A.5.9 · A.8.8",
+        "cis": "1.1 · 10.2",
+        "sfc": "Etapas de identificación y detección",
+        "pci": "5.3.1 · 12.5.1"
+      },
+      "fuentes": [
+        {
+          "t": "Symantec Endpoint Security (SES) APIs · Authentication y catálogo (apidocs.security.com)",
+          "u": "https://apidocs.security.com/#/doc?id=ses_auth"
+        }
+      ]
+    },
+    {
+      "id": "ses.api.api_siem",
+      "grupo": "api",
+      "code": "API-03",
+      "title": "Eventos de seguridad de SES hacia el SIEM/SOAR",
+      "sev": "med",
+      "phase": 1,
+      "sec": "Fase 1 · POST /v1/event-search",
+      "curGuia": "Si los eventos de SES llegan al SIEM/SOAR, por qué mecanismo (API, Event Stream o Syslog) y con qué cuenta de integración",
+      "rec": "Extracción programada de eventos (Event Search / Event Export) con una Client Application de solo lectura dedicada, dentro de las cuotas por hora",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Sin los eventos del endpoint en el SIEM/SOAR, las alertas de SES no se correlacionan ni disparan los playbooks de respuesta del SOC.",
+      "biz": "Mayor tiempo de detección y respuesta ante un incidente.",
+      "chgImpact": "Ninguno sobre los equipos: solo lectura de eventos.",
+      "why": "Integra la telemetría de SES en la operación del SOC y en la respuesta automatizada.",
+      "benefit": "Correlación y respuesta automatizada de los eventos de SES en el SOC.",
+      "steps": [
+        "Crear (o mantener) una Client Application de solo lectura dedicada, con el secreto en bóveda (nombre anonimizado)",
+        "Programar la consulta de eventos respetando la cuota de Event Search y Event Export",
+        "Validar en el SIEM/SOAR la ingesta, el mapeo de campos y los playbooks asociados",
+        "Revisar periódicamente fallos de conexión y vigencia del secreto"
+      ],
+      "refs": {
+        "nist": "DE.CM-01 · DE.AE-02 · RS.MA-01",
+        "sp": "AU-6 · SI-4 · IR-4",
+        "iso": "A.8.15 · A.8.16 · A.5.25",
+        "cis": "8.2 · 8.11 · 17.4",
+        "sfc": "Etapas de detección y respuesta",
+        "pci": "10.4.1 · 10.7.1 · 12.10.5"
+      },
+      "fuentes": [
+        {
+          "t": "Symantec Endpoint Security (SES) APIs · Authentication y catálogo (apidocs.security.com)",
+          "u": "https://apidocs.security.com/#/doc?id=ses_auth"
+        }
+      ]
+    },
+    {
+      "id": "ses.api.api_ioc",
+      "grupo": "api",
+      "code": "API-04",
+      "title": "Carga automática de indicadores de compromiso en la Deny List",
+      "sev": "med",
+      "phase": 2,
+      "sec": "Fase 2 · PATCH /v1/policies/deny-list/{uid}/versions/{v}",
+      "curGuia": "Cómo se cargan los indicadores en la Deny List (manual o automático) y cantidad de hashes SHA-256 y MD5",
+      "rec": "Ingreso automático y revisado de hashes maliciosos de fuentes de inteligencia del sector a la Deny List, con vencimiento y versión",
+      "impact": "Medio",
+      "effort": "Medio",
+      "risk": "Las amenazas reportadas al sector tardan días en bloquearse por la carga manual.",
+      "biz": "Exposición a campañas activas contra el sector del cliente.",
+      "chgImpact": "Medio: un indicador erróneo puede bloquear software legítimo; validar cada lote y aplicar primero en piloto.",
+      "why": "Reduce el tiempo entre la alerta de inteligencia y el bloqueo en todos los equipos.",
+      "benefit": "Bloqueo en minutos de amenazas reportadas al sector.",
+      "steps": [
+        "Definir las fuentes de inteligencia y el criterio de aprobación",
+        "Crear una Client Application con permiso solo sobre la Deny List",
+        "Automatizar la carga con revisión y registro de versión",
+        "Retirar indicadores vencidos periódicamente"
+      ],
+      "refs": {
+        "nist": "ID.RA-02 · PR.PS-05 · RS.MI-01",
+        "sp": "SI-3 · SI-5",
+        "iso": "A.5.7 · A.8.7",
+        "cis": "10.1 · 13.1",
+        "mitre": "T1204 · T1105",
+        "sfc": "Etapas de identificación y protección y respuesta",
+        "pci": "5.2.2 · 12.10.5"
+      },
+      "fuentes": [
+        {
+          "t": "Symantec Endpoint Security (SES) APIs · Authentication y catálogo (apidocs.security.com)",
+          "u": "https://apidocs.security.com/#/doc?id=ses_auth"
+        }
+      ]
+    },
+    {
+      "id": "ses.int.int_tiplug",
+      "grupo": "int",
+      "code": "INT-01",
+      "title": "Habilitar el Threat Intel Browser Plug-in para los analistas (opcional)",
+      "sev": "low",
+      "phase": 3,
+      "sec": "Plug-in · Plan opcional",
+      "curGuia": "Si el Threat Intel Browser Plug-in está habilitado y si la licencia lo incluye",
+      "rec": "Extensión Threat Intel de Broadcom en Chrome y Edge para los analistas autorizados, con una Client Application de solo lectura dedicada",
+      "impact": "Bajo",
+      "effort": "Bajo",
+      "risk": "Sin el plug-in, la validación de hashes, dominios e IP durante una investigación se hace manualmente en varias herramientas, lo que alarga el análisis.",
+      "biz": "Mayor tiempo de investigación y respuesta ante una alerta.",
+      "chgImpact": "Bajo: extensión de navegador solo para los analistas; no modifica políticas ni los equipos de los usuarios.",
+      "why": "Plan opcional: mejora la eficiencia de la investigación; no corrige una brecha de protección.",
+      "s1": "La extensión de Broadcom muestra reputación, nombre de amenaza, prevalencia, antigüedad e indicadores relacionados de los hashes, dominios e IP de la página abierta; requiere credenciales de la consola (ICDm).",
+      "benefit": "Investigación más rápida con la inteligencia de Symantec en contexto.",
+      "steps": [
+        "Confirmar con Broadcom la licencia SES Complete requerida para el plug-in",
+        "Crear una Client Application de solo lectura dedicada, con el secreto en bóveda (nombre anonimizado en el informe)",
+        "Desplegar la extensión en Chrome/Edge de los analistas autorizados mediante política del navegador",
+        "Validar su uso en una investigación piloto y documentar el procedimiento"
+      ],
+      "refs": {
+        "nist": "DE.AE-07 · RS.AN-03",
+        "sp": "SI-4 · IR-4",
+        "iso": "A.5.7 · A.5.25",
+        "cis": "17.4",
+        "mitre": "T1566 · T1071",
+        "sfc": "Etapas de detección y respuesta",
+        "pci": "10.4.1 · 12.10.1"
+      },
+      "fuentes": [
+        {
+          "t": "Threat Intel · extensión de navegador de Broadcom (requiere credenciales de la consola ICDm)",
+          "u": "https://addons.mozilla.org/firefox/addon/threat-intel/"
+        },
+        {
+          "t": "Integrations · Symantec Endpoint Security (TechDocs)",
+          "u": "https://techdocs.broadcom.com/us/en/symantec-security-software/endpoint-security-and-management/endpoint-security/sescloud/Integrations.html"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Herramientas de desarrollo de shared/ (validación de plantillas y contratos)
+jsonschema==4.26.0
