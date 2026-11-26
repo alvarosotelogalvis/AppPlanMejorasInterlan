@@ -1,6 +1,6 @@
 # ADR-0018 — AppTecnicos: un plan de mejora por cliente y solución a la vez
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado; el pendiente sobre los perfiles de un cliente nuevo lo resuelve [ADR-0022](0022-vista-ses-generica-y-capturador.md)
 - **Fecha**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo)
 - **Relacionado con**: ADR-0011, ADR-0014, ADR-0015, ADR-0017
