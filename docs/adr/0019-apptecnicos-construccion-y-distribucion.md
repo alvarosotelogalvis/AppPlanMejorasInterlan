@@ -1,6 +1,6 @@
 # ADR-0019 — AppTecnicos: construcción en un solo HTML y distribución manual
 
-- **Estado**: Aceptado; nombre del archivo generado reemplazado por [ADR-0020](0020-nombre-html-apptecnicos.md)
+- **Estado**: Aceptado; nombre del archivo generado reemplazado por [ADR-0020](0020-nombre-html-apptecnicos.md) y luego por [ADR-0021](0021-nombre-html-apptecnicos-con-version.md)
 - **Fecha**: 2026-11-26
 - **Fecha de cambio de estado**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo) eligió la distribución manual; construcción propuesta por agente de IA
