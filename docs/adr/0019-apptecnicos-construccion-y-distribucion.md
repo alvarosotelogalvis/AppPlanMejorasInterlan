@@ -1,7 +1,8 @@
 # ADR-0019 — AppTecnicos: construcción en un solo HTML y distribución manual
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado; nombre del archivo generado reemplazado por [ADR-0020](0020-nombre-html-apptecnicos.md)
 - **Fecha**: 2026-11-26
+- **Fecha de cambio de estado**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo) eligió la distribución manual; construcción propuesta por agente de IA
 - **Relacionado con**: ADR-0011, ADR-0012
 - **Origen en la guía**: `01-Comun-Transversal.md` §11.1 (mecanismo de actualización) · `02-App-Web.md` §2, §3.12–§3.13 · `04-App-Escritorio.md` §2–§3
