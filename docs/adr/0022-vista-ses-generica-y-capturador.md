@@ -1,6 +1,7 @@
 # ADR-0022 — AppTecnicos: vista SES genérica sin datos de cliente y capturador de políticas
 
-- **Estado**: Aceptado
+- **Estado**: Reemplazado por [ADR-0024](0024-plantillas-de-planes-por-solucion.md)
+- **Fecha de cambio de estado**: 2026-11-26
 - **Fecha**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo) eligió la vista sin datos de cliente, el llenado manual y la vista genérica con capturador. El mecanismo técnico lo propuso el agente de IA.
 - **Reemplaza a**: [ADR-0019](0019-apptecnicos-construccion-y-distribucion.md). Solo reemplaza el punto "el HTML original se guarda **sin modificar** en `AppTecnicos/src/vista/`"; el resto de ADR-0019 sigue vigente.
