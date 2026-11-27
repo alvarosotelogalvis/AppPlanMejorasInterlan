@@ -126,7 +126,7 @@ function viewPlan() {
   const abiertos = lista.some(p => ui.open[p.id]);
   const alta = R.porPrioridad.crit + R.porPrioridad.high;
   return `<div class="page-h"><div><div class="crumbs">Plan de acción</div><h2>Plan de mejora</h2>
-    <div class="sub">Plantilla ${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)} · ${esc(PLAN.meta.solucionNombre)}. Registra en cada plan el estado <b>actual</b> del cliente, su <b>decisión</b> y tus <b>observaciones</b>; el detalle (+) muestra el riesgo, la justificación y el plan de acción.</div></div>
+    <div class="sub">Plantilla ${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)} · ${esc(PLAN.meta.solucionNombre)}. En rojo, el valor <b>actual</b> que trae la plantilla. Registra en cada plan la <b>decisión</b> del cliente, si quedó <b>aplicado en consola</b> y tus <b>observaciones</b>; el detalle (+) muestra el riesgo, la justificación y el plan de acción.</div></div>
     <div class="toolbar">${ui.edit ? `<button class="btn" data-act="agregar">${ICON.mas}Agregar plan</button>` : ''}<button class="btn primary" data-view="publicar">${ICON.pub}Publicar</button></div></div>
   <div class="pv-top">
     <div class="card pv-score"><small>Planes de mejora</small><div class="pv-sc"><b>${R.aplicables}</b></div><span class="pv-l">${alta} alta · ${R.porPrioridad.med} media · ${R.porPrioridad.low} baja${R.noAplica ? ` · ${R.noAplica} no aplican` : ''}</span></div>
@@ -151,9 +151,10 @@ function planTable(items) {
   return `<div class="ptab-wrap"><table class="ptab"><thead><tr><th style="width:60px">ID</th><th style="width:76px">Prioridad</th><th>Plan de mejora</th><th class="p-cc-h">Actual → recomendada</th><th style="width:62px">Impacto</th><th style="width:66px">Esfuerzo</th><th style="width:60px">Fase</th><th style="width:118px">Decisión</th><th class="p-app-h" style="width:92px">Aplicado en consola</th><th class="p-obs-h" style="width:120px">Observaciones</th><th class="p-exp-h" style="width:46px"><span class="sr">Detalle</span></th></tr></thead><tbody>
   ${items.map(x => {
     const open = !!ui.open[x.id], id = esc(x.id);
-    const cur = ui.edit
+    /* "Actual": en los planes de la plantilla viene de la plantilla y no se edita (ADR-0026); en los adicionales lo escribe el técnico */
+    const cur = ui.edit && x.origen === 'propio'
       ? `<textarea class="c1 ta" data-campo="cur" data-id="${id}" rows="2" placeholder="${esc(x.curGuia || 'Describe el estado actual en el cliente')}" aria-label="Estado actual de ${esc(x.code)}">${esc(x.cur)}</textarea>`
-      : (x.cur ? `<span class="c1">${esc(x.cur)}</span>` : '<span class="c0">Sin registrar</span>');
+      : (x.cur ? `<span class="c1">${esc(x.cur)}</span>` : `<span class="c0" title="${esc(x.curGuia || '')}">${x.origen === 'propio' ? 'Sin registrar' : 'Sin dato en la plantilla'}</span>`);
     const obs = ui.edit
       ? `<textarea class="ta" data-campo="observaciones" data-id="${id}" rows="2" maxlength="${N.MAX_OBS}" placeholder="${x.noAplica ? 'Motivo por el que no aplica' : 'Observaciones'}" aria-label="Observaciones de ${esc(x.code)}">${esc(x.observaciones)}</textarea>`
       : (x.observaciones ? `<span class="obs">${esc(x.observaciones)}</span>` : '<span class="nd">—</span>');
@@ -176,7 +177,7 @@ function planDetail(x) {
   const fuentes = (x.fuentes || []).filter(s => /^https:\/\//.test(s.u));
   const hist = (x.decHist || []).slice(-5).reverse();
   return `<div class="pd">
-    <div class="pd-c">${x.curGuia ? `<div class="pd-guia"><b>Qué registrar en "Actual":</b> ${esc(x.curGuia)}</div>` : ''}
+    <div class="pd-c">${x.curGuia ? `<div class="pd-guia"><b>Qué se revisa en la consola:</b> ${esc(x.curGuia)}</div>` : ''}
       <div class="pd-b r"><small>Riesgo si no se aplica</small>${esc(x.risk || '—')}</div>
       <div class="pd-b b"><small>Impacto al negocio · ${esc(x.impact)}</small>${esc(x.biz || '—')}</div>
       <div class="pd-b c"><small>Impacto del cambio · esfuerzo ${esc(x.effort)}</small>${esc(x.chgImpact || '—')}</div></div>
@@ -291,7 +292,7 @@ function viewInicio() {
           <p class="sub" style="margin:0 0 12px">Abre un archivo <span class="fname" style="padding:1px 6px">PlanM-….json</span> ya publicado para seguir llenándolo, por ejemplo desde otro equipo. Al publicar de nuevo se crea un archivo nuevo; el anterior no se modifica.</p>
           <button class="btn" data-act="retomar">Seleccionar plan publicado</button></div></div>
         <div class="card" style="margin-top:16px"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-green)">Cómo funciona</h2></div><div class="card-b">
-          <ol class="steps-i"><li>Crea el plan con tu nombre, el cliente y la plantilla.</li><li>En cada plan registra el estado actual, la decisión del cliente y tus observaciones. Marca "No aplica" lo que no corresponda.</li><li>Publica en la carpeta de SharePoint cada vez que tengas avances. OneDrive sube el archivo en unos minutos.</li></ol></div></div></div>
+          <ol class="steps-i"><li>Crea el plan con tu nombre, el cliente y la plantilla.</li><li>En cada plan registra la decisión del cliente, marca "Aplicado en consola" cuando lo apliques y deja tus observaciones. Marca "No aplica" lo que no corresponda.</li><li>Publica en la carpeta de SharePoint cada vez que tengas avances. OneDrive sube el archivo en unos minutos.</li></ol></div></div></div>
     </div>${resp}`;
 }
 function nombrePrevio() {
@@ -355,7 +356,7 @@ function viewPublicar() {
   const R = N.resumen(PLAN), base = N.nombreBase(PLAN.meta);
   const sinActual = PLAN.planes.filter(p => !p.noAplica && !String(p.cur || '').trim()).length;
   const avisos = [];
-  if (sinActual) avisos.push(`${sinActual} planes sin "Actual" registrado.`);
+  if (sinActual) avisos.push(`${sinActual} planes sin valor "Actual" (la plantilla no lo trae).`);
   if (R.porDecision.pendiente) avisos.push(`${R.porDecision.pendiente} planes con decisión pendiente.`);
   const bloqueos = N.erroresPublicacion(PLAN);
   return `<div class="page-h"><div><div class="crumbs">Publicación</div><h2>Publicar en SharePoint</h2><div class="sub">Cada publicación crea un archivo nuevo en la carpeta de planes de SharePoint (sincronizada con OneDrive). Nunca se sobrescribe un archivo anterior.</div></div></div>
@@ -516,7 +517,7 @@ $('#main').addEventListener('input', e => {
 });
 $('#gSearch').addEventListener('input', e => { ui.q = e.target.value; if (!PLAN) return; if (ui.view !== 'plan') ui.view = 'plan'; render(); const g = $('#gSearch'); g.focus(); });
 $('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) alElegirArchivo(f); });
-$('#bEdit').addEventListener('click', () => { ui.edit = !ui.edit; Almacen.escribir(CLAVE_EDICION, ui.edit); document.body.classList.toggle('is-edit', ui.edit); conScroll(render); toast(ui.edit ? 'Modo edición activo: puedes registrar decisiones, "Actual" y observaciones' : 'Modo lectura: vista para el cliente'); });
+$('#bEdit').addEventListener('click', () => { ui.edit = !ui.edit; Almacen.escribir(CLAVE_EDICION, ui.edit); document.body.classList.toggle('is-edit', ui.edit); conScroll(render); toast(ui.edit ? 'Modo edición activo: puedes registrar decisiones, aplicado en consola y observaciones' : 'Modo lectura: vista para el cliente'); });
 $('#bPublicar').addEventListener('click', () => { if (PLAN) go('publicar'); });
 $('#bRespaldo').addEventListener('click', respaldoUI);
 $('#bRetomar').addEventListener('click', () => antesDeReemplazar('Retomar otro plan', () => elegirArchivo('publicado')));

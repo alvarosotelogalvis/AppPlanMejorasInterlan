@@ -4,7 +4,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versione
 
 ## [1.0.0] - pendiente de publicar
 ### Agregado
-- Crear un plan de mejora con el nombre del técnico, el cliente y la plantilla JSON de la solución (SES, ESC…).
+- Crear un plan de mejora con el nombre del técnico, el cliente y la plantilla JSON del cliente para la solución (SES, ESC…). El valor "Actual" de cada plan viene en la plantilla y se muestra en rojo, como en las vistas de referencia; el técnico no lo edita.
 - Tabla del plan con las columnas estándar: ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola y Observaciones. Cada plan tiene el detalle (+) con riesgo, impacto, justificación, plan de acción, marcos de referencia e historial de la decisión.
 - Decisión del cliente como en la vista SES: Pendiente, Aprobado, Diferido o Rechazado, con fecha automática e historial. En los planes aprobados, la casilla "Aplicado en consola" ("Por aplicar" / "Aplicado") registra la fecha en que el técnico aplicó el cambio.
 - Marcar un plan como "No aplica" (con motivo), agregar planes adicionales, eliminar y restaurar planes.

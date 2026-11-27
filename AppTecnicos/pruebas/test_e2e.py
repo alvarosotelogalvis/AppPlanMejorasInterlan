@@ -30,6 +30,7 @@ PLANTILLAS = RAIZ / "shared" / "plantillas"
 ESQUEMA = RAIZ / "shared" / "esquemas" / "plan-publicado.schema.json"
 NAVEGADOR = os.environ.get("NAVEGADOR", "chrome")
 MARCADORES_CLIENTE = ["ACME", "ACME Corporación", "ACME Banco", "ABCO", "ACME Seguros"]
+ACTUAL = {"PM-01": "Tamper Protection: Off en 2 políticas", "PM-04": "Client password: sin contraseña · detener servicio: Off"}
 
 
 def hash_canonico(obj: dict) -> str:
@@ -45,6 +46,13 @@ class E2E(unittest.TestCase):
         cls.html = build.construir(destino=Path(cls.tmp.name)).as_uri()
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch(channel=NAVEGADOR)
+        # Plantilla de un cliente de prueba: la base SES con valores "Actual" genéricos (ADR-0026)
+        base = json.loads((PLANTILLAS / "SES.json").read_text(encoding="utf-8"))
+        for p in base["planes"]:
+            if p["code"] in ACTUAL:
+                p["cur"] = ACTUAL[p["code"]]
+        cls.plantilla_cliente = Path(cls.tmp.name) / "SES-cliente-prueba.json"
+        cls.plantilla_cliente.write_text(json.dumps(base, ensure_ascii=False), encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -73,7 +81,7 @@ class E2E(unittest.TestCase):
         pg = self.page
         pg.fill("#iTec", tecnico)
         pg.fill("#iCli", cliente)
-        self.elegir_archivo("[data-act=cargar-plantilla]", PLANTILLAS / f"{plantilla}.json")
+        self.elegir_archivo("[data-act=cargar-plantilla]", plantilla if isinstance(plantilla, Path) else PLANTILLAS / f"{plantilla}.json")
         expect(pg.locator(".pl-box.ok")).to_be_visible()
         pg.click("[data-act=crear]")
         expect(pg.locator(".ptab").first).to_be_visible()
@@ -114,31 +122,32 @@ class E2E(unittest.TestCase):
     def test_lo_llenado_persiste_al_recargar(self):
         self.crear_plan()
         pg = self.page
-        f = self.fila("PM-01")
-        f.locator("textarea[data-campo=cur]").fill("Tamper Protection: Off")
-        f.locator("textarea[data-campo=observaciones]").fill("Validado con el cliente")
+        self.fila("PM-01").locator("textarea[data-campo=observaciones]").fill("Validado con el cliente")
         pg.wait_for_timeout(500)  # guardado diferido de los textos
         pg.reload()
-        f = self.fila("PM-01")
-        expect(f.locator("textarea[data-campo=cur]")).to_have_value("Tamper Protection: Off")
-        expect(f.locator("textarea[data-campo=observaciones]")).to_have_value("Validado con el cliente")
+        expect(self.fila("PM-01").locator("textarea[data-campo=observaciones]")).to_have_value("Validado con el cliente")
 
-    def test_actual_en_rojo_y_completo_como_la_vista_ses(self):
-        self.crear_plan()
-        cur = self.fila("PM-04").locator("textarea[data-campo=cur]")
-        alto_vacio = cur.bounding_box()["height"]
-        texto = "Clientes: contraseña de cliente desactivada · detener servicio: Off · desinstalar: Off · exportar políticas: Off"
-        cur.fill(texto)
-        self.assertGreater(cur.bounding_box()["height"], alto_vacio, "la caja crece con el texto")
-        self.assertLessEqual(cur.evaluate("t => t.scrollHeight - t.clientHeight"), 2, "se ve todo el texto sin desplazar")
-        rojo = self.page.evaluate("getComputedStyle(document.querySelector('.cc .c2')).color") != cur.evaluate("t => getComputedStyle(t).color")
-        self.assertTrue(rojo)
-        self.assertEqual(cur.evaluate("t => getComputedStyle(t).color"), self.page.evaluate("(() => { const s = document.createElement('span'); s.className = 'c1'; document.querySelector('.cc').append(s); const c = getComputedStyle(s).color; s.remove(); return c; })()"))
-        self.page.wait_for_timeout(500)
-        self.page.reload()
-        cur = self.fila("PM-04").locator("textarea[data-campo=cur]")
-        self.assertLessEqual(cur.evaluate("t => t.scrollHeight - t.clientHeight"), 2, "al recargar también se ve completo")
-
+    def test_actual_viene_de_la_plantilla_en_rojo_y_sin_editar(self):
+        self.crear_plan(self.plantilla_cliente)
+        pg = self.page
+        f = self.fila("PM-04")
+        expect(f.locator(".cc .c1")).to_have_text(ACTUAL["PM-04"])
+        expect(f.locator("textarea[data-campo=cur]")).to_have_count(0)
+        expect(pg.locator("textarea[data-campo=cur]")).to_have_count(0)
+        rojo = f.locator(".cc .c1").evaluate("e => getComputedStyle(e).color")
+        self.assertNotEqual(rojo, f.locator(".cc .c2").evaluate("e => getComputedStyle(e).color"))
+        expect(self.fila("PM-02").locator(".cc .c0")).to_have_text("Sin dato en la plantilla")
+        # En un plan adicional el técnico sí escribe "Actual", también en rojo y la caja crece con el texto
+        pg.click("[data-act=agregar]")
+        pg.fill("#pTitle", "Revisar exclusiones")
+        pg.fill("#pRec", "Sin exclusiones amplias")
+        pg.click("#fPlan button[type=submit]")
+        cur = self.fila("AD-01").locator("textarea[data-campo=cur]")
+        alto = cur.bounding_box()["height"]
+        cur.fill("Exclusiones por carpeta en 3 políticas · 12 rutas con comodines · sin dueño ni fecha de revisión")
+        self.assertGreater(cur.bounding_box()["height"], alto)
+        self.assertLessEqual(cur.evaluate("t => t.scrollHeight - t.clientHeight"), 2)
+        self.assertEqual(cur.evaluate("t => getComputedStyle(t).color"), rojo)
     def test_aplicado_en_consola_como_la_vista_ses(self):
         self.crear_plan()
         pg = self.page
@@ -203,9 +212,9 @@ class E2E(unittest.TestCase):
 
     def test_descargar_genera_un_archivo_valido_y_retomar_lo_restaura(self):
         from jsonschema import Draft202012Validator
-        self.crear_plan()
+        self.crear_plan(self.plantilla_cliente)
         f = self.fila("PM-01")
-        f.locator("textarea[data-campo=cur]").fill("Desactivado")
+        f.locator("textarea[data-campo=observaciones]").fill("Revisado en la consola")
         f.locator("select[data-dec]").select_option("aprobado")
         self.page.wait_for_timeout(500)
         nombre, datos = self.descargar()
@@ -214,6 +223,7 @@ class E2E(unittest.TestCase):
         self.assertEqual([e.message for e in validador.iter_errors(datos)], [])
         self.assertEqual(datos["integridad"]["hash"], hash_canonico(datos))
         self.assertEqual(datos["generadoPor"]["version"], build.leer_version())
+        self.assertEqual(next(p for p in datos["planes"] if p["code"] == "PM-01")["cur"], ACTUAL["PM-01"])
         expect(self.page.locator(".pub-h")).to_contain_text(nombre)
 
         # Retomar en un navegador "limpio" (otro equipo)
@@ -226,7 +236,8 @@ class E2E(unittest.TestCase):
                 pg2.click(".ini [data-act=retomar]")
             fc.value.set_files(str(ruta))
             fila = pg2.locator("tr.pr", has=pg2.locator(".pid:text-is('PM-01')"))
-            expect(fila.locator("textarea[data-campo=cur]")).to_have_value("Desactivado")
+            expect(fila.locator(".cc .c1")).to_have_text(ACTUAL["PM-01"])
+            expect(fila.locator("textarea[data-campo=observaciones]")).to_have_value("Revisado en la consola")
             expect(fila.locator("select[data-dec]")).to_have_value("aprobado")
             expect(pg2.locator("#mPlan")).to_contain_text("Distribuidora de Bogotá")
         finally:

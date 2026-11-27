@@ -5,7 +5,7 @@
 ## Lo que necesitas
 - El archivo **`AppPlanesDeMejora_vX.Y.Z.html`**, que te envía el administrador. Si tenías una versión anterior, bórrala y quédate solo con la nueva. Tus datos y la carpeta elegida se conservan.
 - **Microsoft Edge o Google Chrome**.
-- La **plantilla JSON de tu solución** (por ejemplo `SES.json` o `ESC.json`), que te entrega el líder técnico.
+- La **plantilla JSON del cliente** para tu solución (por ejemplo `SES-<Cliente>.json`), que te entrega el líder técnico. Trae los planes y el valor **Actual** de cada uno.
 - La **carpeta de planes de SharePoint sincronizada** en tu equipo. Se hace una sola vez:
   1. Abre la carpeta de planes en SharePoint, en el navegador.
   2. Pulsa **"⋯" → "Sincronizar"** y acepta abrir OneDrive. No uses "Agregar acceso directo a OneDrive": en esa carpeta falla con "Access is denied".
@@ -20,14 +20,14 @@ Solo hay **un plan activo a la vez**. Para pasar a otro cliente, publica o desca
 
 ## Llenar el plan
 Cada fila es un plan de mejora.
-- **Actual**: escribe cómo está hoy el cliente. Si no sabes qué escribir, el texto gris del campo y el detalle **(+)** te lo indican.
+- **Actual** (en rojo): cómo está hoy la consola del cliente. Viene en la plantilla y no se edita. Si está mal o dice "Sin dato en la plantilla", avísale a tu líder para corregir la plantilla.
 - **Decisión**: Pendiente, Aprobado, Diferido o Rechazado. La fecha se registra sola.
 - **Aplicado en consola**: aparece cuando la decisión es **Aprobado**. Cuando apliques el cambio en la consola del cliente, marca la casilla **Por aplicar** y pasará a **Aplicado** con la fecha del día. Si la decisión cambia, la casilla se desmarca.
 - **Observaciones**: lo que quieras dejar anotado.
 - En el detalle **(+)** también puedes:
   - **Marcar "No aplica"**, escribiendo el motivo;
   - **Eliminar** un plan;
-  - con **Agregar plan**, crear uno que no esté en la plantilla.
+  - con **Agregar plan**, crear uno que no esté en la plantilla. En estos sí escribes el Actual.
 
 Todo se guarda solo en el navegador. El indicador "Guardado local" lo confirma.
 

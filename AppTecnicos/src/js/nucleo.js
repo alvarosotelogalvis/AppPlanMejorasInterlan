@@ -1,7 +1,7 @@
 /* =========================================================================
    AppPlanesDeMejora · núcleo (lógica sin interfaz, probada con node:test)
    ADR-0014 (archivo publicado) · ADR-0017 (nombre) · ADR-0018 (flujo)
-   ADR-0023 (columnas) · ADR-0024 (plantillas por solución) · ADR-0025 (decisión y aplicado)
+   ADR-0023 (columnas) · ADR-0024 (plantillas por solución) · ADR-0025 (decisión y aplicado) · ADR-0026 (Actual desde la plantilla)
    ========================================================================= */
 'use strict';
 
@@ -122,7 +122,8 @@ function crearPlan({ tecnico, cliente, plantilla, hashPlantilla, ahora = new Dat
     planes: plantilla.planes.map(p => {
       const o = { origen: 'plantilla' };
       CAMPOS_PLANTILLA.forEach(k => { if (p[k] !== undefined) o[k] = copiar(p[k]); });
-      return Object.assign(o, camposTecnico());
+      /* "Actual" viene de la plantilla del cliente y el técnico no lo edita (ADR-0026) */
+      return Object.assign(o, camposTecnico(), { cur: recortar(p.cur, MAX_CUR) });
     }),
     planesEliminados: [],
     secuenciaAdicional: 0,
@@ -175,7 +176,8 @@ function migrarDecisiones(plan) {
   return n;
 }
 
-const EDITABLES_PLANTILLA = ['cur', 'observaciones'];
+/* Planes de la plantilla: "Actual" viene de la plantilla (ADR-0026); el técnico solo escribe Observaciones */
+const EDITABLES_PLANTILLA = ['observaciones'];
 const EDITABLES_ADICIONAL = ['cur', 'observaciones', 'title', 'rec', 'sev', 'phase', 'impact', 'effort', 'sec', 'area'];
 function setCampo(plan, id, campo, valor, ahora = new Date()) {
   const p = buscar(plan, id);

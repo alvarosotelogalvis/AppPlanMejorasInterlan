@@ -1,13 +1,14 @@
-"""Valida las plantillas de planes de mejora (ADR-0024).
+"""Valida las plantillas de planes de mejora (ADR-0024, ADR-0026).
 
-Uso:  python shared/herramientas/validar_plantillas.py [archivo.json ...]
-Sin argumentos valida todas las de shared/plantillas/.
+Uso:  python shared/herramientas/validar_plantillas.py [--cliente] [archivo.json ...]
+Sin archivos valida todas las de shared/plantillas/ (plantillas base, sin datos de cliente).
 
 Comprueba:
   1. Cumple el esquema shared/esquemas/plantilla-plan.schema.json.
   2. id y code únicos; cada plan pertenece a un grupo declarado y su code usa el prefijo del grupo.
   3. El id empieza por el código de la solución en minúsculas.
-  4. No contiene marcadores de datos de clientes conocidos (lista MARCADORES).
+  4. Plantilla base: no contiene marcadores de datos de clientes conocidos (lista MARCADORES)
+     ni valores "Actual" (cur). Con --cliente (plantilla de un cliente, fuera de git) se omite este punto.
 Sale con código 1 si alguna plantilla falla.
 """
 from __future__ import annotations
@@ -29,7 +30,7 @@ MARCADORES = [
 ]
 
 
-def validar(ruta: Path, validador: Draft202012Validator) -> list[str]:
+def validar(ruta: Path, validador: Draft202012Validator, cliente: bool = False) -> list[str]:
     errores: list[str] = []
     crudo = ruta.read_bytes()
     if crudo.startswith(b"\xef\xbb\xbf"):
@@ -66,6 +67,11 @@ def validar(ruta: Path, validador: Draft202012Validator) -> list[str]:
         if not p["id"].startswith(sol + "."):
             errores.append(f"{p['id']}: el id debe empezar por '{sol}.'")
 
+    if cliente:
+        return errores
+    con_actual = [p["code"] for p in datos["planes"] if p.get("cur")]
+    if con_actual:
+        errores.append(f"una plantilla base no trae valores 'Actual' (cur): {', '.join(con_actual[:5])}")
     texto = crudo.decode("utf-8-sig").lower()
     for m in MARCADORES:
         if m in texto:
@@ -76,13 +82,14 @@ def validar(ruta: Path, validador: Draft202012Validator) -> list[str]:
 def main(argv: list[str]) -> int:
     esquema = json.loads(ESQUEMA.read_text(encoding="utf-8"))
     validador = Draft202012Validator(esquema, format_checker=Draft202012Validator.FORMAT_CHECKER)
-    rutas = [Path(a) for a in argv] or sorted(CARPETA.glob("*.json"))
+    cliente = "--cliente" in argv
+    rutas = [Path(a) for a in argv if a != "--cliente"] or sorted(CARPETA.glob("*.json"))
     if not rutas:
         print("No hay plantillas para validar.")
         return 1
     fallo = False
     for ruta in rutas:
-        errores = validar(ruta, validador)
+        errores = validar(ruta, validador, cliente)
         if errores:
             fallo = True
             print(f"✗ {ruta.name}")

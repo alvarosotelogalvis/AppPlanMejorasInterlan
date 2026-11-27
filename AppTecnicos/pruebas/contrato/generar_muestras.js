@@ -15,9 +15,10 @@ fs.mkdirSync(salida, { recursive: true });
   const ahora = new Date(2026, 10, 26, 10, 0, 0);
   for (const cod of ['SES', 'ESC']) {
     const pl = JSON.parse(fs.readFileSync(path.join(RAIZ, 'shared/plantillas', cod + '.json'), 'utf8'));
+    pl.planes[0].cur = 'Desactivado en 2 políticas · "comillas" y ñ'; // "Actual" viene en la plantilla del cliente (ADR-0026)
     const plan = N.crearPlan({ tecnico: 'José Pérez', cliente: 'Cliente de Prueba Ñandú', plantilla: pl, hashPlantilla: await N.sha256Hex(N.canonico(pl)), ahora });
     const [a, b, c, d] = plan.planes;
-    N.setCampo(plan, a.id, 'cur', 'Desactivado en 2 políticas · "comillas" y ñ');
+    N.setCampo(plan, a.id, 'observaciones', 'Validado con el cliente');
     N.setDecision(plan, a.id, 'aprobado', ahora);
     N.setAplicado(plan, a.id, true, ahora);
     N.setDecision(plan, b.id, 'rechazado', ahora);
