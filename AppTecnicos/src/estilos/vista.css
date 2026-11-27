@@ -1143,5 +1143,3 @@ body.is-edit .edit-flag{display:inline-flex}
   .ex-tab .sp{max-width:100%}.ex-tab .sp-edit select{max-width:120px}
 }
 @container (max-width:599px){.ex-tab tbody tr{grid-template-columns:1fr 1fr!important}.ex-tab tbody td:nth-child(3),.ex-tab tbody td:nth-child(8),.ex-tab tbody td:nth-child(9){grid-column:1/-1}}
-/* ===== Estados de decisión de la vista ESC ===== */
-.dc-en_curso,.dc-implementado{color:var(--accent-ink)}.dc-verificado{color:var(--good-ink);font-weight:800}

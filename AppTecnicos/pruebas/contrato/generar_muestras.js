@@ -19,7 +19,7 @@ fs.mkdirSync(salida, { recursive: true });
     const [a, b, c, d] = plan.planes;
     N.setCampo(plan, a.id, 'cur', 'Desactivado en 2 políticas · "comillas" y ñ');
     N.setDecision(plan, a.id, 'aprobado', ahora);
-    N.setDecision(plan, a.id, 'implementado', ahora);
+    N.setAplicado(plan, a.id, true, ahora);
     N.setDecision(plan, b.id, 'rechazado', ahora);
     N.setNoAplica(plan, c.id, true, 'El cliente no tiene equipos con este sistema operativo.');
     N.eliminarPlan(plan, d.id, ahora);

@@ -6,7 +6,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versione
 ### Agregado
 - Crear un plan de mejora con el nombre del técnico, el cliente y la plantilla JSON de la solución (SES, ESC…).
 - Tabla del plan con las columnas estándar: ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola y Observaciones. Cada plan tiene el detalle (+) con riesgo, impacto, justificación, plan de acción, marcos de referencia e historial de la decisión.
-- Decisión con siete estados: Pendiente, Aprobado, En curso, Implementado, Verificado, Diferido y Rechazado. La fecha se registra automáticamente y "Aplicado en consola" se llena al pasar a Implementado.
+- Decisión del cliente como en la vista SES: Pendiente, Aprobado, Diferido o Rechazado, con fecha automática e historial. En los planes aprobados, la casilla "Aplicado en consola" ("Por aplicar" / "Aplicado") registra la fecha en que el técnico aplicó el cambio.
 - Marcar un plan como "No aplica" (con motivo), agregar planes adicionales, eliminar y restaurar planes.
 - Publicar en la carpeta de SharePoint sincronizada con OneDrive sin sobrescribir archivos (`PlanM-<Solución>-<Cliente>-<Técnico>-<ddmmaaaa>[_n].json`), con firma de integridad SHA-256. Si no se puede publicar en la carpeta, el archivo se descarga.
 - Retomar un plan publicado, por ejemplo desde otro equipo, con aviso si el archivo se modificó fuera de la app.

@@ -92,19 +92,21 @@
         "refs": { "type": "object", "additionalProperties": { "type": "string" } },
         "fuentes": { "type": "array", "items": { "type": "object", "required": ["t", "u"], "properties": { "t": { "type": "string" }, "u": { "type": "string" } } } },
         "cur": { "type": "string", "maxLength": 2000, "description": "Columna 'Actual' (la llena el técnico)." },
-        "decision": { "enum": ["pendiente", "aprobado", "en_curso", "implementado", "verificado", "diferido", "rechazado"] },
+        "decision": { "enum": ["pendiente", "aprobado", "diferido", "rechazado"], "description": "Decisión del cliente, modelo de la vista SES (ADR-0025)." },
         "decDate": { "$ref": "#/$defs/fecha" },
         "decHist": {
           "type": "array",
           "items": { "type": "object", "required": ["de", "a", "fecha"], "properties": { "de": { "type": "string" }, "a": { "type": "string" }, "fecha": { "type": "string", "format": "date-time" } } }
         },
-        "doneDate": { "$ref": "#/$defs/fecha", "description": "Columna 'Aplicado en consola': fecha en que pasó a Implementado." },
-        "state": { "enum": ["aplic", "verif", null], "description": "Estado para el modelo de la vista Control (ADR-0014)." },
+        "doneDate": { "$ref": "#/$defs/fecha", "description": "Columna 'Aplicado en consola': fecha en que el técnico marcó la casilla; solo en planes aprobados (ADR-0025)." },
+        "state": { "enum": ["aplic", null], "description": "Estado para el modelo de la vista Control (ADR-0014): 'aplic' si el plan aprobado está aplicado en consola." },
         "observaciones": { "type": "string", "maxLength": 2000 },
         "noAplica": { "type": "boolean" }
       },
-      "if": { "properties": { "noAplica": { "const": true } } },
-      "then": { "properties": { "observaciones": { "minLength": 1 } } }
+      "allOf": [
+        { "if": { "properties": { "noAplica": { "const": true } } }, "then": { "properties": { "observaciones": { "minLength": 1 } } } },
+        { "if": { "properties": { "decision": { "not": { "const": "aprobado" } } } }, "then": { "properties": { "doneDate": { "const": null }, "state": { "const": null } } } }
+      ]
     }
   }
 }

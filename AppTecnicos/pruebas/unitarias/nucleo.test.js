@@ -53,21 +53,45 @@ test('crear plan: copia la plantilla y deja vacíos los campos del técnico', ()
   assert.throws(() => N.crearPlan({ tecnico: 'A', cliente: 'B', plantilla: { app: 'x' } }), /plantilla no es válida/);
 });
 
-test('decisión: fecha automática, historial y "Aplicado en consola" (ADR-0024)', () => {
-  const p = nuevo(), id = p.planes[0].id;
+test('decisión: 4 estados de la vista SES, fecha automática e historial (ADR-0025)', () => {
+  assert.deepEqual(Object.keys(N.DEC), ['pendiente', 'aprobado', 'diferido', 'rechazado']);
+  const p = nuevo(), id = p.planes[0].id, x = p.planes[0];
   N.setDecision(p, id, 'aprobado', AHORA);
-  let x = p.planes[0];
-  assert.equal(x.decDate, '2026-11-26'); assert.equal(x.doneDate, null);
-  N.setDecision(p, id, 'implementado', new Date(2026, 10, 28));
-  assert.equal(x.doneDate, '2026-11-28');
-  N.setDecision(p, id, 'verificado', new Date(2026, 11, 2));
-  assert.equal(x.doneDate, '2026-11-28', 'se conserva al verificar');
-  N.setDecision(p, id, 'en_curso', new Date(2026, 11, 3));
-  assert.equal(x.doneDate, null, 'se borra al volver a otro estado');
+  assert.equal(x.decDate, '2026-11-26'); assert.equal(x.doneDate, null, 'aprobar no marca aplicado');
+  N.setDecision(p, id, 'diferido', new Date(2026, 10, 28));
   N.setDecision(p, id, 'pendiente', new Date(2026, 11, 4));
   assert.equal(x.decDate, null);
-  assert.deepEqual(x.decHist.map(h => h.a), ['aprobado', 'implementado', 'verificado', 'en_curso', 'pendiente']);
-  assert.throws(() => N.setDecision(p, id, 'otro'), /no válida/);
+  assert.deepEqual(x.decHist.map(h => h.a), ['aprobado', 'diferido', 'pendiente']);
+  for (const viejo of ['en_curso', 'implementado', 'verificado', 'otro']) assert.throws(() => N.setDecision(p, id, viejo), /no válida/);
+});
+
+test('"Aplicado en consola": casilla solo en planes aprobados, se desmarca al cambiar la decisión (ADR-0025)', () => {
+  const p = nuevo(), id = p.planes[0].id, x = p.planes[0];
+  assert.throws(() => N.setAplicado(p, id, true, AHORA), /aprobado/);
+  N.setDecision(p, id, 'aprobado', AHORA);
+  N.setAplicado(p, id, true, new Date(2026, 10, 28));
+  assert.equal(x.doneDate, '2026-11-28');
+  assert.equal(N.resumen(p).aplicados, 1);
+  N.setAplicado(p, id, false);
+  assert.equal(x.doneDate, null);
+  N.setAplicado(p, id, true, AHORA);
+  N.setDecision(p, id, 'rechazado', AHORA);
+  assert.equal(x.doneDate, null, 'se desmarca si deja de estar aprobado');
+  assert.equal(N.resumen(p).aplicados, 0);
+});
+
+test('planes guardados con los estados ESC anteriores se llevan al modelo SES', async () => {
+  const p = nuevo(), [a, b, c] = p.planes;
+  Object.assign(a, { decision: 'implementado', doneDate: '2026-11-25' });
+  Object.assign(b, { decision: 'en_curso', doneDate: null });
+  Object.assign(c, { decision: 'diferido', doneDate: '2026-11-25' });
+  assert.equal(N.migrarDecisiones(p), 2);
+  assert.deepEqual([a.decision, a.doneDate], ['aprobado', '2026-11-25']);
+  assert.deepEqual([b.decision, b.doneDate], ['aprobado', null]);
+  assert.equal(c.doneDate, null);
+  const paq = N.armarPaquete(nuevo(), AHORA); paq.planes[0].decision = 'verificado'; paq.planes[0].doneDate = '2026-11-20';
+  const r = N.planDesdePublicado(paq, AHORA);
+  assert.deepEqual([r.planes.find(x => x.id === paq.planes[0].id).decision], ['aprobado']);
 });
 
 test('campos editables: el técnico solo cambia Actual y Observaciones en planes de plantilla', () => {
@@ -125,14 +149,17 @@ test('JSON canónico: claves ordenadas, sin espacios, igual que Python sort_keys
 
 test('paquete publicado: firma, verificación e integridad alterada', async () => {
   const p = nuevo();
-  N.setDecision(p, p.planes[0].id, 'implementado', AHORA);
+  N.setDecision(p, p.planes[0].id, 'aprobado', AHORA);
+  N.setAplicado(p, p.planes[0].id, true, AHORA);
+  N.setDecision(p, p.planes[1].id, 'aprobado', AHORA);
   N.eliminarPlan(p, p.planes[3].id, AHORA);
   const paq = await N.firmar(N.armarPaquete(p, AHORA));
   assert.equal(paq.app, 'interlan-plan-mejora');
   assert.equal(paq.schemaVersion, 1);
   assert.equal(paq.integridad.algoritmo, 'SHA-256');
   assert.match(paq.integridad.hash, /^[0-9a-f]{64}$/);
-  assert.equal(paq.planes.find(x => x.decision === 'implementado').state, 'aplic');
+  assert.deepEqual(paq.planes.filter(x => x.decision === 'aprobado').map(x => x.state).sort(), ['aplic', null]);
+  assert.equal(paq.resumen.aplicados, 1);
   assert.equal(paq.planesEliminados.length, 1);
   assert.equal(paq.planesEliminados[0].plan, undefined, 'no publica el contenido del plan eliminado');
   assert.ok(await N.verificarIntegridad(paq));

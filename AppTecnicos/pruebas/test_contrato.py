@@ -74,16 +74,27 @@ class ContratoPlanPublicado(unittest.TestCase):
         for f in self.archivos:
             datos = json.loads(f.read_text(encoding="utf-8"))
             planes = datos["planes"]
-            impl = [p for p in planes if p["decision"] == "implementado"]
-            self.assertEqual(len(impl), 1)
-            self.assertEqual(impl[0]["state"], "aplic")
-            self.assertEqual(impl[0]["doneDate"], "2026-11-26")
+            aplic = [p for p in planes if p["doneDate"]]
+            self.assertEqual(len(aplic), 1)
+            self.assertEqual(aplic[0]["decision"], "aprobado")
+            self.assertEqual(aplic[0]["state"], "aplic")
+            self.assertEqual(aplic[0]["doneDate"], "2026-11-26")
+            self.assertEqual(datos["resumen"]["aplicados"], 1)
+            self.assertEqual(sorted(datos["resumen"]["porDecision"]), ["aprobado", "diferido", "pendiente", "rechazado"])
             na = [p for p in planes if p["noAplica"]]
             self.assertEqual(len(na), 1)
             self.assertTrue(na[0]["observaciones"])
             self.assertEqual(len(datos["planesEliminados"]), 1)
             self.assertEqual([p["code"] for p in planes if p["origen"] == "propio"], ["AD-01"])
             self.assertEqual(datos["resumen"]["total"], len(planes))
+
+    def test_aplicado_sin_aprobar_no_cumple_el_esquema(self):
+        datos = json.loads(self.archivos[0].read_text(encoding="utf-8"))
+        p = next(x for x in datos["planes"] if x["doneDate"])
+        p["decision"] = "rechazado"
+        self.assertTrue(any(True for _ in self.validador.iter_errors(datos)))
+        p["decision"] = "implementado"
+        self.assertTrue(any(True for _ in self.validador.iter_errors(datos)), "los estados ESC ya no son válidos")
 
     def test_no_aplica_sin_motivo_no_cumple_el_esquema(self):
         datos = json.loads(self.archivos[0].read_text(encoding="utf-8"))

@@ -1,7 +1,7 @@
 /* =========================================================================
    AppPlanesDeMejora · núcleo (lógica sin interfaz, probada con node:test)
    ADR-0014 (archivo publicado) · ADR-0017 (nombre) · ADR-0018 (flujo)
-   ADR-0023 (columnas) · ADR-0024 (plantillas por solución)
+   ADR-0023 (columnas) · ADR-0024 (plantillas por solución) · ADR-0025 (decisión y aplicado)
    ========================================================================= */
 'use strict';
 
@@ -16,12 +16,13 @@ const MAX_OBS = 2000;
 const MAX_CUR = 2000;
 const GRUPO_ADICIONAL = { id: 'adicionales', nombre: 'Planes adicionales', sub: 'Planes agregados por el técnico', prefijo: 'AD', color: '#6706A5' };
 
-/* Estados de decisión: modelo de la vista ESC (ADR-0024) */
+/* Estados de decisión: modelo de la vista SES (ADR-0025) */
 const DEC = {
-  pendiente: { l: 'Pendiente' }, aprobado: { l: 'Aprobado' }, en_curso: { l: 'En curso' },
-  implementado: { l: 'Implementado' }, verificado: { l: 'Verificado' },
+  pendiente: { l: 'Pendiente' }, aprobado: { l: 'Aprobado' },
   diferido: { l: 'Diferido' }, rechazado: { l: 'Rechazado' }
 };
+/* Estados del modelo ESC usados antes de la v1.0.0 → modelo SES (planes guardados durante las pruebas) */
+const DEC_ANTERIOR = { en_curso: 'aprobado', implementado: 'aprobado', verificado: 'aprobado' };
 const SEV_ORDEN = { crit: 0, high: 1, med: 2, low: 3 };
 const NIVELES = ['Alto', 'Medio', 'Bajo'];
 const REGEX_NOMBRE = /^PlanM-[A-Za-z0-9]+-[A-Za-z0-9]+-[A-Za-z0-9]+-(0[1-9]|[12]\d|3[01])(0[1-9]|1[0-2])\d{4}(_\d+)?\.json$/;
@@ -138,22 +139,40 @@ function buscar(plan, id) {
 }
 function tocar(plan, ahora) { plan.actualizado = isoLocal(ahora); }
 
-/* Decisión con fecha automática e historial. "Aplicado en consola" (doneDate) = fecha en que pasó a
-   Implementado; se conserva en Verificado y se borra si vuelve a otro estado (ADR-0024). */
+/* Decisión con fecha automática e historial. Si deja de ser Aprobado se desmarca
+   "Aplicado en consola", igual que en la vista SES (ADR-0025). */
 function setDecision(plan, id, nuevo, ahora = new Date()) {
   if (!(nuevo in DEC)) throw new Error('Decisión no válida: ' + nuevo);
   const p = buscar(plan, id);
   if (p.noAplica) throw new Error('El plan está marcado como "No aplica".');
   const antes = p.decision;
   if (antes === nuevo) return p;
-  const hoy = fechaISO(ahora);
   p.decision = nuevo;
-  p.decDate = nuevo === 'pendiente' ? null : hoy;
+  p.decDate = nuevo === 'pendiente' ? null : fechaISO(ahora);
   p.decHist = (p.decHist || []).concat([{ de: antes, a: nuevo, fecha: isoLocal(ahora) }]);
-  if (nuevo === 'implementado') { if (!p.doneDate) p.doneDate = hoy; }
-  else if (nuevo !== 'verificado') p.doneDate = null;
+  if (nuevo !== 'aprobado') p.doneDate = null;
   tocar(plan, ahora);
   return p;
+}
+
+/* "Aplicado en consola": casilla que el técnico marca solo en planes aprobados; guarda la fecha (ADR-0025) */
+function setAplicado(plan, id, valor, ahora = new Date()) {
+  const p = buscar(plan, id);
+  if (p.noAplica) throw new Error('El plan está marcado como "No aplica".');
+  if (valor && p.decision !== 'aprobado') throw new Error('Solo se marca como aplicado un plan aprobado por el cliente.');
+  p.doneDate = valor ? fechaISO(ahora) : null;
+  tocar(plan, ahora);
+  return p;
+}
+
+/* Lleva al modelo actual los planes guardados con los estados ESC anteriores (sin efecto en planes nuevos) */
+function migrarDecisiones(plan) {
+  let n = 0;
+  (plan.planes || []).forEach(p => {
+    if (p.decision in DEC_ANTERIOR) { p.decision = DEC_ANTERIOR[p.decision]; n++; }
+    if (p.decision !== 'aprobado') p.doneDate = null;
+  });
+  return n;
 }
 
 const EDITABLES_PLANTILLA = ['cur', 'observaciones'];
@@ -241,12 +260,12 @@ function resumen(plan) {
     eliminados: plan.planesEliminados.length, adicionales: ps.filter(p => p.origen === 'propio').length,
     porPrioridad, porDecision,
     porFase: { 1: act.filter(p => p.phase === 1).length, 2: act.filter(p => p.phase === 2).length, 3: act.filter(p => p.phase === 3).length },
-    aplicados: act.filter(p => p.doneDate).length
+    aplicados: act.filter(p => p.decision === 'aprobado' && p.doneDate).length
   };
 }
 
 /* ---------- archivo publicado ---------- */
-function estadoControl(decision) { return decision === 'implementado' ? 'aplic' : decision === 'verificado' ? 'verif' : null; }
+function estadoControl(p) { return p.decision === 'aprobado' && p.doneDate ? 'aplic' : null; }
 
 /* Condiciones que impiden publicar (el resto son avisos en la interfaz) */
 function erroresPublicacion(plan) {
@@ -264,7 +283,7 @@ function armarPaquete(plan, ahora = new Date(), { validar = true } = {}) {
   if (err.length) throw new Error('No se puede publicar todavía: ' + err.join(' '));
   const planes = ordenar(plan.planes, plan.grupos).map(p => {
     const o = copiar(p);
-    o.state = estadoControl(p.decision);
+    o.state = estadoControl(p);
     return o;
   });
   return {
@@ -301,7 +320,7 @@ function validarPublicado(d) {
   if (!d.meta || !d.meta.tecnico || !d.meta.cliente || !d.meta.solucion) e.push('El archivo no tiene técnico, cliente y solución.');
   if (!d.plantilla || !d.fases || !Array.isArray(d.grupos) || !Array.isArray(d.planes)) e.push('Al archivo le faltan secciones del plan.');
   if (!e.length) d.planes.forEach((p, i) => {
-    if (!p || !p.id || !p.code || !(p.decision in DEC)) e.push(`Plan ${i + 1}: datos incompletos.`);
+    if (!p || !p.id || !p.code || !(p.decision in DEC || p.decision in DEC_ANTERIOR)) e.push(`Plan ${i + 1}: datos incompletos.`);
   });
   return e.slice(0, 20);
 }
@@ -310,6 +329,7 @@ function planDesdePublicado(d, ahora = new Date()) {
   if (err.length) throw new Error('El archivo no es válido: ' + err.join(' '));
   const planes = d.planes.map(p => { const o = copiar(p); delete o.state; return Object.assign(camposTecnico(), o); });
   const adic = planes.filter(p => p.origen === 'propio').map(p => +(String(p.id).split('.p')[1] || 0));
+  migrarDecisiones({ planes });
   return {
     meta: copiar(d.meta), plantilla: copiar(d.plantilla), fases: copiar(d.fases), grupos: copiar(d.grupos),
     planes,
@@ -332,7 +352,7 @@ function tipoArchivo(d) {
 const NUCLEO = {
   APP_NOMBRE, APP_VERSION, APP_PLANTILLA, APP_PUBLICADO, SCHEMA_VERSION, MAX_OBS, DEC, SEV_ORDEN, NIVELES, GRUPO_ADICIONAL, REGEX_NOMBRE,
   normalizar, fechaDDMMAAAA, fechaISO, isoLocal, nombreBase, nombreValido, canonico, sha256Hex,
-  validarPlantilla, crearPlan, setDecision, setCampo, setNoAplica, agregarPlan, eliminarPlan, restaurarPlan,
+  validarPlantilla, crearPlan, setDecision, setAplicado, migrarDecisiones, setCampo, setNoAplica, agregarPlan, eliminarPlan, restaurarPlan,
   ordenar, resumen, erroresPublicacion, armarPaquete, firmar, verificarIntegridad, validarPublicado, planDesdePublicado, tipoArchivo
 };
 if (typeof module === 'object' && module.exports) module.exports = NUCLEO;

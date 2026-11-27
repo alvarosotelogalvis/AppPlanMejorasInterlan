@@ -31,7 +31,8 @@
 | [0021](0021-nombre-html-apptecnicos-con-version.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora_v<versión>.html` | Aceptado | 2026-11-26 | Reemplaza a ADR-0020 |
 | [0022](0022-vista-ses-generica-y-capturador.md) | AppTecnicos: vista SES genérica sin datos de cliente y capturador de políticas | Reemplazado | 2026-11-26 | Reemplaza parte de ADR-0019; reemplazado por ADR-0024 |
 | [0023](0023-columnas-estandar-del-plan-con-observaciones.md) | Columnas estándar de todo plan de mejora, con "Observaciones" | Aceptado | 2026-11-26 | Amplía los campos de ADR-0014 |
-| [0024](0024-plantillas-de-planes-por-solucion.md) | AppTecnicos: el técnico carga una plantilla JSON de planes por solución y la va llenando | Aceptado | 2026-11-26 | Reemplaza a ADR-0022 y partes de ADR-0011, ADR-0014, ADR-0018 |
+| [0024](0024-plantillas-de-planes-por-solucion.md) | AppTecnicos: el técnico carga una plantilla JSON de planes por solución y la va llenando | Aceptado (Decisión y aplicado reemplazados) | 2026-11-26 | Reemplaza a ADR-0022 y partes de ADR-0011, ADR-0014, ADR-0018; Decisión y aplicado reemplazados por ADR-0025 |
+| [0025](0025-decision-y-aplicado-en-consola-como-la-vista-ses.md) | Decisión con 4 estados y "Aplicado en consola" como casilla, igual que la vista SES | Aceptado | 2026-11-27 | Reemplaza parte de ADR-0024 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011, ADR-0024
@@ -40,7 +41,8 @@
 - **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con los planes llenados + origen de la plantilla + hash → ADR-0014, ADR-0017, ADR-0024
 - **Columnas del plan** (todas las soluciones): ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola, Observaciones → ADR-0023
 - **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected` → ADR-0015
-- **Plantillas**: una plantilla JSON de planes por solución (SES, ESC…); el técnico la carga desde cualquier carpeta y llena Actual, Decisión (Pendiente, Aprobado, En curso, Implementado, Verificado, Diferido, Rechazado) y Observaciones; puede marcar "No aplica", agregar, eliminar y retomar planes → ADR-0024
+- **Plantillas**: una plantilla JSON de planes por solución (SES, ESC…); el técnico la carga desde cualquier carpeta y llena Actual, Decisión, Aplicado en consola y Observaciones; puede marcar "No aplica", agregar, eliminar y retomar planes → ADR-0024
+- **Decisión y Aplicado en consola**: como la vista SES; Pendiente, Aprobado, Diferido o Rechazado, y la casilla "Por aplicar / Aplicado" con fecha solo en planes aprobados → ADR-0025
 - **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
 - **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
 - **Login AppAdmins**: usuario + código alfanumérico de 6 caracteres por correo (Graph) → ADR-0008, ADR-0010
@@ -66,3 +68,4 @@
 | 2026-11-26 | La vista SES deja de ir sin modificar: vista base genérica sin datos de cliente (parches reproducibles) + capturador de políticas | ADR-0022 | ADR-0019 (solo vista original) |
 | 2026-11-26 | Se agrega la columna "Observaciones" a todo plan de mejora | ADR-0023 | ADR-0014 (solo campos del plan) |
 | 2026-11-26 | El técnico ya no hace diagnóstico: carga una plantilla JSON de planes por solución y la llena; AppTecnicos pasa a ser un editor común | ADR-0024 | ADR-0022; partes de ADR-0011, ADR-0014, ADR-0018 |
+| 2026-11-27 | La Decisión vuelve a los 4 estados de la vista SES y "Aplicado en consola" pasa a ser una casilla del técnico, solo en planes aprobados | ADR-0025 | ADR-0024 (solo Decisión y aplicado) |

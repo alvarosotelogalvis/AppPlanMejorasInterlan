@@ -117,14 +117,31 @@ class E2E(unittest.TestCase):
         f = self.fila("PM-01")
         f.locator("textarea[data-campo=cur]").fill("Tamper Protection: Off")
         f.locator("textarea[data-campo=observaciones]").fill("Validado con el cliente")
-        f.locator("select[data-dec]").select_option("implementado")
-        expect(self.fila("PM-01").locator(".appd2")).to_be_visible()
         pg.wait_for_timeout(500)  # guardado diferido de los textos
         pg.reload()
         f = self.fila("PM-01")
         expect(f.locator("textarea[data-campo=cur]")).to_have_value("Tamper Protection: Off")
         expect(f.locator("textarea[data-campo=observaciones]")).to_have_value("Validado con el cliente")
-        expect(f.locator("select[data-dec]")).to_have_value("implementado")
+
+    def test_aplicado_en_consola_como_la_vista_ses(self):
+        self.crear_plan()
+        pg = self.page
+        f = self.fila("PM-01")
+        self.assertEqual(f.locator("select[data-dec] option").all_inner_texts(), ["Pendiente", "Aprobado", "Diferido", "Rechazado"])
+        expect(f.locator(".p-app .appck")).to_have_count(0)  # solo con Aprobado
+        f.locator("select[data-dec]").select_option("aprobado")
+        casilla = self.fila("PM-01").locator(".p-app .appck")
+        expect(casilla).to_have_text("Por aplicar")
+        casilla.locator("input").check()
+        expect(self.fila("PM-01").locator(".p-app .appck.on")).to_have_text("Aplicado")
+        expect(self.fila("PM-01").locator(".p-app .appd")).to_be_visible()
+        expect(pg.locator(".pv-dec")).to_contain_text("1/1")
+        pg.reload()
+        expect(self.fila("PM-01").locator(".p-app .appck.on")).to_have_text("Aplicado")
+        self.fila("PM-01").locator("select[data-dec]").select_option("diferido")
+        expect(self.fila("PM-01").locator(".p-app .appck")).to_have_count(0)
+        self.fila("PM-01").locator("select[data-dec]").select_option("aprobado")
+        expect(self.fila("PM-01").locator(".p-app .appck")).to_have_text("Por aplicar")
 
     def test_no_aplica_exige_motivo(self):
         self.crear_plan()

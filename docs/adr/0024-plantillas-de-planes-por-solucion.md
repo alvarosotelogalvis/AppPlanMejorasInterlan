@@ -1,6 +1,6 @@
 # ADR-0024 — AppTecnicos: el técnico carga una plantilla JSON de planes por solución y la va llenando
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado (Decisión y "Aplicado en consola" reemplazados por [ADR-0025](0025-decision-y-aplicado-en-consola-como-la-vista-ses.md))
 - **Fecha**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo), con el equipo
 - **Reemplaza a**:

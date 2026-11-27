@@ -27,7 +27,8 @@ const ICON = {
   cv: '<svg class="sp-cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>'
 };
 
-let PLAN = Almacen.cargarPlan();
+function cargarActivo() { const p = Almacen.cargarPlan(); if (p) N.migrarDecisiones(p); return p; }
+let PLAN = cargarActivo();
 const ui = {
   view: PLAN ? 'plan' : 'inicio', edit: true, open: {}, q: '',
   f: { grupo: 'all', sev: 'all', phase: 'all', dec: 'all' },
@@ -53,6 +54,12 @@ function decField(cur, id) {
   const o = N.DEC[cur];
   if (!ui.edit) return `<span class="dc dc-${cur}"><i></i>${o.l}</span>`;
   return `<label class="dc dc-${cur} dc-edit" title="Registrar decisión"><i></i><select data-dec="${esc(id)}" aria-label="Decisión del cliente">${Object.entries(N.DEC).map(([k, v]) => `<option value="${k}"${k === cur ? ' selected' : ''}>${v.l}</option>`).join('')}</select>${ICON.cv}</label>`;
+}
+/* "Aplicado en consola": igual que la vista SES, solo para planes aprobados (ADR-0025) */
+function appCell(x) {
+  if (x.noAplica || x.decision !== 'aprobado') return '<span class="nd" title="Disponible cuando el cliente aprueba el plan">—</span>';
+  const a = !!x.doneDate;
+  return `<label class="appck${a ? ' on' : ''}" title="El técnico lo aplicó y ejecutó en la consola"><input type="checkbox" data-app="${esc(x.id)}"${a ? ' checked' : ''}${ui.edit ? '' : ' disabled'}><span>${a ? 'Aplicado' : 'Por aplicar'}</span></label>${a ? `<small class="appd">${fmtFecha(x.doneDate)}</small>` : ''}`;
 }
 function grupoDe(id) { return PLAN.grupos.find(g => g.id === id) || { id, nombre: id, prefijo: '' }; }
 function abrirModal(html, ancho) { const m = $('#modal'); m.className = 'card modal' + (ancho ? ' wide' : ''); m.innerHTML = html; $('#modalBg').style.display = 'flex'; const f = m.querySelector('textarea,input,select,button'); if (f) f.focus(); }
@@ -121,7 +128,7 @@ function viewPlan() {
   <div class="pv-top">
     <div class="card pv-score"><small>Planes de mejora</small><div class="pv-sc"><b>${R.aplicables}</b></div><span class="pv-l">${alta} alta · ${R.porPrioridad.med} media · ${R.porPrioridad.low} baja${R.noAplica ? ` · ${R.noAplica} no aplican` : ''}</span></div>
     <div class="card pv-phases">${[1, 2, 3].map(n => `<div style="--pc:${FASE_COLOR[n]}"><small>Fase ${n}</small><b>${R.porFase[n]}</b><span>${esc((PLAN.fases[n].l.split('· ')[1]) || PLAN.fases[n].l)} · ${esc(PLAN.fases[n].w)}</span></div>`).join('')}</div>
-    <div class="card pv-dec">${Object.entries(N.DEC).map(([k, v]) => `<div><b class="dc-${k}" style="border:0;background:none">${R.porDecision[k]}</b><span>${v.l}</span></div>`).join('')}<div title="Planes con fecha de aplicación en consola"><b style="color:var(--accent-ink)">${R.aplicados}</b><span>Aplicados</span></div></div>
+    <div class="card pv-dec">${Object.entries(N.DEC).map(([k, v]) => `<div><b class="dc-${k}" style="border:0;background:none">${R.porDecision[k]}</b><span>${v.l}</span></div>`).join('')}<div title="Aprobados que el técnico ya aplicó y ejecutó en la consola"><b style="color:var(--accent-ink)">${R.aplicados}<small style="font-size:13px;color:var(--muted)">/${R.porDecision.aprobado}</small></b><span>Aplicados</span></div></div>
   </div>
   <div class="card pv-filter"><b>Filtrar</b>
     ${sel('grupo', [['all', 'Todo el plan'], ...PLAN.grupos.filter(g => PLAN.planes.some(p => p.grupo === g.id)).map(g => [g.id, g.nombre])])}
@@ -138,7 +145,7 @@ function viewPlan() {
   ${eliminadosBlock()}`;
 }
 function planTable(items) {
-  return `<div class="ptab-wrap"><table class="ptab"><thead><tr><th style="width:60px">ID</th><th style="width:76px">Prioridad</th><th>Plan de mejora</th><th class="p-cc-h">Actual → recomendada</th><th style="width:62px">Impacto</th><th style="width:66px">Esfuerzo</th><th style="width:60px">Fase</th><th style="width:118px">Decisión</th><th class="p-app-h" style="width:84px">Aplicado en consola</th><th class="p-obs-h" style="width:160px">Observaciones</th><th class="p-exp-h" style="width:46px"><span class="sr">Detalle</span></th></tr></thead><tbody>
+  return `<div class="ptab-wrap"><table class="ptab"><thead><tr><th style="width:60px">ID</th><th style="width:76px">Prioridad</th><th>Plan de mejora</th><th class="p-cc-h">Actual → recomendada</th><th style="width:62px">Impacto</th><th style="width:66px">Esfuerzo</th><th style="width:60px">Fase</th><th style="width:118px">Decisión</th><th class="p-app-h" style="width:92px">Aplicado en consola</th><th class="p-obs-h" style="width:120px">Observaciones</th><th class="p-exp-h" style="width:46px"><span class="sr">Detalle</span></th></tr></thead><tbody>
   ${items.map(x => {
     const open = !!ui.open[x.id], id = esc(x.id);
     const cur = ui.edit
@@ -154,7 +161,7 @@ function planTable(items) {
       <td class="p-imp" data-l="Impacto">${lvlChip(x.impact)}</td><td class="p-eff" data-l="Esfuerzo">${lvlChip(x.effort)}</td>
       <td class="p-fase" data-l="Fase">${faseCell(x.phase)}</td>
       <td class="p-dec" data-l="Decisión del cliente">${x.noAplica ? '<span class="dc dc-na"><i></i>No aplica</span>' : decField(x.decision, x.id)}</td>
-      <td class="p-app" data-l="Aplicado en consola">${x.doneDate ? `<span class="appd2">${ICON.ok}${fmtFecha(x.doneDate)}</span>` : '<span class="nd">—</span>'}</td>
+      <td class="p-app" data-l="Aplicado en consola">${appCell(x)}</td>
       <td class="p-obs" data-l="Observaciones">${obs}</td>
       <td class="p-exp"><button class="exp" data-act="toggle" data-id="${id}" aria-expanded="${open}" aria-label="${open ? 'Ocultar' : 'Ver'} detalle de ${esc(x.code)}" title="${open ? 'Ocultar' : 'Ver'} detalle">${open ? '−' : '+'}</button></td></tr>
       ${open ? `<tr class="prd"><td colspan="11">${planDetail(x)}</td></tr>` : ''}`;
@@ -474,7 +481,7 @@ document.addEventListener('click', e => {
     case 'nuevo': antesDeReemplazar('Iniciar un plan nuevo', () => { PLAN = null; Almacen.escribir(CLAVE, null); ui.nuevo = { plantilla: null, hash: null, archivo: '' }; go('inicio'); }); break;
     case 'usar-respaldo': {
       const r = Almacen.respaldos()[+a.dataset.i]; if (!r) break;
-      antesDeReemplazar('Recuperar una copia automática', () => { PLAN = r.plan; guardar(); go('plan'); toast('Copia recuperada'); });
+      antesDeReemplazar('Recuperar una copia automática', () => { PLAN = r.plan; N.migrarDecisiones(PLAN); guardar(); go('plan'); toast('Copia recuperada'); });
       break;
     }
     case 'cambiar-tecnico':
@@ -494,6 +501,9 @@ $('#main').addEventListener('change', e => {
   if (s.dataset.dec) {
     const p = PLAN.planes.find(x => x.id === s.dataset.dec);
     try { N.setDecision(PLAN, s.dataset.dec, s.value); guardar(); conScroll(render); toast(`${p.code}: ${N.DEC[s.value].l}`); } catch (err) { toast(err.message); conScroll(render); }
+  } else if (s.dataset.app) {
+    const p = PLAN.planes.find(x => x.id === s.dataset.app);
+    try { N.setAplicado(PLAN, s.dataset.app, s.checked); guardar(); conScroll(render); toast(`${p.code}: ${s.checked ? 'aplicado y ejecutado en la consola' : 'aplicación en consola desmarcada'}`); } catch (err) { toast(err.message); conScroll(render); }
   } else if (s.dataset.filtro) { ui.f[s.dataset.filtro] = s.value; conScroll(render); }
 });
 $('#main').addEventListener('input', e => {
@@ -511,7 +521,7 @@ $('#bNuevo').addEventListener('click', () => { if (!PLAN) { go('inicio'); return
 $('#bTheme').addEventListener('click', () => { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'light' ? 'dark' : 'light'; Almacen.escribir(CLAVE_TEMA, r.dataset.theme); });
 $('#modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg') cerrarModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
-window.addEventListener('storage', e => { if (e.key === CLAVE) { PLAN = Almacen.cargarPlan(); render(); toast('El plan se actualizó en otra pestaña'); } });
+window.addEventListener('storage', e => { if (e.key === CLAVE) { PLAN = cargarActivo(); render(); toast('El plan se actualizó en otra pestaña'); } });
 
 /* ---------- inicio ---------- */
 (function iniciar() {

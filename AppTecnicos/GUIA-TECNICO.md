@@ -21,7 +21,8 @@ Solo hay **un plan activo a la vez**. Para pasar a otro cliente, publica o desca
 ## Llenar el plan
 Cada fila es un plan de mejora.
 - **Actual**: escribe cómo está hoy el cliente. Si no sabes qué escribir, el texto gris del campo y el detalle **(+)** te lo indican.
-- **Decisión**: Pendiente → Aprobado → En curso → Implementado → Verificado (o Diferido / Rechazado). La fecha se registra sola. **Aplicado en consola** se llena al pasar a Implementado.
+- **Decisión**: Pendiente, Aprobado, Diferido o Rechazado. La fecha se registra sola.
+- **Aplicado en consola**: aparece cuando la decisión es **Aprobado**. Cuando apliques el cambio en la consola del cliente, marca la casilla **Por aplicar** y pasará a **Aplicado** con la fecha del día. Si la decisión cambia, la casilla se desmarca.
 - **Observaciones**: lo que quieras dejar anotado.
 - En el detalle **(+)** también puedes:
   - **Marcar "No aplica"**, escribiendo el motivo;
