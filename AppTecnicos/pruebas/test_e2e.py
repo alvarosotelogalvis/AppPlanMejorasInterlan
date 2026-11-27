@@ -155,6 +155,19 @@ class E2E(unittest.TestCase):
         pg.click("[data-act=restaurar]")
         expect(self.fila("PM-01")).to_have_count(1)
 
+    def test_ventana_agregar_plan_cabe_en_pantallas_bajas(self):
+        self.crear_plan()
+        pg = self.page
+        pg.set_viewport_size({"width": 1366, "height": 600})
+        pg.click("[data-act=agregar]")
+        alto = pg.viewport_size["height"]
+        caja = pg.locator("#modal").bounding_box()
+        self.assertLessEqual(caja["y"] + caja["height"], alto, "la ventana se sale de la pantalla")
+        boton = pg.locator("#fPlan button[type=submit]").bounding_box()
+        self.assertLessEqual(boton["y"] + boton["height"], alto, "el botón Agregar plan no se ve sin desplazar")
+        pg.locator("#modal").evaluate("m => m.scrollTop = m.scrollHeight")
+        expect(pg.locator("#fPlan button[type=submit]")).to_be_in_viewport()
+
     def test_descargar_genera_un_archivo_valido_y_retomar_lo_restaura(self):
         from jsonschema import Draft202012Validator
         self.crear_plan()
