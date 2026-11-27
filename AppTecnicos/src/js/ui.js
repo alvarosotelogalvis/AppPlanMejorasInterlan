@@ -78,7 +78,7 @@ function renderNav() {
   const pend = PLAN ? PLAN.planes.filter(p => !p.noAplica && p.decision === 'pendiente').length : 0;
   const G = PLAN
     ? [['Plan de acción', [['plan', 'Plan de mejora', ICON.plan, pend || null]]],
-       ['Publicación', [['publicar', 'Publicar en SharePoint', ICON.pub]]],
+       ['Publicación', [['publicar', 'Publicar', ICON.pub]]],
        ['Plan', [['inicio', 'Plan activo', ICON.doc]]]]
     : [['Plan', [['inicio', 'Crear o retomar plan', ICON.doc]]]];
   $('#nav').innerHTML = G.map(([g, it], gi) => `<div class="ng"><div class="ng-t"><span>${String(gi + 1).padStart(2, '0')}</span>${g}</div>${it.map(([v, l, ic, c]) => `<button class="${ui.view === v ? 'on' : ''}" data-view="${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${ic}<span class="nl">${l}</span>${c != null ? `<span class="count" title="Decisiones pendientes">${c}</span>` : ''}</button>`).join('')}</div>`).join('');
@@ -117,7 +117,7 @@ function viewPlan() {
   const alta = R.porPrioridad.crit + R.porPrioridad.high;
   return `<div class="page-h"><div><div class="crumbs">Plan de acción</div><h2>Plan de mejora</h2>
     <div class="sub">Plantilla ${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)} · ${esc(PLAN.meta.solucionNombre)}. Registra en cada plan el estado <b>actual</b> del cliente, su <b>decisión</b> y tus <b>observaciones</b>; el detalle (+) muestra el riesgo, la justificación y el plan de acción.</div></div>
-    <div class="toolbar">${ui.edit ? `<button class="btn" data-act="agregar">${ICON.mas}Agregar plan</button>` : ''}<button class="btn primary" data-view="publicar">${ICON.pub}Publicar en SharePoint</button></div></div>
+    <div class="toolbar">${ui.edit ? `<button class="btn" data-act="agregar">${ICON.mas}Agregar plan</button>` : ''}<button class="btn primary" data-view="publicar">${ICON.pub}Publicar</button></div></div>
   <div class="pv-top">
     <div class="card pv-score"><small>Planes de mejora</small><div class="pv-sc"><b>${R.aplicables}</b></div><span class="pv-l">${alta} alta · ${R.porPrioridad.med} media · ${R.porPrioridad.low} baja${R.noAplica ? ` · ${R.noAplica} no aplican` : ''}</span></div>
     <div class="card pv-phases">${[1, 2, 3].map(n => `<div style="--pc:${FASE_COLOR[n]}"><small>Fase ${n}</small><b>${R.porFase[n]}</b><span>${esc((PLAN.fases[n].l.split('· ')[1]) || PLAN.fases[n].l)} · ${esc(PLAN.fases[n].w)}</span></div>`).join('')}</div>
@@ -355,7 +355,7 @@ function viewPublicar() {
       <div class="act-plan"><div><small>Planes</small><b>${R.total}</b></div><div><small>No aplican</small><b>${R.noAplica}</b></div><div><small>Aplicados</small><b>${R.aplicados}</b></div></div>
       ${bloqueos.length ? `<div class="pub-st bad" style="margin-bottom:12px">${ICON.bad}<div><b>Corrige antes de publicar:</b><br>${bloqueos.map(esc).join('<br>')}</div></div>` : ''}
       ${avisos.length ? `<div class="pub-st warn" style="margin-bottom:12px">${ICON.warn}<div><b>Puedes publicar, pero revisa:</b><br>${avisos.map(esc).join('<br>')}</div></div>` : ''}
-      <div class="toolbar"><button class="btn primary" data-act="publicar"${bloqueos.length ? ' disabled' : ''}>${ICON.pub}Publicar en SharePoint</button><button class="btn ghost" data-act="descargar"${bloqueos.length ? ' disabled' : ''}>Solo descargar el archivo</button></div>
+      <div class="toolbar"><button class="btn primary" data-act="publicar"${bloqueos.length ? ' disabled' : ''}>${ICON.pub}Publicar</button><button class="btn ghost" data-act="descargar"${bloqueos.length ? ' disabled' : ''}>Solo descargar el archivo</button></div>
       <p class="help" style="font-size:12px;color:var(--muted);margin-top:12px">Después de publicar, OneDrive sube el archivo en unos minutos. Espera a que en el Explorador de archivos el archivo pase de 🔄 a ✅.</p>
     </div></div>
     <div class="card"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-violet)">Carpeta de SharePoint</h2></div><div class="card-b" id="pubCarpeta"><p class="empty">Revisando la carpeta…</p></div></div>

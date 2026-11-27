@@ -31,7 +31,7 @@ Cada fila es un plan de mejora.
 Todo se guarda solo en el navegador. El indicador "Guardado local" lo confirma.
 
 ## Publicar
-1. Pulsa **Publicar en SharePoint**.
+1. Pulsa **Publicar**.
 2. La primera vez, elige la carpeta sincronizada y pulsa **Permitir** cuando el navegador lo pida.
 3. Se crea un archivo nuevo, por ejemplo `PlanM-SES-Bancolombia-JuanPerez-26112026.json`. Nunca se sobrescribe un archivo anterior: si publicas otra vez el mismo día, se crea `_2`, `_3`…
 4. Espera unos minutos a que en el Explorador el archivo pase de 🔄 a ✅. Ahí ya está en SharePoint.
