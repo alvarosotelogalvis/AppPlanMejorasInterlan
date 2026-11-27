@@ -64,6 +64,8 @@ function appCell(x) {
 function grupoDe(id) { return PLAN.grupos.find(g => g.id === id) || { id, nombre: id, prefijo: '' }; }
 function abrirModal(html, ancho) { const m = $('#modal'); m.className = 'card modal' + (ancho ? ' wide' : ''); m.innerHTML = html; $('#modalBg').style.display = 'flex'; const f = m.querySelector('textarea,input,select,button'); if (f) f.focus(); }
 function cerrarModal() { $('#modalBg').style.display = 'none'; $('#modal').innerHTML = ''; }
+/* Las cajas de "Actual" y "Observaciones" crecen con el texto para mostrarlo completo, como la vista SES */
+function ajustarAltura(t) { if (!t.value) { t.style.height = ''; return; } t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 function conScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
 
 /* ---------- cabecera, menú y pie ---------- */
@@ -96,7 +98,8 @@ function render() {
   if (!PLAN && ui.view !== 'inicio') ui.view = 'inicio';
   renderMast(); renderNav();
   $('#main').innerHTML = VIEWS[ui.view]();
-  const b = document.querySelector('#nav button.on'), c = $('#main .page-h .crumbs');
+  document.querySelectorAll('#main textarea.ta').forEach(ajustarAltura);
+  const b =document.querySelector('#nav button.on'), c = $('#main .page-h .crumbs');
   if (b && c) c.textContent = `${b.closest('.ng').querySelector('.ng-t').childNodes[1].textContent} · ${b.querySelector('.nl').textContent}`;
   if (ui.view === 'publicar') refrescarCarpeta();
   try { Almacen.escribir(CLAVE_UI, { view: ui.view }); } catch (e) { /* sin acción */ }
@@ -508,7 +511,7 @@ $('#main').addEventListener('change', e => {
 });
 $('#main').addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.campo && t.dataset.id) { try { N.setCampo(PLAN, t.dataset.id, t.dataset.campo, t.value); guardarLuego(); } catch (err) { toast(err.message); } }
+  if (t.dataset.campo && t.dataset.id) { if (t.classList.contains('ta')) ajustarAltura(t); try { N.setCampo(PLAN, t.dataset.id, t.dataset.campo, t.value); guardarLuego(); } catch (err) { toast(err.message); } }
   else if (t.id === 'iTec' || t.id === 'iCli') { const n = $('#iNombre'); if (n) n.textContent = nombrePrevio(); }
 });
 $('#gSearch').addEventListener('input', e => { ui.q = e.target.value; if (!PLAN) return; if (ui.view !== 'plan') ui.view = 'plan'; render(); const g = $('#gSearch'); g.focus(); });
@@ -519,6 +522,8 @@ $('#bRespaldo').addEventListener('click', respaldoUI);
 $('#bRetomar').addEventListener('click', () => antesDeReemplazar('Retomar otro plan', () => elegirArchivo('publicado')));
 $('#bNuevo').addEventListener('click', () => { if (!PLAN) { go('inicio'); return; } antesDeReemplazar('Iniciar un plan nuevo', () => { PLAN = null; Almacen.escribir(CLAVE, null); go('inicio'); }); });
 $('#bTheme').addEventListener('click', () => { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'light' ? 'dark' : 'light'; Almacen.escribir(CLAVE_TEMA, r.dataset.theme); });
+let tAltura = null;
+window.addEventListener('resize', () => { clearTimeout(tAltura); tAltura = setTimeout(() => document.querySelectorAll('#main textarea.ta').forEach(ajustarAltura), 150); });
 $('#modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg') cerrarModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
 window.addEventListener('storage', e => { if (e.key === CLAVE) { PLAN = cargarActivo(); render(); toast('El plan se actualizó en otra pestaña'); } });

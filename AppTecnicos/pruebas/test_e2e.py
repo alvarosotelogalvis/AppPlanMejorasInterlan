@@ -123,6 +123,22 @@ class E2E(unittest.TestCase):
         expect(f.locator("textarea[data-campo=cur]")).to_have_value("Tamper Protection: Off")
         expect(f.locator("textarea[data-campo=observaciones]")).to_have_value("Validado con el cliente")
 
+    def test_actual_en_rojo_y_completo_como_la_vista_ses(self):
+        self.crear_plan()
+        cur = self.fila("PM-04").locator("textarea[data-campo=cur]")
+        alto_vacio = cur.bounding_box()["height"]
+        texto = "Clientes: contraseña de cliente desactivada · detener servicio: Off · desinstalar: Off · exportar políticas: Off"
+        cur.fill(texto)
+        self.assertGreater(cur.bounding_box()["height"], alto_vacio, "la caja crece con el texto")
+        self.assertLessEqual(cur.evaluate("t => t.scrollHeight - t.clientHeight"), 2, "se ve todo el texto sin desplazar")
+        rojo = self.page.evaluate("getComputedStyle(document.querySelector('.cc .c2')).color") != cur.evaluate("t => getComputedStyle(t).color")
+        self.assertTrue(rojo)
+        self.assertEqual(cur.evaluate("t => getComputedStyle(t).color"), self.page.evaluate("(() => { const s = document.createElement('span'); s.className = 'c1'; document.querySelector('.cc').append(s); const c = getComputedStyle(s).color; s.remove(); return c; })()"))
+        self.page.wait_for_timeout(500)
+        self.page.reload()
+        cur = self.fila("PM-04").locator("textarea[data-campo=cur]")
+        self.assertLessEqual(cur.evaluate("t => t.scrollHeight - t.clientHeight"), 2, "al recargar también se ve completo")
+
     def test_aplicado_en_consola_como_la_vista_ses(self):
         self.crear_plan()
         pg = self.page
