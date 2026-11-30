@@ -7,7 +7,7 @@ Solo biblioteca estándar. Incrusta tipografías (woff2), logos (png), CSS y JS 
 funcione sin internet, y verifica el resultado:
   - no quedan marcadores de plantilla (__X__),
   - no hay recursos externos (<link>, src/href http, @import, url(http…)),
-  - no aparecen marcadores de datos de clientes.
+  - no aparecen nombres de clientes (lista local, fuera de git: ADR-0028).
 """
 from __future__ import annotations
 
@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent
+sys.path.insert(0, str(RAIZ.parent / "shared" / "herramientas"))
+import marcadores  # noqa: E402
 SRC = RAIZ / "src"
 DIST = RAIZ / "dist"
 
@@ -32,7 +34,6 @@ FUENTES = [  # (familia, peso, archivo)
 ]
 UNICODE_LATIN = ("U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, "
                  "U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD")
-MARCADORES_CLIENTE = ["acme", "ACME Corporación", "acme banco", "abco", "acme seguros", "soar"]
 VERSION_RE = re.compile(r"^\d+\.\d+\.\d+$")
 
 
@@ -66,7 +67,8 @@ def leer_version() -> str:
     return v
 
 
-def verificar(html: str) -> None:
+def verificar(html: str, marcadores_cliente: list[str] | None = None) -> None:
+    """marcadores_cliente: por defecto, los de shared/marcadores-clientes.local.txt (ADR-0028)."""
     pendientes = sorted(set(re.findall(r"__[A-Z_]+__", html)))
     if pendientes:
         raise ErrorConstruccion(f"Quedaron marcadores sin reemplazar: {pendientes}")
@@ -75,8 +77,8 @@ def verificar(html: str) -> None:
     if externos:
         raise ErrorConstruccion(f"Hay recursos externos en el HTML: {externos[:5]}")
     bajo = sin_datos.lower()
-    for m in MARCADORES_CLIENTE:
-        if re.search(r"\b" + re.escape(m) + r"\b", bajo):
+    for m in (marcadores.cargar() if marcadores_cliente is None else marcadores_cliente):
+        if re.search(r"(?<!\w)" + re.escape(m) + r"(?!\w)", bajo):
             raise ErrorConstruccion(f"El HTML contiene el marcador de cliente {m!r}")
 
 

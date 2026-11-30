@@ -1,6 +1,6 @@
 # ADR-0012 — Un solo repositorio (monorepo) para AppTecnicos y AppAdmins
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado (`Documentacion/` fuera del repositorio por ADR-0028)
 - **Fecha**: 2026-11-25
 - **Decisores**: Usuario (Alvaro Sotelo)
 - **Relacionado con**: [ADR-0009](0009-git-ramas-y-commits.md) (modelo de ramas y commits, se mantiene), ADR-0011

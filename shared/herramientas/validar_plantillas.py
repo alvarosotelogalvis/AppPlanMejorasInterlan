@@ -7,7 +7,7 @@ Comprueba:
   1. Cumple el esquema shared/esquemas/plantilla-plan.schema.json.
   2. id y code únicos; cada plan pertenece a un grupo declarado y su code usa el prefijo del grupo.
   3. El id empieza por el código de la solución en minúsculas.
-  4. Plantilla base: no contiene marcadores de datos de clientes conocidos (lista MARCADORES)
+  4. Plantilla base: no contiene términos de clientes (GENERICOS y la lista local de ADR-0028)
      ni valores "Actual" (cur). Con --cliente (plantilla de un cliente, fuera de git) se omite este punto.
 Sale con código 1 si alguna plantilla falla.
 """
@@ -23,11 +23,12 @@ RAIZ = Path(__file__).resolve().parents[1]
 ESQUEMA = RAIZ / "esquemas" / "plantilla-plan.schema.json"
 CARPETA = RAIZ / "plantillas"
 
-# Términos que nunca deben aparecer en una plantilla (datos de clientes de referencia).
-MARCADORES = [
-    "acme", "ACME Corporación", "ACME Corporación", "ACME Corporación", "acme banco",
-    "abco", "acme seguros", ".com.co", "soar", "siem", "oficinas bancarias",
-]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import marcadores  # noqa: E402
+
+# Términos genéricos que delatan datos de un cliente; los nombres de clientes están en
+# shared/marcadores-clientes.local.txt, fuera de git (ADR-0028).
+GENERICOS = [".com.co", "oficinas bancarias"]
 
 
 def validar(ruta: Path, validador: Draft202012Validator, cliente: bool = False) -> list[str]:
@@ -73,7 +74,7 @@ def validar(ruta: Path, validador: Draft202012Validator, cliente: bool = False) 
     if con_actual:
         errores.append(f"una plantilla base no trae valores 'Actual' (cur): {', '.join(con_actual[:5])}")
     texto = crudo.decode("utf-8-sig").lower()
-    for m in MARCADORES:
+    for m in GENERICOS + marcadores.cargar():
         if m in texto:
             errores.append(f"contiene el marcador de cliente '{m}'")
     return errores

@@ -38,3 +38,7 @@ logs/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Datos reales de clientes y lista local de términos (repositorio público, ADR-0028)
+Documentacion/
+*.local.txt

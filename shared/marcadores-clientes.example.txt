@@ -1,0 +1,10 @@
+# Términos de clientes que nunca deben aparecer en las plantillas base ni en el HTML (ADR-0028).
+#
+# Copia este archivo como shared/marcadores-clientes.local.txt y escribe un término por línea:
+# nombres, siglas y razones sociales de clientes, sus dominios y herramientas propias.
+# El archivo .local.txt NO se sube al repositorio (es público).
+# Las líneas que empiezan por # y las vacías se ignoran; no distingue mayúsculas.
+#
+# Ejemplos ficticios:
+empresa ejemplo s.a.
+ejemplo-dominio.com

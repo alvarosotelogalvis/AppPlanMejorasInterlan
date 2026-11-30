@@ -20,6 +20,7 @@ APP = Path(__file__).resolve().parents[1]
 RAIZ = APP.parent
 sys.path.insert(0, str(APP))
 import build  # noqa: E402
+import marcadores  # noqa: E402  (shared/herramientas, agregado por build)
 
 try:
     from playwright.sync_api import sync_playwright, expect
@@ -29,7 +30,6 @@ except ImportError:  # pragma: no cover
 PLANTILLAS = RAIZ / "shared" / "plantillas"
 ESQUEMA = RAIZ / "shared" / "esquemas" / "plan-publicado.schema.json"
 NAVEGADOR = os.environ.get("NAVEGADOR", "chrome")
-MARCADORES_CLIENTE = ["ACME", "ACME Corporación", "ACME Banco", "ABCO", "ACME Seguros"]
 ACTUAL = {"PM-01": "Tamper Protection: Off en 2 políticas", "PM-04": "Client password: sin contraseña · detener servicio: Off"}
 
 
@@ -104,8 +104,9 @@ class E2E(unittest.TestCase):
         pg = self.page
         expect(pg.locator(".page-h h2")).to_have_text("Crear plan de mejora")
         texto = pg.locator("body").inner_text()
-        for m in MARCADORES_CLIENTE:
-            self.assertNotIn(m, texto)
+        bajo = texto.lower()
+        for m in marcadores.cargar():  # lista local, fuera de git (ADR-0028)
+            self.assertNotIn(m, bajo)
         self.assertIn("v" + build.leer_version(), texto)
 
     def test_crear_plan_muestra_las_columnas_estandar(self):

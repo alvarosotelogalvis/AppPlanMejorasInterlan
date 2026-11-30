@@ -60,7 +60,8 @@ class Construccion(unittest.TestCase):
 
     def test_detecta_datos_de_cliente(self):
         with self.assertRaises(build.ErrorConstruccion):
-            build.verificar("<html>ACME Corporación</html>")
+            build.verificar("<html>Empresa Ejemplo S.A.</html>", ["empresa ejemplo s.a."])
+        build.verificar("<html>Otra empresa</html>", ["empresa ejemplo s.a."])
 
 
 if __name__ == "__main__":

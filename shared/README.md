@@ -8,6 +8,7 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
 | `esquemas/plan-publicado.schema.json` | Formato del archivo que publica AppTecnicos y lee AppAdmins (ADR-0014) |
 | `plantillas/` | Plantillas **base** por solución (`SES.json`, `ESC.json`), sin datos de clientes, y su documento de revisión |
 | `herramientas/validar_plantillas.py` | Valida plantillas: esquema, ids y códigos únicos; en las base, que no tengan datos de clientes ni valores "Actual" |
+| `herramientas/marcadores.py` | Lee la lista local de términos de clientes (`marcadores-clientes.local.txt`, fuera de git; formato en `marcadores-clientes.example.txt`) (ADR-0028) |
 | `herramientas/plantilla_cliente.py` | Arma la plantilla de un cliente: la base de la solución más el valor "Actual" de cada plan |
 
 ## Plantilla base y plantilla del cliente (ADR-0026)
@@ -34,5 +35,6 @@ python shared/herramientas/validar_plantillas.py
 ```
 
 Reglas:
+- El repositorio es público (ADR-0028). Crea `shared/marcadores-clientes.local.txt` a partir de `marcadores-clientes.example.txt` con los nombres de los clientes; así el validador, el build y las pruebas los bloquean.
 - Las plantillas base **nunca** llevan datos de clientes ni valores Actual.
 - Cada cambio sube `versionPlantilla` (SemVer).

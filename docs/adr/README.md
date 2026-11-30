@@ -19,7 +19,7 @@
 | [0009](0009-git-ramas-y-commits.md) | GitHub Flow, Conventional Commits y SemVer | Aceptado | 2026-11-25 | — |
 | [0010](0010-envio-correo-microsoft-graph.md) | Enviar correos con Microsoft Graph API | Aceptado | 2026-11-25 | — |
 | [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado (vista de AppTecnicos reemplazada) | 2026-11-25 | Reemplaza a ADR-0005; vista de AppTecnicos reemplazada por ADR-0024 |
-| [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado | 2026-11-25 | — |
+| [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado (`Documentacion/` fuera del repositorio) | 2026-11-25 | `Documentacion/` fuera del repositorio por ADR-0028 |
 | [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado | 2026-11-25 | Reemplaza a ADR-0003 |
 | [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre y campos reemplazados) | 2026-11-25 | Nombre reemplazado por ADR-0017; campos ampliados por ADR-0023; origen de planes por ADR-0024 |
 | [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (prueba superada; falta permiso "solo agregar" con TI) | 2026-11-26 | — |
@@ -35,10 +35,11 @@
 | [0025](0025-decision-y-aplicado-en-consola-como-la-vista-ses.md) | Decisión con 4 estados y "Aplicado en consola" como casilla, igual que la vista SES | Aceptado | 2026-11-27 | Reemplaza parte de ADR-0024 |
 | [0026](0026-actual-viene-en-la-plantilla-del-cliente.md) | El valor "Actual" viene en la plantilla del cliente y el técnico no lo edita | Aceptado (Actual de solo lectura reemplazado) | 2026-11-27 | Reemplaza parte de ADR-0024; Actual de solo lectura reemplazado por ADR-0027 |
 | [0027](0027-el-tecnico-puede-actualizar-el-valor-actual.md) | El técnico puede actualizar el valor "Actual" de cualquier plan; se guarda el valor de la plantilla | Aceptado | 2026-11-30 | Reemplaza parte de ADR-0026 |
+| [0028](0028-repositorio-publico-en-github-sin-datos-de-clientes.md) | Repositorio público en GitHub, sin datos de clientes | Aceptado | 2026-11-30 | Reemplaza parte de ADR-0012 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011, ADR-0024
-- **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009
+- **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009; público en GitHub, sin datos de clientes: `Documentacion/` y la lista local de términos de clientes (`*.local.txt`) fuera de git, sin CI/CD por ahora → ADR-0028
 - **Datos**: planes como JSON en SharePoint; SQLite solo para usuarios, permisos y bitácora de AppAdmins → ADR-0013
 - **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con los planes llenados + origen de la plantilla + hash → ADR-0014, ADR-0017, ADR-0024
 - **Columnas del plan** (todas las soluciones): ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola, Observaciones → ADR-0023
@@ -74,3 +75,4 @@
 | 2026-11-27 | La Decisión vuelve a los 4 estados de la vista SES y "Aplicado en consola" pasa a ser una casilla del técnico, solo en planes aprobados | ADR-0025 | ADR-0024 (solo Decisión y aplicado) |
 | 2026-11-27 | "Actual" deja de llenarlo el técnico: viene en la plantilla del cliente (base + valores actuales) y se muestra en rojo sin editar | ADR-0026 | ADR-0024 (solo Actual y plantilla por cliente) |
 | 2026-11-30 | El técnico puede actualizar "Actual" aunque venga en la plantilla; se conserva el valor original y se marca "Actualizado" | ADR-0027 | ADR-0026 (solo Actual de solo lectura) |
+| 2026-11-30 | Repositorio público en GitHub: historial reescrito sin el nombre del cliente, `Documentacion/` fuera de git y lista de términos de clientes local | ADR-0028 | ADR-0012 (solo `Documentacion/`) |
