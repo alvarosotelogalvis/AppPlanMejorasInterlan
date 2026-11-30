@@ -12,7 +12,7 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
 
 ## Plantilla base y plantilla del cliente (ADR-0026)
 - **Plantilla base** (`plantillas/SES.json`…): los planes de la solución, sin datos de clientes. Está en el repositorio.
-- **Plantilla del cliente**: la base más el valor **Actual** de cada plan, es decir, cómo está hoy la consola del cliente. El técnico la carga en AppPlanesDeMejora, donde Actual se ve en rojo y no se edita.
+- **Plantilla del cliente**: la base más el valor **Actual** de cada plan, es decir, cómo está hoy la consola del cliente. El técnico la carga en AppPlanesDeMejora, donde Actual se ve en rojo. El técnico puede actualizarlo y el archivo publicado conserva el valor de la plantilla en `curPlantilla` (ADR-0027).
   - Contiene datos del cliente: se guarda **fuera del repositorio**, en la carpeta del cliente o en SharePoint.
 
 ### Armar la plantilla de un cliente

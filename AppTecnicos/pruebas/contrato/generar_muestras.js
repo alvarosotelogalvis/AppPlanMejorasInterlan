@@ -22,6 +22,7 @@ fs.mkdirSync(salida, { recursive: true });
     N.setDecision(plan, a.id, 'aprobado', ahora);
     N.setAplicado(plan, a.id, true, ahora);
     N.setDecision(plan, b.id, 'rechazado', ahora);
+    N.setCampo(plan, b.id, 'cur', 'Actualizado por el técnico en la consola'); // ADR-0027
     N.setNoAplica(plan, c.id, true, 'El cliente no tiene equipos con este sistema operativo.');
     N.eliminarPlan(plan, d.id, ahora);
     N.agregarPlan(plan, { title: 'Plan adicional de prueba', rec: 'Recomendación adicional', sev: 'high', sec: 'Consola' }, ahora);

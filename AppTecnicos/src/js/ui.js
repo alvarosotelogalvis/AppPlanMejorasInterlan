@@ -65,6 +65,11 @@ function grupoDe(id) { return PLAN.grupos.find(g => g.id === id) || { id, nombre
 function abrirModal(html, ancho) { const m = $('#modal'); m.className = 'card modal' + (ancho ? ' wide' : ''); m.innerHTML = html; $('#modalBg').style.display = 'flex'; const f = m.querySelector('textarea,input,select,button'); if (f) f.focus(); }
 function cerrarModal() { $('#modalBg').style.display = 'none'; $('#modal').innerHTML = ''; }
 /* Las cajas de "Actual" y "Observaciones" crecen con el texto para mostrarlo completo, como la vista SES */
+/* Etiqueta "Actualizado" sin volver a dibujar la tabla (conserva el foco al escribir) */
+function marcarMod(id) {
+  const x = PLAN.planes.find(p => p.id === id); if (!x) return;
+  document.querySelectorAll('[data-mod]').forEach(e => { if (e.dataset.mod === id) { e.hidden = !N.curModificado(x); e.title = tituloMod(x); } });
+}
 function ajustarAltura(t) { if (!t.value) { t.style.height = ''; return; } t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
 function conScroll(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
 
@@ -126,7 +131,7 @@ function viewPlan() {
   const abiertos = lista.some(p => ui.open[p.id]);
   const alta = R.porPrioridad.crit + R.porPrioridad.high;
   return `<div class="page-h"><div><div class="crumbs">Plan de acción</div><h2>Plan de mejora</h2>
-    <div class="sub">Plantilla ${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)} · ${esc(PLAN.meta.solucionNombre)}. En rojo, el valor <b>actual</b> que trae la plantilla. Registra en cada plan la <b>decisión</b> del cliente, si quedó <b>aplicado en consola</b> y tus <b>observaciones</b>; el detalle (+) muestra el riesgo, la justificación y el plan de acción.</div></div>
+    <div class="sub">Plantilla ${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)} · ${esc(PLAN.meta.solucionNombre)}. En rojo, el valor <b>actual</b> que trae la plantilla; si cambió en la consola, actualízalo. Registra en cada plan la <b>decisión</b> del cliente, si quedó <b>aplicado en consola</b> y tus <b>observaciones</b>; el detalle (+) muestra el riesgo, la justificación y el plan de acción.</div></div>
     <div class="toolbar">${ui.edit ? `<button class="btn" data-act="agregar">${ICON.mas}Agregar plan</button>` : ''}<button class="btn primary" data-view="publicar">${ICON.pub}Publicar</button></div></div>
   <div class="pv-top">
     <div class="card pv-score"><small>Planes de mejora</small><div class="pv-sc"><b>${R.aplicables}</b></div><span class="pv-l">${alta} alta · ${R.porPrioridad.med} media · ${R.porPrioridad.low} baja${R.noAplica ? ` · ${R.noAplica} no aplican` : ''}</span></div>
@@ -151,10 +156,12 @@ function planTable(items) {
   return `<div class="ptab-wrap"><table class="ptab"><thead><tr><th style="width:60px">ID</th><th style="width:76px">Prioridad</th><th>Plan de mejora</th><th class="p-cc-h">Actual → recomendada</th><th style="width:62px">Impacto</th><th style="width:66px">Esfuerzo</th><th style="width:60px">Fase</th><th style="width:118px">Decisión</th><th class="p-app-h" style="width:92px">Aplicado en consola</th><th class="p-obs-h" style="width:120px">Observaciones</th><th class="p-exp-h" style="width:46px"><span class="sr">Detalle</span></th></tr></thead><tbody>
   ${items.map(x => {
     const open = !!ui.open[x.id], id = esc(x.id);
-    /* "Actual": en los planes de la plantilla viene de la plantilla y no se edita (ADR-0026); en los adicionales lo escribe el técnico */
-    const cur = ui.edit && x.origen === 'propio'
-      ? `<textarea class="c1 ta" data-campo="cur" data-id="${id}" rows="2" placeholder="${esc(x.curGuia || 'Describe el estado actual en el cliente')}" aria-label="Estado actual de ${esc(x.code)}">${esc(x.cur)}</textarea>`
-      : (x.cur ? `<span class="c1">${esc(x.cur)}</span>` : `<span class="c0" title="${esc(x.curGuia || '')}">${x.origen === 'propio' ? 'Sin registrar' : 'Sin dato en la plantilla'}</span>`);
+    /* "Actual": viene de la plantilla del cliente (ADR-0026) y el técnico puede actualizarlo (ADR-0027) */
+    const deP = x.origen !== 'propio';
+    const cur = (ui.edit
+      ? `<textarea class="c1 ta" data-campo="cur" data-id="${id}" rows="2" placeholder="${deP ? 'Sin dato en la plantilla' : 'Describe el estado actual en el cliente'}" title="${esc(x.curGuia || '')}" aria-label="Estado actual de ${esc(x.code)}">${esc(x.cur)}</textarea>`
+      : (x.cur ? `<span class="c1">${esc(x.cur)}</span>` : `<span class="c0" title="${esc(x.curGuia || '')}">${deP ? 'Sin dato en la plantilla' : 'Sin registrar'}</span>`))
+      + (deP ? `<span class="tg-mod" data-mod="${id}" title="${esc(tituloMod(x))}"${N.curModificado(x) ? '' : ' hidden'}>Actualizado</span>` : '');
     const obs = ui.edit
       ? `<textarea class="ta" data-campo="observaciones" data-id="${id}" rows="2" maxlength="${N.MAX_OBS}" placeholder="${x.noAplica ? 'Motivo por el que no aplica' : 'Observaciones'}" aria-label="Observaciones de ${esc(x.code)}">${esc(x.observaciones)}</textarea>`
       : (x.observaciones ? `<span class="obs">${esc(x.observaciones)}</span>` : '<span class="nd">—</span>');
@@ -172,12 +179,16 @@ function planTable(items) {
   }).join('')}
   </tbody></table></div>`;
 }
+function tituloMod(x) {
+  return x.curPlantilla ? `Actualizado por el técnico. Valor de la plantilla: ${x.curPlantilla}` : 'Registrado por el técnico: la plantilla no traía valor';
+}
 function planDetail(x) {
   const refs = FW.filter(([k]) => x.refs && x.refs[k]);
   const fuentes = (x.fuentes || []).filter(s => /^https:\/\//.test(s.u));
   const hist = (x.decHist || []).slice(-5).reverse();
   return `<div class="pd">
     <div class="pd-c">${x.curGuia ? `<div class="pd-guia"><b>Qué se revisa en la consola:</b> ${esc(x.curGuia)}</div>` : ''}
+      ${N.curModificado(x) && x.curPlantilla ? `<div class="pd-guia pd-orig"><b>Actual según la plantilla:</b> ${esc(x.curPlantilla)}${ui.edit ? ` <button class="btn sm" data-act="restaurar-cur" data-id="${esc(x.id)}">Volver al valor de la plantilla</button>` : ''}</div>` : ''}
       <div class="pd-b r"><small>Riesgo si no se aplica</small>${esc(x.risk || '—')}</div>
       <div class="pd-b b"><small>Impacto al negocio · ${esc(x.impact)}</small>${esc(x.biz || '—')}</div>
       <div class="pd-b c"><small>Impacto del cambio · esfuerzo ${esc(x.effort)}</small>${esc(x.chgImpact || '—')}</div></div>
@@ -477,6 +488,7 @@ document.addEventListener('click', e => {
       if (x) confirmar({ titulo: `Eliminar ${x.code}`, texto: `<b>${esc(x.title)}</b><br>El plan no se publicará; su código queda registrado como eliminado. Puedes restaurarlo mientras no cierres este plan.`, si: 'Eliminar plan', peligro: true },
         () => { N.eliminarPlan(PLAN, id); delete ui.open[id]; guardar(); conScroll(render); toast(`${x.code} eliminado`); });
       break;
+    case 'restaurar-cur': if (x) { N.restaurarCur(PLAN, id); guardar(); conScroll(render); toast(`${x.code}: Actual con el valor de la plantilla`); } break;
     case 'restaurar': try { const p = N.restaurarPlan(PLAN, id); guardar(); conScroll(render); toast(`${p.code} restaurado`); } catch (err) { toast(err.message); } break;
     case 'cerrar-modal': cerrarModal(); break;
     case 'cargar-plantilla': elegirArchivo('plantilla'); break;
@@ -512,12 +524,12 @@ $('#main').addEventListener('change', e => {
 });
 $('#main').addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.campo && t.dataset.id) { if (t.classList.contains('ta')) ajustarAltura(t); try { N.setCampo(PLAN, t.dataset.id, t.dataset.campo, t.value); guardarLuego(); } catch (err) { toast(err.message); } }
+  if (t.dataset.campo && t.dataset.id) { if (t.classList.contains('ta')) ajustarAltura(t); try { N.setCampo(PLAN, t.dataset.id, t.dataset.campo, t.value); guardarLuego(); if (t.dataset.campo === 'cur') marcarMod(t.dataset.id); } catch (err) { toast(err.message); } }
   else if (t.id === 'iTec' || t.id === 'iCli') { const n = $('#iNombre'); if (n) n.textContent = nombrePrevio(); }
 });
 $('#gSearch').addEventListener('input', e => { ui.q = e.target.value; if (!PLAN) return; if (ui.view !== 'plan') ui.view = 'plan'; render(); const g = $('#gSearch'); g.focus(); });
 $('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) alElegirArchivo(f); });
-$('#bEdit').addEventListener('click', () => { ui.edit = !ui.edit; Almacen.escribir(CLAVE_EDICION, ui.edit); document.body.classList.toggle('is-edit', ui.edit); conScroll(render); toast(ui.edit ? 'Modo edición activo: puedes registrar decisiones, aplicado en consola y observaciones' : 'Modo lectura: vista para el cliente'); });
+$('#bEdit').addEventListener('click', () => { ui.edit = !ui.edit; Almacen.escribir(CLAVE_EDICION, ui.edit); document.body.classList.toggle('is-edit', ui.edit); conScroll(render); toast(ui.edit ? 'Modo edición activo: puedes registrar decisiones, aplicado en consola, observaciones y actualizar el valor actual' : 'Modo lectura: vista para el cliente'); });
 $('#bPublicar').addEventListener('click', () => { if (PLAN) go('publicar'); });
 $('#bRespaldo').addEventListener('click', respaldoUI);
 $('#bRetomar').addEventListener('click', () => antesDeReemplazar('Retomar otro plan', () => elegirArchivo('publicado')));

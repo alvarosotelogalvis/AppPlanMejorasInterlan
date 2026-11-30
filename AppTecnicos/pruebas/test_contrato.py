@@ -87,6 +87,11 @@ class ContratoPlanPublicado(unittest.TestCase):
             self.assertEqual(len(datos["planesEliminados"]), 1)
             self.assertEqual([p["code"] for p in planes if p["origen"] == "propio"], ["AD-01"])
             self.assertEqual(datos["resumen"]["total"], len(planes))
+            # "Actual": valor original de la plantilla y actualización del técnico (ADR-0026, ADR-0027)
+            self.assertEqual(aplic[0]["curPlantilla"], aplic[0]["cur"])
+            b = next(p for p in planes if p["decision"] == "rechazado")
+            self.assertEqual(b["cur"], "Actualizado por el técnico en la consola")
+            self.assertNotIn("curPlantilla", b, "la plantilla no traía valor")
 
     def test_aplicado_sin_aprobar_no_cumple_el_esquema(self):
         datos = json.loads(self.archivos[0].read_text(encoding="utf-8"))

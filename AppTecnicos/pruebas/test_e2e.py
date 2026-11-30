@@ -127,27 +127,44 @@ class E2E(unittest.TestCase):
         pg.reload()
         expect(self.fila("PM-01").locator("textarea[data-campo=observaciones]")).to_have_value("Validado con el cliente")
 
-    def test_actual_viene_de_la_plantilla_en_rojo_y_sin_editar(self):
+    def test_actual_viene_de_la_plantilla_en_rojo_y_se_puede_actualizar(self):
         self.crear_plan(self.plantilla_cliente)
         pg = self.page
         f = self.fila("PM-04")
-        expect(f.locator(".cc .c1")).to_have_text(ACTUAL["PM-04"])
-        expect(f.locator("textarea[data-campo=cur]")).to_have_count(0)
-        expect(pg.locator("textarea[data-campo=cur]")).to_have_count(0)
-        rojo = f.locator(".cc .c1").evaluate("e => getComputedStyle(e).color")
+        cur = f.locator("textarea[data-campo=cur]")
+        expect(cur).to_have_value(ACTUAL["PM-04"])
+        rojo = cur.evaluate("e => getComputedStyle(e).color")
         self.assertNotEqual(rojo, f.locator(".cc .c2").evaluate("e => getComputedStyle(e).color"))
+        expect(f.locator(".tg-mod")).to_be_hidden()
+        expect(self.fila("PM-02").locator("textarea[data-campo=cur]")).to_have_attribute("placeholder", "Sin dato en la plantilla")
+        # El técnico actualiza el valor (ADR-0027): queda marcado y la caja crece con el texto
+        alto = cur.bounding_box()["height"]
+        cur.fill("Client password: configurada · detener servicio: On · revisado con el cliente en la consola el día de la sesión")
+        self.assertGreater(cur.bounding_box()["height"], alto)
+        self.assertLessEqual(cur.evaluate("t => t.scrollHeight - t.clientHeight"), 2)
+        expect(f.locator(".tg-mod")).to_be_visible()
+        self.assertIn(ACTUAL["PM-04"], f.locator(".tg-mod").get_attribute("title"))
+        f.locator("button.exp").click()
+        expect(pg.locator(".pd-orig")).to_contain_text(ACTUAL["PM-04"])
+        pg.click("[data-act=restaurar-cur]")
+        expect(self.fila("PM-04").locator("textarea[data-campo=cur]")).to_have_value(ACTUAL["PM-04"])
+        expect(self.fila("PM-04").locator(".tg-mod")).to_be_hidden()
+        # En modo lectura se ve en rojo, sin caja de texto
+        pg.click("#bEdit")
+        expect(self.fila("PM-04").locator(".cc .c1")).to_have_text(ACTUAL["PM-04"])
+        expect(pg.locator("textarea[data-campo=cur]")).to_have_count(0)
         expect(self.fila("PM-02").locator(".cc .c0")).to_have_text("Sin dato en la plantilla")
-        # En un plan adicional el técnico sí escribe "Actual", también en rojo y la caja crece con el texto
+        pg.click("#bEdit")
+        # En un plan adicional el técnico también escribe "Actual", en rojo
         pg.click("[data-act=agregar]")
         pg.fill("#pTitle", "Revisar exclusiones")
         pg.fill("#pRec", "Sin exclusiones amplias")
         pg.click("#fPlan button[type=submit]")
-        cur = self.fila("AD-01").locator("textarea[data-campo=cur]")
-        alto = cur.bounding_box()["height"]
-        cur.fill("Exclusiones por carpeta en 3 políticas · 12 rutas con comodines · sin dueño ni fecha de revisión")
-        self.assertGreater(cur.bounding_box()["height"], alto)
-        self.assertLessEqual(cur.evaluate("t => t.scrollHeight - t.clientHeight"), 2)
-        self.assertEqual(cur.evaluate("t => getComputedStyle(t).color"), rojo)
+        ad = self.fila("AD-01").locator("textarea[data-campo=cur]")
+        ad.fill("Exclusiones por carpeta en 3 políticas")
+        self.assertEqual(ad.evaluate("t => getComputedStyle(t).color"), rojo)
+        expect(self.fila("AD-01").locator(".tg-mod")).to_have_count(0)
+
     def test_aplicado_en_consola_como_la_vista_ses(self):
         self.crear_plan()
         pg = self.page
@@ -215,6 +232,7 @@ class E2E(unittest.TestCase):
         self.crear_plan(self.plantilla_cliente)
         f = self.fila("PM-01")
         f.locator("textarea[data-campo=observaciones]").fill("Revisado en la consola")
+        f.locator("textarea[data-campo=cur]").fill("Tamper Protection: On")
         f.locator("select[data-dec]").select_option("aprobado")
         self.page.wait_for_timeout(500)
         nombre, datos = self.descargar()
@@ -223,7 +241,8 @@ class E2E(unittest.TestCase):
         self.assertEqual([e.message for e in validador.iter_errors(datos)], [])
         self.assertEqual(datos["integridad"]["hash"], hash_canonico(datos))
         self.assertEqual(datos["generadoPor"]["version"], build.leer_version())
-        self.assertEqual(next(p for p in datos["planes"] if p["code"] == "PM-01")["cur"], ACTUAL["PM-01"])
+        pm01 = next(p for p in datos["planes"] if p["code"] == "PM-01")
+        self.assertEqual((pm01["cur"], pm01["curPlantilla"]), ("Tamper Protection: On", ACTUAL["PM-01"]))
         expect(self.page.locator(".pub-h")).to_contain_text(nombre)
 
         # Retomar en un navegador "limpio" (otro equipo)
@@ -236,7 +255,8 @@ class E2E(unittest.TestCase):
                 pg2.click(".ini [data-act=retomar]")
             fc.value.set_files(str(ruta))
             fila = pg2.locator("tr.pr", has=pg2.locator(".pid:text-is('PM-01')"))
-            expect(fila.locator(".cc .c1")).to_have_text(ACTUAL["PM-01"])
+            expect(fila.locator("textarea[data-campo=cur]")).to_have_value("Tamper Protection: On")
+            expect(fila.locator(".tg-mod")).to_be_visible()
             expect(fila.locator("textarea[data-campo=observaciones]")).to_have_value("Revisado en la consola")
             expect(fila.locator("select[data-dec]")).to_have_value("aprobado")
             expect(pg2.locator("#mPlan")).to_contain_text("Distribuidora de Bogotá")

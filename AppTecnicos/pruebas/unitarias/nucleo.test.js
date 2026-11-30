@@ -94,20 +94,35 @@ test('planes guardados con los estados ESC anteriores se llevan al modelo SES', 
   assert.deepEqual([r.planes.find(x => x.id === paq.planes[0].id).decision], ['aprobado']);
 });
 
-test('"Actual" viene de la plantilla del cliente y el técnico no lo edita (ADR-0026)', () => {
+test('"Actual" viene de la plantilla del cliente y el técnico puede actualizarlo (ADR-0026, ADR-0027)', () => {
   const pl = plantilla('SES');
   pl.planes[0].cur = 'Tamper Protection: Off en 2 políticas';
   const p = N.crearPlan({ tecnico: 'Ana', cliente: 'Cliente', plantilla: pl, ahora: AHORA });
-  assert.equal(p.planes[0].cur, 'Tamper Protection: Off en 2 políticas');
-  assert.equal(p.planes[1].cur, '', 'sin valor en la plantilla queda vacío');
-  assert.throws(() => N.setCampo(p, p.planes[0].id, 'cur', 'otro'), /no se puede editar/);
+  const [a, b] = p.planes;
+  assert.equal(a.cur, 'Tamper Protection: Off en 2 políticas');
+  assert.equal(a.curPlantilla, 'Tamper Protection: Off en 2 políticas', 'guarda el valor original');
+  assert.equal(b.cur, '', 'sin valor en la plantilla queda vacío');
+  assert.equal(b.curPlantilla, undefined);
+  assert.equal(N.curModificado(a), false);
+  N.setCampo(p, a.id, 'cur', 'Tamper Protection: On');
+  assert.equal(a.cur, 'Tamper Protection: On');
+  assert.equal(a.curPlantilla, 'Tamper Protection: Off en 2 políticas', 'el original no cambia');
+  assert.equal(N.curModificado(a), true);
+  N.setCampo(p, b.id, 'cur', 'Registrado en la consola');
+  assert.equal(N.curModificado(b), true, 'la plantilla no traía valor y el técnico lo escribió');
+  N.restaurarCur(p, a.id);
+  assert.equal(a.cur, 'Tamper Protection: Off en 2 políticas');
+  assert.equal(N.curModificado(a), false);
+  const ad = N.agregarPlan(p, { title: 'Propio', rec: 'R', cur: 'X' });
+  assert.equal(N.curModificado(ad), false, 'en los adicionales no aplica');
+  assert.throws(() => N.restaurarCur(p, ad.id), /plantilla/);
 });
 
-test('campos editables: en planes de plantilla el técnico solo escribe Observaciones', () => {
+test('campos editables: en planes de plantilla el técnico escribe Observaciones y Actual', () => {
   const p = nuevo(), id = p.planes[0].id;
   N.setCampo(p, id, 'observaciones', 'x'.repeat(3000));
   assert.equal(p.planes[0].observaciones.length, N.MAX_OBS);
-  for (const c of ['cur', 'title', 'rec']) assert.throws(() => N.setCampo(p, id, c, 'Otro'), /no se puede editar/);
+  for (const c of ['title', 'rec', 'sev', 'phase']) assert.throws(() => N.setCampo(p, id, c, 'Otro'), /no se puede editar/);
   const a = N.agregarPlan(p, { title: 'Propio', rec: 'R', cur: 'Inicial' });
   N.setCampo(p, a.id, 'cur', 'Actual del plan propio');
   assert.equal(a.cur, 'Actual del plan propio', 'en los planes adicionales sí lo escribe el técnico');
@@ -187,7 +202,7 @@ test('retomar un plan publicado conserva lo llenado y la secuencia de adicionale
   assert.equal(N.tipoArchivo(paq), 'publicado');
   const r = N.planDesdePublicado(paq);
   const x = r.planes.find(y => y.id === p.planes[0].id);
-  assert.equal(x.cur, 'SPF Off'); assert.equal(x.observaciones, 'Revisado'); assert.equal(x.decision, 'aprobado'); assert.equal(x.state, undefined);
+  assert.equal(x.cur, 'SPF Off'); assert.equal(x.curPlantilla, 'SPF Off'); assert.equal(x.observaciones, 'Revisado'); assert.equal(x.decision, 'aprobado'); assert.equal(x.state, undefined);
   assert.equal(r.meta.cliente, 'Distribuidora de Bogotá');
   assert.equal(r.secuenciaAdicional, 2);
   assert.equal(N.agregarPlan(r, { title: 'Nuevo', rec: 'R' }).code, 'AD-03');

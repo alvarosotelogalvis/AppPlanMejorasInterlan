@@ -1,7 +1,7 @@
 /* =========================================================================
    AppPlanesDeMejora · núcleo (lógica sin interfaz, probada con node:test)
    ADR-0014 (archivo publicado) · ADR-0017 (nombre) · ADR-0018 (flujo)
-   ADR-0023 (columnas) · ADR-0024 (plantillas por solución) · ADR-0025 (decisión y aplicado) · ADR-0026 (Actual desde la plantilla)
+   ADR-0023 (columnas) · ADR-0024 (plantillas por solución) · ADR-0025 (decisión y aplicado) · ADR-0026 (Actual desde la plantilla) · ADR-0027 (Actual editable)
    ========================================================================= */
 'use strict';
 
@@ -122,8 +122,10 @@ function crearPlan({ tecnico, cliente, plantilla, hashPlantilla, ahora = new Dat
     planes: plantilla.planes.map(p => {
       const o = { origen: 'plantilla' };
       CAMPOS_PLANTILLA.forEach(k => { if (p[k] !== undefined) o[k] = copiar(p[k]); });
-      /* "Actual" viene de la plantilla del cliente y el técnico no lo edita (ADR-0026) */
-      return Object.assign(o, camposTecnico(), { cur: recortar(p.cur, MAX_CUR) });
+      /* "Actual" viene de la plantilla del cliente (ADR-0026); se guarda el valor original en curPlantilla
+         para saber si el técnico lo actualizó (ADR-0027) */
+      const cur = recortar(p.cur, MAX_CUR);
+      return Object.assign(o, camposTecnico(), { cur }, cur ? { curPlantilla: cur } : {});
     }),
     planesEliminados: [],
     secuenciaAdicional: 0,
@@ -176,8 +178,8 @@ function migrarDecisiones(plan) {
   return n;
 }
 
-/* Planes de la plantilla: "Actual" viene de la plantilla (ADR-0026); el técnico solo escribe Observaciones */
-const EDITABLES_PLANTILLA = ['observaciones'];
+/* Planes de la plantilla: el técnico escribe Observaciones y puede actualizar "Actual" (ADR-0027) */
+const EDITABLES_PLANTILLA = ['cur', 'observaciones'];
 const EDITABLES_ADICIONAL = ['cur', 'observaciones', 'title', 'rec', 'sev', 'phase', 'impact', 'effort', 'sec', 'area'];
 function setCampo(plan, id, campo, valor, ahora = new Date()) {
   const p = buscar(plan, id);
@@ -194,6 +196,18 @@ function setCampo(plan, id, campo, valor, ahora = new Date()) {
 }
 
 /* "No aplica" exige el motivo en Observaciones (ADR-0024) */
+/* "Actual" de un plan de la plantilla distinto del que trajo la plantilla (ADR-0027) */
+function curModificado(p) {
+  return !!p && p.origen === 'plantilla' && String(p.cur || '').trim() !== String(p.curPlantilla || '').trim();
+}
+function restaurarCur(plan, id, ahora = new Date()) {
+  const p = buscar(plan, id);
+  if (p.origen !== 'plantilla') throw new Error('Solo los planes de la plantilla tienen un valor original.');
+  p.cur = p.curPlantilla || '';
+  tocar(plan, ahora);
+  return p;
+}
+
 function setNoAplica(plan, id, valor, motivo, ahora = new Date()) {
   const p = buscar(plan, id);
   if (valor) {
@@ -354,7 +368,7 @@ function tipoArchivo(d) {
 const NUCLEO = {
   APP_NOMBRE, APP_VERSION, APP_PLANTILLA, APP_PUBLICADO, SCHEMA_VERSION, MAX_OBS, DEC, SEV_ORDEN, NIVELES, GRUPO_ADICIONAL, REGEX_NOMBRE,
   normalizar, fechaDDMMAAAA, fechaISO, isoLocal, nombreBase, nombreValido, canonico, sha256Hex,
-  validarPlantilla, crearPlan, setDecision, setAplicado, migrarDecisiones, setCampo, setNoAplica, agregarPlan, eliminarPlan, restaurarPlan,
+  validarPlantilla, crearPlan, setDecision, setAplicado, migrarDecisiones, setCampo, curModificado, restaurarCur, setNoAplica, agregarPlan, eliminarPlan, restaurarPlan,
   ordenar, resumen, erroresPublicacion, armarPaquete, firmar, verificarIntegridad, validarPublicado, planDesdePublicado, tipoArchivo
 };
 if (typeof module === 'object' && module.exports) module.exports = NUCLEO;

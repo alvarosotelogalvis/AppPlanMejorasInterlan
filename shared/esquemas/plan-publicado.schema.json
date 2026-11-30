@@ -91,7 +91,8 @@
         "steps": { "type": "array", "items": { "type": "string" } },
         "refs": { "type": "object", "additionalProperties": { "type": "string" } },
         "fuentes": { "type": "array", "items": { "type": "object", "required": ["t", "u"], "properties": { "t": { "type": "string" }, "u": { "type": "string" } } } },
-        "cur": { "type": "string", "maxLength": 2000, "description": "Columna 'Actual' (la llena el técnico)." },
+        "cur": { "type": "string", "maxLength": 2000, "description": "Columna 'Actual': viene de la plantilla del cliente (ADR-0026) y el técnico puede actualizarla (ADR-0027); en los planes adicionales la escribe el técnico." },
+        "curPlantilla": { "type": "string", "maxLength": 2000, "description": "Valor 'Actual' que trajo la plantilla del cliente. Si difiere de 'cur', el técnico lo actualizó (ADR-0027). No existe si la plantilla no traía valor." },
         "decision": { "enum": ["pendiente", "aprobado", "diferido", "rechazado"], "description": "Decisión del cliente, modelo de la vista SES (ADR-0025)." },
         "decDate": { "$ref": "#/$defs/fecha" },
         "decHist": {

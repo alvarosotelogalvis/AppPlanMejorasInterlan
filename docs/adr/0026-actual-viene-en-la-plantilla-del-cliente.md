@@ -1,6 +1,6 @@
 # ADR-0026 — El valor "Actual" viene en la plantilla del cliente y el técnico no lo edita
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado (Actual de solo lectura reemplazado por ADR-0027: el técnico puede actualizarlo)
 - **Fecha**: 2026-11-27
 - **Decisores**: Usuario (Alvaro Sotelo), con el equipo de ingenieros
 - **Reemplaza a**: [ADR-0024](0024-plantillas-de-planes-por-solucion.md), solo en dos puntos:
