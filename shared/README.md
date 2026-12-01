@@ -10,6 +10,7 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
 | `herramientas/validar_plantillas.py` | Valida plantillas: esquema, ids y códigos únicos; en las base, que no tengan datos de clientes ni valores "Actual" |
 | `herramientas/marcadores.py` | Lee la lista local de términos de clientes (`marcadores-clientes.local.txt`, fuera de git; formato en `marcadores-clientes.example.txt`) (ADR-0028) |
 | `herramientas/plantilla_cliente.py` | Arma la plantilla de un cliente: la base de la solución más el valor "Actual" de cada plan |
+| `prompts/generar-plantilla-desde-capturas.md` | Prompt para que un agente de IA genere la plantilla del cliente a partir de capturas de la consola |
 
 ## Plantilla base y plantilla del cliente (ADR-0026)
 - **Plantilla base** (`plantillas/SES.json`…): los planes de la solución, sin datos de clientes. Está en el repositorio.
@@ -17,6 +18,9 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
   - Contiene datos del cliente: se guarda **fuera del repositorio**, en la carpeta del cliente o en SharePoint.
 
 ### Armar la plantilla de un cliente
+**Con IA, desde capturas de la consola**: entrega al agente las capturas, la plantilla base y [`prompts/generar-plantilla-desde-capturas.md`](prompts/generar-plantilla-desde-capturas.md). El agente devuelve la plantilla del cliente lista para cargar en la app.
+
+**A mano, con Python:**
 1. Crea un JSON con el valor actual de cada plan, por código o por id:
    ```json
    { "PM-04": "Client password: sin contraseña · detener servicio: Off", "COB-01": "86,7 % de las estaciones en 14.3 RU10" }
