@@ -214,7 +214,7 @@ test('publicar exige motivo en "No aplica"; el respaldo no lo exige', async () =
   N.setNoAplica(p, id, true, 'Motivo');
   N.setCampo(p, id, 'observaciones', '');
   assert.match(N.erroresPublicacion(p)[0], /No aplica/);
-  assert.throws(() => N.armarPaquete(p), /No se puede publicar/);
+  assert.throws(() => N.armarPaquete(p), /No se puede guardar/);
   const resp = N.armarPaquete(p, AHORA, { validar: false });
   assert.equal(resp.planes.find(x => x.id === id).noAplica, true);
 });

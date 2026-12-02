@@ -64,8 +64,8 @@ const Publicador = {
     return nombre;
   },
 
-  descargar(nombre, contenido) {
-    const b = new Blob([contenido], { type: 'application/json' });
+  descargar(nombre, contenido, tipo = 'application/json') {
+    const b = new Blob([contenido], { type: tipo });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = nombre;
     document.body.appendChild(a); a.click();

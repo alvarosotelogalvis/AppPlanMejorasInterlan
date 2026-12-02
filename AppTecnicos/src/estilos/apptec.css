@@ -98,3 +98,8 @@ textarea.input{min-height:64px;resize:vertical}
 .tg-mod{display:inline-block;align-self:flex-start;width:fit-content;margin-top:3px;font:800 10px "Nunito Sans",sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--il-violet);border:1px solid currentColor;border-radius:6px;padding:1px 5px;cursor:help}
 .tg-mod[hidden]{display:none}
 .pd-orig .btn{margin-left:6px}
+
+/* ---------- vista para el cliente (ADR-0030): solo lectura, sin acciones del técnico ---------- */
+.modo-cliente #bEdit,.modo-cliente #bPublicar,.modo-cliente #bRespaldo,.modo-cliente #bRetomar,.modo-cliente #bNuevo,.modo-cliente #saveState{display:none}
+.modo-cliente .side-tools{grid-template-columns:1fr}
+@media print{.modo-cliente .side{display:none}}

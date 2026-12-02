@@ -27,10 +27,20 @@ const ICON = {
   cv: '<svg class="sp-cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>'
 };
 
+/* Vista para el cliente (ADR-0030): copia de la app tal como se cargó (antes de dibujar nada), que se exporta
+   con el plan incrustado en #datosCliente. Si ese bloque existe, la página es la vista del cliente: solo lectura,
+   sin guardar nada en el navegador y sin las acciones del técnico. */
+const HTML_APP = '<!doctype html>\n' + document.documentElement.outerHTML;
+const DATOS_CLIENTE = (() => {
+  const s = document.getElementById('datosCliente'); if (!s) return null;
+  try { const d = JSON.parse(s.textContent); return d && d.plan && Array.isArray(d.plan.planes) ? d : null; } catch (e) { return null; }
+})();
+const MODO_CLIENTE = !!DATOS_CLIENTE;
+
 function cargarActivo() { const p = Almacen.cargarPlan(); if (p) N.migrarDecisiones(p); return p; }
-let PLAN = cargarActivo();
+let PLAN = MODO_CLIENTE ? DATOS_CLIENTE.plan : cargarActivo();
 const ui = {
-  view: PLAN ? 'plan' : 'inicio', edit: true, open: {}, q: '',
+  view: PLAN ? 'plan' : 'inicio', edit: !MODO_CLIENTE, open: {}, q: '',
   f: { grupo: 'all', sev: 'all', phase: 'all', dec: 'all' },
   nuevo: { plantilla: null, hash: null, archivo: '' }, modoArchivo: null, carpeta: null
 };
@@ -38,7 +48,7 @@ const ui = {
 /* ---------- utilidades de interfaz ---------- */
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 3200); }
 function setSaved(ok) { const s = $('#saveState'); s.classList.toggle('bad', !ok); s.innerHTML = `<span class="dot"></span>${ok ? 'Guardado local' : 'No se pudo guardar'}`; }
-function guardar() { setSaved(PLAN ? Almacen.guardarPlan(PLAN) : true); }
+function guardar() { if (MODO_CLIENTE) return; setSaved(PLAN ? Almacen.guardarPlan(PLAN) : true); }
 let tGuardar = null;
 function guardarLuego() { clearTimeout(tGuardar); tGuardar = setTimeout(guardar, 350); }
 function fmtFecha(iso) {
@@ -78,8 +88,10 @@ function renderMast() {
   if (PLAN) {
     $('#mEyebrow').textContent = `${PLAN.meta.cliente} · ${PLAN.meta.solucion}`;
     $('#mTitulo').innerHTML = `Plan de mejora <b>${esc(PLAN.meta.solucionNombre.toUpperCase())}</b>`;
-    $('#mPlan').innerHTML = `<small>Plan activo</small><b>${esc(PLAN.meta.cliente)}</b><span>${esc(PLAN.meta.solucion)} · ${esc(PLAN.meta.tecnico)}</span>`;
-    document.title = `${PLAN.meta.cliente} · ${PLAN.meta.solucion} · AppPlanesDeMejora v${N.APP_VERSION}`;
+    $('#mPlan').innerHTML = MODO_CLIENTE
+      ? `<small>Plan de mejora</small><b>${esc(PLAN.meta.cliente)}</b><span>${esc(PLAN.meta.solucion)} · Ingeniero: ${esc(PLAN.meta.tecnico)}</span>`
+      : `<small>Plan activo</small><b>${esc(PLAN.meta.cliente)}</b><span>${esc(PLAN.meta.solucion)} · ${esc(PLAN.meta.tecnico)}</span>`;
+    document.title = MODO_CLIENTE ? `Plan de mejora ${PLAN.meta.solucion} · ${PLAN.meta.cliente} · Interlan` : `${PLAN.meta.cliente} · ${PLAN.meta.solucion} · AppPlanesDeMejora v${N.APP_VERSION}`;
   } else {
     $('#mEyebrow').textContent = 'Interlan · Planes de mejora';
     $('#mTitulo').innerHTML = 'Plan de mejora <b>APPPLANESDEMEJORA</b>';
@@ -90,9 +102,11 @@ function renderMast() {
 function renderNav() {
   const eb = $('#bEdit'); eb.classList.toggle('on', !!ui.edit); eb.setAttribute('aria-checked', ui.edit ? 'true' : 'false');
   const pend = PLAN ? PLAN.planes.filter(p => !p.noAplica && p.decision === 'pendiente').length : 0;
-  const G = PLAN
+  const G = MODO_CLIENTE
+    ? [['Plan de acción', [['plan', 'Plan de mejora', ICON.plan, pend || null]]]]
+    : PLAN
     ? [['Plan de acción', [['plan', 'Plan de mejora', ICON.plan, pend || null]]],
-       ['Publicación', [['publicar', 'Publicar', ICON.pub]]],
+       ['SharePoint', [['publicar', 'Guardar plan', ICON.pub]]],
        ['Plan', [['inicio', 'Plan activo', ICON.doc]]]]
     : [['Plan', [['inicio', 'Crear o retomar plan', ICON.doc]]]];
   $('#nav').innerHTML = G.map(([g, it], gi) => `<div class="ng"><div class="ng-t"><span>${String(gi + 1).padStart(2, '0')}</span>${g}</div>${it.map(([v, l, ic, c]) => `<button class="${ui.view === v ? 'on' : ''}" data-view="${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${ic}<span class="nl">${l}</span>${c != null ? `<span class="count" title="Decisiones pendientes">${c}</span>` : ''}</button>`).join('')}</div>`).join('');
@@ -101,13 +115,14 @@ function renderNav() {
 const VIEWS = { inicio: () => viewInicio(), plan: () => viewPlan(), publicar: () => viewPublicar() };
 function render() {
   if (!PLAN && ui.view !== 'inicio') ui.view = 'inicio';
+  if (MODO_CLIENTE) ui.view = 'plan';
   renderMast(); renderNav();
   $('#main').innerHTML = VIEWS[ui.view]();
   document.querySelectorAll('#main textarea.ta').forEach(ajustarAltura);
   const b =document.querySelector('#nav button.on'), c = $('#main .page-h .crumbs');
   if (b && c) c.textContent = `${b.closest('.ng').querySelector('.ng-t').childNodes[1].textContent} · ${b.querySelector('.nl').textContent}`;
   if (ui.view === 'publicar') refrescarCarpeta();
-  try { Almacen.escribir(CLAVE_UI, { view: ui.view }); } catch (e) { /* sin acción */ }
+  if (!MODO_CLIENTE) Almacen.escribir(CLAVE_UI, { view: ui.view });
 }
 function go(view) { ui.view = view; render(); window.scrollTo({ top: 0 }); }
 
@@ -130,9 +145,12 @@ function viewPlan() {
   const sel = (k, opts) => `<select class="sel" data-filtro="${k}">${opts.map(([v, l]) => `<option value="${v}" ${f[k] === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
   const abiertos = lista.some(p => ui.open[p.id]);
   const alta = R.porPrioridad.crit + R.porPrioridad.high;
+  const cab = MODO_CLIENTE
+    ? `<div class="sub">${esc(PLAN.meta.solucionNombre)} · preparado por ${esc(PLAN.meta.tecnico)}, de Interlan, el ${fmtFecha(DATOS_CLIENTE.generadoEn)}. En rojo, el estado <b>actual</b> de la consola y, a su lado, la configuración <b>recomendada</b>. El detalle (+) de cada plan muestra el riesgo, la justificación y el plan de acción. Indica a tu ingeniero de Interlan qué planes se aplican y cuáles no.</div></div>`
+    : `<div class="sub">Plantilla ${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)} · ${esc(PLAN.meta.solucionNombre)}. En rojo, el valor <b>actual</b> que trae la plantilla; si cambió en la consola, actualízalo. Registra en cada plan la <b>decisión</b> del cliente, si quedó <b>aplicado en consola</b> y tus <b>observaciones</b>; el detalle (+) muestra el riesgo, la justificación y el plan de acción.</div></div>
+    <div class="toolbar">${ui.edit ? `<button class="btn" data-act="agregar">${ICON.mas}Agregar plan</button>` : ''}<button class="btn" data-act="vista-cliente" title="Descargar un HTML de solo lectura con este plan para enviárselo al cliente">${ICON.doc}Vista para el cliente</button><button class="btn primary" data-view="publicar">${ICON.pub}Guardar plan</button></div>`;
   return `<div class="page-h"><div><div class="crumbs">Plan de acción</div><h2>Plan de mejora</h2>
-    <div class="sub">Plantilla ${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)} · ${esc(PLAN.meta.solucionNombre)}. En rojo, el valor <b>actual</b> que trae la plantilla; si cambió en la consola, actualízalo. Registra en cada plan la <b>decisión</b> del cliente, si quedó <b>aplicado en consola</b> y tus <b>observaciones</b>; el detalle (+) muestra el riesgo, la justificación y el plan de acción.</div></div>
-    <div class="toolbar">${ui.edit ? `<button class="btn" data-act="agregar">${ICON.mas}Agregar plan</button>` : ''}<button class="btn primary" data-view="publicar">${ICON.pub}Publicar</button></div></div>
+    ${cab}</div>
   <div class="pv-top">
     <div class="card pv-score"><small>Planes de mejora</small><div class="pv-sc"><b>${R.aplicables}</b></div><span class="pv-l">${alta} alta · ${R.porPrioridad.med} media · ${R.porPrioridad.low} baja${R.noAplica ? ` · ${R.noAplica} no aplican` : ''}</span></div>
     <div class="card pv-phases">${[1, 2, 3].map(n => `<div style="--pc:${FASE_COLOR[n]}"><small>Fase ${n}</small><b>${R.porFase[n]}</b><span>${esc((PLAN.fases[n].l.split('· ')[1]) || PLAN.fases[n].l)} · ${esc(PLAN.fases[n].w)}</span></div>`).join('')}</div>
@@ -160,7 +178,7 @@ function planTable(items) {
     const deP = x.origen !== 'propio';
     const cur = (ui.edit
       ? `<textarea class="c1 ta" data-campo="cur" data-id="${id}" rows="2" placeholder="${deP ? 'Sin dato en la plantilla' : 'Describe el estado actual en el cliente'}" title="${esc(x.curGuia || '')}" aria-label="Estado actual de ${esc(x.code)}">${esc(x.cur)}</textarea>`
-      : (x.cur ? `<span class="c1">${esc(x.cur)}</span>` : `<span class="c0" title="${esc(x.curGuia || '')}">${deP ? 'Sin dato en la plantilla' : 'Sin registrar'}</span>`))
+      : (x.cur ? `<span class="c1">${esc(x.cur)}</span>` : `<span class="c0" title="${esc(x.curGuia || '')}">${MODO_CLIENTE ? 'Sin dato' : deP ? 'Sin dato en la plantilla' : 'Sin registrar'}</span>`))
       + (deP ? `<span class="tg-mod" data-mod="${id}" title="${esc(tituloMod(x))}"${N.curModificado(x) ? '' : ' hidden'}>Actualizado</span>` : '');
     const obs = ui.edit
       ? `<textarea class="ta" data-campo="observaciones" data-id="${id}" rows="2" maxlength="${N.MAX_OBS}" placeholder="${x.noAplica ? 'Motivo por el que no aplica' : 'Observaciones'}" aria-label="Observaciones de ${esc(x.code)}">${esc(x.observaciones)}</textarea>`
@@ -209,7 +227,7 @@ function planDetail(x) {
 function eliminadosBlock() {
   const L = PLAN.planesEliminados;
   if (!L.length) return '';
-  return `<div class="card" style="margin-top:16px"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-red)">Planes eliminados</h2><span class="hint">No se publican; su código queda registrado en el archivo</span></div>
+  return `<div class="card" style="margin-top:16px"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-red)">Planes eliminados</h2><span class="hint">No se guardan en el plan; su código queda registrado en el archivo</span></div>
     <div class="card-b"><table class="pub-h"><thead><tr><th>ID</th><th>Plan</th><th>Eliminado</th><th></th></tr></thead><tbody>
     ${L.map(e => `<tr><td><span class="pid">${esc(e.code)}</span></td><td>${esc(e.title)}</td><td>${fmtFechaHora(e.fecha)}</td><td style="text-align:right">${ui.edit && e.plan ? `<button class="btn sm" data-act="restaurar" data-id="${esc(e.id)}">Restaurar</button>` : ''}</td></tr>`).join('')}
     </tbody></table></div></div>`;
@@ -220,7 +238,7 @@ function modalPlan(x) {
   const v = x || { sev: 'med', phase: 2, impact: 'Medio', effort: 'Medio' };
   const opt = (arr, cur) => arr.map(([k, l]) => `<option value="${k}"${String(k) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('');
   abrirModal(`<h3>${x ? 'Editar plan adicional' : 'Agregar plan de mejora'}</h3>
-    <p class="mdesc">${x ? esc(x.code) + ' · ' : ''}Los planes adicionales llevan las mismas columnas que los de la plantilla y se publican en el grupo "Planes adicionales".</p>
+    <p class="mdesc">${x ? esc(x.code) + ' · ' : ''}Los planes adicionales llevan las mismas columnas que los de la plantilla y se guardan en el grupo "Planes adicionales".</p>
     <form id="fPlan" class="fm-g" novalidate>
       <div class="row full"><label for="pTitle">Plan de mejora *</label><input class="input" id="pTitle" maxlength="300" value="${esc(v.title)}" required></div>
       <div class="row full"><label for="pSec">Sección o control de la consola</label><input class="input" id="pSec" maxlength="200" value="${esc(v.sec)}"></div>
@@ -244,7 +262,7 @@ function modalPlan(x) {
   };
 }
 function modalNoAplica(x) {
-  abrirModal(`<h3>Marcar "No aplica"</h3><p class="mdesc"><b>${esc(x.code)}</b> · ${esc(x.title)}<br>El plan se publica marcado como no aplicable. Escribe el motivo; queda en Observaciones.</p>
+  abrirModal(`<h3>Marcar "No aplica"</h3><p class="mdesc"><b>${esc(x.code)}</b> · ${esc(x.title)}<br>El plan se guarda marcado como no aplicable. Escribe el motivo; queda en Observaciones.</p>
     <form id="fNa" novalidate><div class="row"><label for="naMot">Motivo *</label><textarea class="input" id="naMot" maxlength="${N.MAX_OBS}" required>${esc(x.observaciones)}</textarea></div>
     <p class="err" id="naErr"></p><div class="modal-acts"><button type="button" class="btn" data-act="cerrar-modal">Cancelar</button><button type="submit" class="btn primary">Marcar "No aplica"</button></div></form>`);
   $('#fNa').onsubmit = ev => {
@@ -269,8 +287,8 @@ function viewInicio() {
     </tbody></table></div></div>` : '';
   if (PLAN) {
     const R2 = N.resumen(PLAN), ult = PLAN.publicaciones[0];
-    return `<div class="page-h"><div><div class="crumbs">Plan</div><h2>Plan activo</h2><div class="sub">Hay un solo plan activo a la vez (un cliente y una solución). Para trabajar en otro, publica o descarga un respaldo e inicia un plan nuevo.</div></div>
-      <div class="toolbar"><button class="btn primary" data-view="plan">${ICON.plan}Ir al plan de mejora</button></div></div>
+    return `<div class="page-h"><div><div class="crumbs">Plan</div><h2>Plan activo</h2><div class="sub">Hay un solo plan activo a la vez (un cliente y una solución). Para trabajar en otro, guárdalo en SharePoint o descarga un respaldo e inicia un plan nuevo.</div></div>
+      <div class="toolbar"><button class="btn" data-act="vista-cliente">${ICON.doc}Vista para el cliente</button><button class="btn primary" data-view="plan">${ICON.plan}Ir al plan de mejora</button></div></div>
       <div class="card"><div class="card-b">
         <div class="act-plan">
           <div><small>Cliente</small><b>${esc(PLAN.meta.cliente)}</b></div>
@@ -278,14 +296,14 @@ function viewInicio() {
           <div><small>Técnico</small><b>${esc(PLAN.meta.tecnico)}</b> ${ui.edit ? '<button class="btn sm ghost" data-act="cambiar-tecnico">Cambiar</button>' : ''}</div>
           <div><small>Plantilla</small><b>${esc(PLAN.plantilla.codigoSolucion)} v${esc(PLAN.plantilla.versionPlantilla)}</b></div>
           <div><small>Planes</small><b>${R2.aplicables} aplican · ${R2.noAplica} no aplican · ${R2.eliminados} eliminados</b></div>
-          <div><small>Última publicación</small><b>${ult ? fmtFechaHora(ult.fecha) : 'Sin publicar'}</b></div>
+          <div><small>Último guardado en SharePoint</small><b>${ult ? fmtFechaHora(ult.fecha) : 'Sin guardar'}</b></div>
         </div>
-        ${PLAN.retomadoDe ? `<p class="help" style="font-size:12px;color:var(--muted)">Retomado de un archivo publicado el ${fmtFechaHora(PLAN.retomadoDe.generadoEn)}${PLAN.retomadoDe.version ? ' con AppPlanesDeMejora v' + esc(PLAN.retomadoDe.version) : ''}.</p>` : ''}
-        <div class="toolbar" style="margin-top:6px"><button class="btn" data-act="nuevo">Iniciar un plan nuevo</button><button class="btn" data-act="retomar">Retomar otro plan publicado</button><button class="btn ghost" data-act="respaldo">Descargar respaldo</button></div>
+        ${PLAN.retomadoDe ? `<p class="help" style="font-size:12px;color:var(--muted)">Retomado de un archivo guardado el ${fmtFechaHora(PLAN.retomadoDe.generadoEn)}${PLAN.retomadoDe.version ? ' con AppPlanesDeMejora v' + esc(PLAN.retomadoDe.version) : ''}.</p>` : ''}
+        <div class="toolbar" style="margin-top:6px"><button class="btn" data-act="nuevo">Iniciar un plan nuevo</button><button class="btn" data-act="retomar">Retomar otro plan guardado</button><button class="btn ghost" data-act="respaldo">Descargar respaldo</button></div>
       </div></div>${resp}`;
   }
   const n = ui.nuevo, tec = $('#iTec') ? $('#iTec').value : Almacen.tecnico();
-  return `<div class="page-h"><div><div class="crumbs">Plan</div><h2>Crear plan de mejora</h2><div class="sub">Escribe tu nombre y el del cliente, y carga la plantilla de planes de la solución que te entregó el líder técnico.</div></div></div>
+  return `<div class="page-h"><div><div class="crumbs">Plan</div><h2>Crear plan de mejora</h2><div class="sub">Escribe tu nombre y el del cliente, y carga la plantilla del cliente: el JSON que generaste con IA a partir de las capturas de la consola y los manuales de mejores prácticas.</div></div></div>
     <div class="ini">
       <div class="card"><div class="card-h"><h2 class="bar-title">Nuevo plan</h2></div><div class="card-b fm">
         <div class="row"><label for="iTec">Nombre del técnico *</label><input class="input" id="iTec" maxlength="80" autocomplete="name" value="${esc(tec)}"><span class="help">Se recuerda en este equipo.</span></div>
@@ -293,17 +311,17 @@ function viewInicio() {
         <div class="row"><label>Plantilla de la solución *</label>
           <div class="pl-box ${n.plantilla ? 'ok' : ''}"><div class="pl-i">${n.plantilla
             ? `<b>${esc(n.plantilla.solucion.codigo)} · ${esc(n.plantilla.solucion.nombre)}</b>Versión ${esc(n.plantilla.versionPlantilla)} · ${n.plantilla.planes.length} planes en ${n.plantilla.grupos.length} grupos · ${esc(n.archivo)}`
-            : '<b>Sin plantilla</b>Selecciona el archivo JSON de la plantilla (por ejemplo, SES.json), desde la carpeta de SharePoint o la carpeta donde lo guardaste.'}</div>
+            : '<b>Sin plantilla</b>Selecciona el archivo JSON que generó la IA (por ejemplo, SES-Cliente.json), desde la carpeta donde lo guardaste.'}</div>
             <button class="btn${n.plantilla ? '' : ' primary'}" data-act="cargar-plantilla">${n.plantilla ? 'Cambiar' : 'Seleccionar plantilla'}</button></div></div>
-        <div class="row"><label>Nombre del archivo al publicar</label><div class="fname" id="iNombre">${esc(nombrePrevio())}</div></div>
+        <div class="row"><label>Nombre del archivo al guardar</label><div class="fname" id="iNombre">${esc(nombrePrevio())}</div></div>
         <p class="err" id="iErr"></p>
         <div class="toolbar"><button class="btn primary" data-act="crear">${ICON.mas}Crear plan</button></div>
       </div></div>
-      <div><div class="card"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-violet)">Retomar un plan publicado</h2></div><div class="card-b">
-          <p class="sub" style="margin:0 0 12px">Abre un archivo <span class="fname" style="padding:1px 6px">PlanM-….json</span> ya publicado para seguir llenándolo, por ejemplo desde otro equipo. Al publicar de nuevo se crea un archivo nuevo; el anterior no se modifica.</p>
-          <button class="btn" data-act="retomar">Seleccionar plan publicado</button></div></div>
+      <div><div class="card"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-violet)">Retomar un plan guardado</h2></div><div class="card-b">
+          <p class="sub" style="margin:0 0 12px">Abre un archivo <span class="fname" style="padding:1px 6px">PlanM-….json</span> ya guardado en SharePoint para seguir llenándolo, por ejemplo desde otro equipo. Al guardar de nuevo se crea un archivo nuevo; el anterior no se modifica.</p>
+          <button class="btn" data-act="retomar">Seleccionar plan guardado</button></div></div>
         <div class="card" style="margin-top:16px"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-green)">Cómo funciona</h2></div><div class="card-b">
-          <ol class="steps-i"><li>Crea el plan con tu nombre, el cliente y la plantilla.</li><li>En cada plan registra la decisión del cliente, marca "Aplicado en consola" cuando lo apliques y deja tus observaciones. Marca "No aplica" lo que no corresponda.</li><li>Publica en la carpeta de SharePoint cada vez que tengas avances. OneDrive sube el archivo en unos minutos.</li></ol></div></div></div>
+          <ol class="steps-i"><li>Crea el plan con tu nombre, el cliente y la plantilla JSON que generaste con IA.</li><li>Descarga la <b>vista para el cliente</b> y envíasela para que revise el plan y te diga qué se aplica y qué no.</li><li>En cada plan registra la decisión del cliente, marca "Aplicado en consola" cuando lo apliques y deja tus observaciones. Marca "No aplica" lo que no corresponda.</li><li>Guarda el plan en la carpeta de SharePoint cada vez que tengas avances. OneDrive sube el archivo en unos minutos.</li></ol></div></div></div>
     </div>${resp}`;
 }
 function nombrePrevio() {
@@ -321,13 +339,13 @@ function crearPlanUI() {
     guardar(); go('plan'); toast(`Plan creado: ${plan.meta.cliente} · ${plan.meta.solucion} · ${plan.planes.length} planes`);
   } catch (e) { $('#iErr').textContent = e.message; }
 }
-/* Antes de reemplazar el plan activo: ofrecer publicar o respaldar y guardar copia automática */
+/* Antes de reemplazar el plan activo: ofrecer guardar en SharePoint o respaldar y guardar copia automática */
 function antesDeReemplazar(motivo, fn) {
   if (!PLAN) { fn(); return; }
   abrirModal(`<h3>${esc(motivo)}</h3>
-    <p class="mdesc">Hay un plan activo: <b>${esc(PLAN.meta.cliente)} · ${esc(PLAN.meta.solucion)} · ${esc(PLAN.meta.tecnico)}</b>${PLAN.publicaciones.length ? `, publicado por última vez el ${fmtFechaHora(PLAN.publicaciones[0].fecha)}` : ', <b>sin publicar</b>'}.
-    Antes de continuar, publícalo o descarga un respaldo. Además se guardará una copia automática en este navegador (últimas 3).</p>
-    <div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn" data-act="respaldo">Descargar respaldo</button><button class="btn" data-view="publicar" data-cerrar="1">Ir a publicar</button><button class="btn warn" id="mSi">Continuar</button></div>`);
+    <p class="mdesc">Hay un plan activo: <b>${esc(PLAN.meta.cliente)} · ${esc(PLAN.meta.solucion)} · ${esc(PLAN.meta.tecnico)}</b>${PLAN.publicaciones.length ? `, guardado en SharePoint por última vez el ${fmtFechaHora(PLAN.publicaciones[0].fecha)}` : ', <b>sin guardar en SharePoint</b>'}.
+    Antes de continuar, guárdalo o descarga un respaldo. Además se guardará una copia automática en este navegador (últimas 3).</p>
+    <div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cancelar</button><button class="btn" data-act="respaldo">Descargar respaldo</button><button class="btn" data-view="publicar" data-cerrar="1">Ir a guardar plan</button><button class="btn warn" id="mSi">Continuar</button></div>`);
   $('#mSi').onclick = () => { Almacen.respaldar(PLAN, motivo); cerrarModal(); fn(); };
 }
 
@@ -343,7 +361,7 @@ async function alElegirArchivo(file) {
   let d; try { d = await leerArchivo(file); } catch (e) { toast(e.message); return; }
   const tipo = N.tipoArchivo(d);
   if (modo === 'plantilla') {
-    if (tipo === 'publicado') { toast('Ese archivo es un plan publicado: usa "Retomar un plan publicado".'); return; }
+    if (tipo === 'publicado') { toast('Ese archivo es un plan guardado: usa "Retomar un plan guardado".'); return; }
     const err = N.validarPlantilla(d);
     if (err.length) { abrirModal(`<h3>La plantilla no es válida</h3><p class="mdesc">${esc(file.name)}</p><ul class="steps-i">${err.map(e => `<li>${esc(e)}</li>`).join('')}</ul><div class="modal-acts"><button class="btn primary" data-act="cerrar-modal">Entendido</button></div>`); return; }
     ui.nuevo = { plantilla: d, hash: await N.sha256Hex(N.canonico(d)), archivo: file.name };
@@ -355,7 +373,7 @@ async function alElegirArchivo(file) {
     let plan; try { plan = N.planDesdePublicado(d); } catch (e) { abrirModal(`<h3>No se pudo retomar el plan</h3><p class="mdesc">${esc(e.message)}</p><div class="modal-acts"><button class="btn primary" data-act="cerrar-modal">Entendido</button></div>`); return; }
     const integro = await N.verificarIntegridad(d);
     const aplicar = () => { PLAN = plan; ui.open = {}; ui.q = ''; ui.f = { grupo: 'all', sev: 'all', phase: 'all', dec: 'all' }; guardar(); go('plan'); toast(`Plan retomado: ${plan.meta.cliente} · ${plan.meta.solucion}`); };
-    if (!integro) confirmar({ titulo: 'El archivo fue modificado fuera de la app', texto: `La comprobación de integridad de <b>${esc(file.name)}</b> no coincide: el archivo se editó o se dañó después de publicarse. ¿Quieres retomarlo de todas formas?`, si: 'Retomar de todas formas', peligro: true }, aplicar);
+    if (!integro) confirmar({ titulo: 'El archivo fue modificado fuera de la app', texto: `La comprobación de integridad de <b>${esc(file.name)}</b> no coincide: el archivo se editó o se dañó después de guardarse. ¿Quieres retomarlo de todas formas?`, si: 'Retomar de todas formas', peligro: true }, aplicar);
     else aplicar();
   }
 }
@@ -370,22 +388,22 @@ function viewPublicar() {
   if (sinActual) avisos.push(`${sinActual} planes sin valor "Actual" (la plantilla no lo trae).`);
   if (R.porDecision.pendiente) avisos.push(`${R.porDecision.pendiente} planes con decisión pendiente.`);
   const bloqueos = N.erroresPublicacion(PLAN);
-  return `<div class="page-h"><div><div class="crumbs">Publicación</div><h2>Publicar en SharePoint</h2><div class="sub">Cada publicación crea un archivo nuevo en la carpeta de planes de SharePoint (sincronizada con OneDrive). Nunca se sobrescribe un archivo anterior.</div></div></div>
+  return `<div class="page-h"><div><div class="crumbs">SharePoint</div><h2>Guardar plan en SharePoint</h2><div class="sub">Cada vez que guardas se crea un archivo nuevo en la carpeta de planes de SharePoint (sincronizada con OneDrive). Nunca se sobrescribe un archivo anterior.</div></div></div>
   <div class="ini">
-    <div class="card"><div class="card-h"><h2 class="bar-title">Publicar avance</h2></div><div class="card-b fm">
+    <div class="card"><div class="card-h"><h2 class="bar-title">Guardar avance</h2></div><div class="card-b fm">
       <div class="row"><label>Archivo que se creará</label><div class="fname">${esc(base)}.json</div><span class="help">Si ya existe un archivo con ese nombre hoy, se agrega un consecutivo: _2, _3…</span></div>
       <div class="act-plan"><div><small>Planes</small><b>${R.total}</b></div><div><small>No aplican</small><b>${R.noAplica}</b></div><div><small>Aplicados</small><b>${R.aplicados}</b></div></div>
-      ${bloqueos.length ? `<div class="pub-st bad" style="margin-bottom:12px">${ICON.bad}<div><b>Corrige antes de publicar:</b><br>${bloqueos.map(esc).join('<br>')}</div></div>` : ''}
-      ${avisos.length ? `<div class="pub-st warn" style="margin-bottom:12px">${ICON.warn}<div><b>Puedes publicar, pero revisa:</b><br>${avisos.map(esc).join('<br>')}</div></div>` : ''}
-      <div class="toolbar"><button class="btn primary" data-act="publicar"${bloqueos.length ? ' disabled' : ''}>${ICON.pub}Publicar</button><button class="btn ghost" data-act="descargar"${bloqueos.length ? ' disabled' : ''}>Solo descargar el archivo</button></div>
-      <p class="help" style="font-size:12px;color:var(--muted);margin-top:12px">Después de publicar, OneDrive sube el archivo en unos minutos. Espera a que en el Explorador de archivos el archivo pase de 🔄 a ✅.</p>
+      ${bloqueos.length ? `<div class="pub-st bad" style="margin-bottom:12px">${ICON.bad}<div><b>Corrige antes de guardar:</b><br>${bloqueos.map(esc).join('<br>')}</div></div>` : ''}
+      ${avisos.length ? `<div class="pub-st warn" style="margin-bottom:12px">${ICON.warn}<div><b>Puedes guardar, pero revisa:</b><br>${avisos.map(esc).join('<br>')}</div></div>` : ''}
+      <div class="toolbar"><button class="btn primary" data-act="publicar"${bloqueos.length ? ' disabled' : ''}>${ICON.pub}Guardar plan</button><button class="btn ghost" data-act="descargar"${bloqueos.length ? ' disabled' : ''}>Solo descargar el archivo</button></div>
+      <p class="help" style="font-size:12px;color:var(--muted);margin-top:12px">Después de guardar, OneDrive sube el archivo en unos minutos. Espera a que en el Explorador de archivos el archivo pase de 🔄 a ✅.</p>
     </div></div>
     <div class="card"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-violet)">Carpeta de SharePoint</h2></div><div class="card-b" id="pubCarpeta"><p class="empty">Revisando la carpeta…</p></div></div>
   </div>
-  <div class="card" style="margin-top:16px"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-green)">Publicaciones de este plan</h2><span class="hint">Registradas en este navegador</span></div><div class="card-b">
+  <div class="card" style="margin-top:16px"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-green)">Archivos guardados de este plan</h2><span class="hint">Registradas en este navegador</span></div><div class="card-b">
     ${PLAN.publicaciones.length ? `<table class="pub-h"><thead><tr><th>Fecha</th><th>Archivo</th><th>Destino</th><th>Planes</th><th>Integridad (SHA-256)</th></tr></thead><tbody>
       ${PLAN.publicaciones.map(p => `<tr><td>${fmtFechaHora(p.fecha)}</td><td class="mono">${esc(p.archivo)}</td><td>${p.destino === 'carpeta' ? 'SharePoint' + (p.carpeta ? ' · ' + esc(p.carpeta) : '') : 'Descarga'}</td><td>${p.planes}</td><td class="mono">${esc(String(p.hash).slice(0, 16))}…</td></tr>`).join('')}
-    </tbody></table>` : '<p class="empty">Aún no se ha publicado este plan.</p>'}</div></div>`;
+    </tbody></table>` : '<p class="empty">Aún no se ha guardado este plan en SharePoint.</p>'}</div></div>`;
 }
 async function refrescarCarpeta() {
   const box = $('#pubCarpeta'); if (!box) return;
@@ -397,9 +415,9 @@ async function refrescarCarpeta() {
   const nom = st.dir ? `<b>${esc(st.dir.name)}</b>` : '';
   const M = {
     'sin-carpeta': ['warn', 'Aún no has elegido la carpeta.', 'Elige la carpeta de planes de SharePoint que sincronizaste con OneDrive (en SharePoint: "⋯ → Sincronizar"). Se elige una sola vez en este equipo.'],
-    'sin-permiso': ['warn', `Carpeta ${nom}: falta permiso.`, 'El navegador pedirá permiso para guardar en la carpeta al publicar.'],
-    'sin-marcador': ['warn', `Carpeta ${nom}: no tiene el marcador de la carpeta de planes.`, 'Verifica que sea la carpeta de SharePoint correcta. Puedes publicar, pero la app te pedirá confirmarlo.'],
-    'lista': ['ok', `Carpeta ${nom} lista.`, 'Los planes se publicarán en esta carpeta.'],
+    'sin-permiso': ['warn', `Carpeta ${nom}: falta permiso.`, 'El navegador pedirá permiso para guardar en la carpeta al guardar el plan.'],
+    'sin-marcador': ['warn', `Carpeta ${nom}: no tiene el marcador de la carpeta de planes.`, 'Verifica que sea la carpeta de SharePoint correcta. Puedes guardar, pero la app te pedirá confirmarlo.'],
+    'lista': ['ok', `Carpeta ${nom} lista.`, 'Los planes se guardarán en esta carpeta.'],
     'error': ['bad', 'No se pudo revisar la carpeta.', esc(st.error || '')]
   }[st.estado];
   box.innerHTML = `<div class="pub-st ${M[0]}">${M[0] === 'ok' ? ICON.ok : M[0] === 'bad' ? ICON.bad : ICON.warn}<div><b>${M[1]}</b><br>${M[2]}</div></div>
@@ -424,12 +442,12 @@ async function publicarUI() {
     if (st.estado === 'error') throw new Error(st.error);
     dir = st.dir;
     if (st.estado === 'sin-marcador') {
-      return confirmar({ titulo: 'Carpeta sin marcador', texto: `La carpeta <b>${esc(dir.name)}</b> no tiene el marcador de la carpeta de planes de SharePoint. ¿Seguro que es la carpeta correcta?`, si: 'Publicar aquí' }, () => escribirEn(dir));
+      return confirmar({ titulo: 'Carpeta sin marcador', texto: `La carpeta <b>${esc(dir.name)}</b> no tiene el marcador de la carpeta de planes de SharePoint. ¿Seguro que es la carpeta correcta?`, si: 'Guardar aquí' }, () => escribirEn(dir));
     }
     await escribirEn(dir);
   } catch (e) {
     if (e && e.name === 'AbortError') return;
-    abrirModal(`<h3>No se pudo publicar</h3><p class="mdesc">${esc(e.message || e)}</p><p class="mdesc">Puedes descargar el archivo y copiarlo manualmente a la carpeta de SharePoint.</p><div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cerrar</button><button class="btn primary" data-act="descargar" data-cerrar="1">Descargar archivo</button></div>`);
+    abrirModal(`<h3>No se pudo guardar el plan</h3><p class="mdesc">${esc(e.message || e)}</p><p class="mdesc">Puedes descargar el archivo y copiarlo manualmente a la carpeta de SharePoint.</p><div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cerrar</button><button class="btn primary" data-act="descargar" data-cerrar="1">Descargar archivo</button></div>`);
   }
 }
 async function escribirEn(dir) {
@@ -438,10 +456,10 @@ async function escribirEn(dir) {
     const nombre = await Publicador.publicar(dir, N.nombreBase(PLAN.meta), contenido);
     registrarPublicacion(nombre, 'carpeta', paquete, dir.name);
     render();
-    abrirModal(`<h3>Plan publicado</h3><p class="mdesc">Se creó <span class="fname" style="padding:1px 6px">${esc(nombre)}</span> en la carpeta <b>${esc(dir.name)}</b>.</p>
+    abrirModal(`<h3>Plan guardado</h3><p class="mdesc">Se creó <span class="fname" style="padding:1px 6px">${esc(nombre)}</span> en la carpeta <b>${esc(dir.name)}</b>.</p>
       <p class="mdesc">OneDrive lo subirá a SharePoint en unos minutos: espera a que en el Explorador pase de 🔄 a ✅.</p><div class="modal-acts"><button class="btn primary" data-act="cerrar-modal">Entendido</button></div>`);
   } catch (e) {
-    abrirModal(`<h3>No se pudo publicar</h3><p class="mdesc">${esc(e.message || e)}</p><div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cerrar</button><button class="btn primary" data-act="descargar" data-cerrar="1">Descargar archivo</button></div>`);
+    abrirModal(`<h3>No se pudo guardar el plan</h3><p class="mdesc">${esc(e.message || e)}</p><div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cerrar</button><button class="btn primary" data-act="descargar" data-cerrar="1">Descargar archivo</button></div>`);
   }
 }
 async function descargarUI() {
@@ -451,6 +469,22 @@ async function descargarUI() {
   Publicador.descargar(nombre, contenido);
   registrarPublicacion(nombre, 'descarga', paquete);
   render(); toast('Archivo descargado: cópialo a la carpeta de SharePoint');
+}
+/* Vista para el cliente (ADR-0030): la misma app en solo lectura con el plan incrustado.
+   No lleva los planes eliminados ni el historial de archivos guardados. */
+function vistaClienteUI() {
+  if (!PLAN || MODO_CLIENTE) return;
+  const datos = {
+    app: 'interlan-plan-mejora-vista-cliente', version: N.APP_VERSION, generadoEn: new Date().toISOString(),
+    plan: { meta: PLAN.meta, plantilla: PLAN.plantilla, fases: PLAN.fases, grupos: PLAN.grupos, planes: PLAN.planes, planesEliminados: [], publicaciones: [] }
+  };
+  const json = JSON.stringify(datos).replace(/</g, '\\u003c');
+  const tag = 'scr' + 'ipt';  // sin la etiqueta literal: el HTML de la app debe tener un solo bloque de script
+  const html = HTML_APP.replace('<body>', () => `<body>\n<${tag} type="application/json" id="datosCliente">${json}</${tag}>`);
+  let nombre;
+  try { nombre = N.nombreBase(PLAN.meta).replace(/^PlanM-/, 'VistaCliente-') + '.html'; } catch (e) { toast(e.message); return; }
+  Publicador.descargar(nombre, html, 'text/html');
+  toast(`Vista para el cliente descargada: ${nombre}`);
 }
 async function respaldoUI() {
   if (!PLAN) return;
@@ -485,7 +519,7 @@ document.addEventListener('click', e => {
       else modalNoAplica(x);
       break;
     case 'eliminar':
-      if (x) confirmar({ titulo: `Eliminar ${x.code}`, texto: `<b>${esc(x.title)}</b><br>El plan no se publicará; su código queda registrado como eliminado. Puedes restaurarlo mientras no cierres este plan.`, si: 'Eliminar plan', peligro: true },
+      if (x) confirmar({ titulo: `Eliminar ${x.code}`, texto: `<b>${esc(x.title)}</b><br>El plan no se guardará en el archivo; su código queda registrado como eliminado. Puedes restaurarlo mientras no cierres este plan.`, si: 'Eliminar plan', peligro: true },
         () => { N.eliminarPlan(PLAN, id); delete ui.open[id]; guardar(); conScroll(render); toast(`${x.code} eliminado`); });
       break;
     case 'restaurar-cur': if (x) { N.restaurarCur(PLAN, id); guardar(); conScroll(render); toast(`${x.code}: Actual con el valor de la plantilla`); } break;
@@ -501,12 +535,13 @@ document.addEventListener('click', e => {
       break;
     }
     case 'cambiar-tecnico':
-      abrirModal(`<h3>Cambiar técnico</h3><p class="mdesc">El nombre del técnico va en el archivo publicado y en su nombre.</p><form id="fTec"><div class="row"><label for="tNom">Nombre del técnico *</label><input class="input" id="tNom" maxlength="80" value="${esc(PLAN.meta.tecnico)}"></div><p class="err" id="tErr"></p><div class="modal-acts"><button type="button" class="btn" data-act="cerrar-modal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form>`);
+      abrirModal(`<h3>Cambiar técnico</h3><p class="mdesc">El nombre del técnico va en el archivo del plan y en su nombre.</p><form id="fTec"><div class="row"><label for="tNom">Nombre del técnico *</label><input class="input" id="tNom" maxlength="80" value="${esc(PLAN.meta.tecnico)}"></div><p class="err" id="tErr"></p><div class="modal-acts"><button type="button" class="btn" data-act="cerrar-modal">Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form>`);
       $('#fTec').onsubmit = ev => { ev.preventDefault(); const nv = $('#tNom').value.trim(); if (!N.normalizar(nv)) { $('#tErr').textContent = 'Escribe el nombre del técnico.'; return; } PLAN.meta.tecnico = nv; Almacen.recordarTecnico(nv); guardar(); cerrarModal(); render(); };
       break;
     case 'publicar': publicarUI(); break;
     case 'descargar': descargarUI(); break;
     case 'respaldo': respaldoUI(); break;
+    case 'vista-cliente': vistaClienteUI(); break;
     case 'elegir-carpeta': Publicador.elegirCarpeta().then(() => refrescarCarpeta()).catch(err => { if (err.name !== 'AbortError') toast(err.message); }); break;
     case 'olvidar-carpeta': Carpeta.olvidar().then(() => { refrescarCarpeta(); toast('Carpeta olvidada en este equipo'); }); break;
     default: break;
@@ -529,20 +564,28 @@ $('#main').addEventListener('input', e => {
 });
 $('#gSearch').addEventListener('input', e => { ui.q = e.target.value; if (!PLAN) return; if (ui.view !== 'plan') ui.view = 'plan'; render(); const g = $('#gSearch'); g.focus(); });
 $('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) alElegirArchivo(f); });
-$('#bEdit').addEventListener('click', () => { ui.edit = !ui.edit; Almacen.escribir(CLAVE_EDICION, ui.edit); document.body.classList.toggle('is-edit', ui.edit); conScroll(render); toast(ui.edit ? 'Modo edición activo: puedes registrar decisiones, aplicado en consola, observaciones y actualizar el valor actual' : 'Modo lectura: vista para el cliente'); });
+$('#bEdit').addEventListener('click', () => { ui.edit = !ui.edit; Almacen.escribir(CLAVE_EDICION, ui.edit); document.body.classList.toggle('is-edit', ui.edit); conScroll(render); toast(ui.edit ? 'Modo edición activo: puedes registrar decisiones, aplicado en consola, observaciones y actualizar el valor actual' : 'Modo lectura: así verá el plan el cliente'); });
 $('#bPublicar').addEventListener('click', () => { if (PLAN) go('publicar'); });
 $('#bRespaldo').addEventListener('click', respaldoUI);
 $('#bRetomar').addEventListener('click', () => antesDeReemplazar('Retomar otro plan', () => elegirArchivo('publicado')));
 $('#bNuevo').addEventListener('click', () => { if (!PLAN) { go('inicio'); return; } antesDeReemplazar('Iniciar un plan nuevo', () => { PLAN = null; Almacen.escribir(CLAVE, null); go('inicio'); }); });
-$('#bTheme').addEventListener('click', () => { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'light' ? 'dark' : 'light'; Almacen.escribir(CLAVE_TEMA, r.dataset.theme); });
+$('#bTheme').addEventListener('click', () => { const r = document.documentElement; const cur = r.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); r.dataset.theme = cur === 'light' ? 'dark' : 'light'; if (!MODO_CLIENTE) Almacen.escribir(CLAVE_TEMA, r.dataset.theme); });
 let tAltura = null;
 window.addEventListener('resize', () => { clearTimeout(tAltura); tAltura = setTimeout(() => document.querySelectorAll('#main textarea.ta').forEach(ajustarAltura), 150); });
 $('#modalBg').addEventListener('click', e => { if (e.target.id === 'modalBg') cerrarModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
-window.addEventListener('storage', e => { if (e.key === CLAVE) { PLAN = cargarActivo(); render(); toast('El plan se actualizó en otra pestaña'); } });
+window.addEventListener('storage', e => { if (!MODO_CLIENTE && e.key === CLAVE) { PLAN = cargarActivo(); render(); toast('El plan se actualizó en otra pestaña'); } });
 
 /* ---------- inicio ---------- */
 (function iniciar() {
+  if (MODO_CLIENTE) {
+    document.documentElement.dataset.theme = 'light';
+    document.body.classList.add('modo-cliente');
+    $('#fPie').textContent = `Plan de mejora elaborado por Interlan · ${PLAN.meta.cliente} · ${PLAN.meta.solucion}`;
+    $('#fNota').textContent = `Documento de solo lectura · generado el ${fmtFechaHora(DATOS_CLIENTE.generadoEn)}`;
+    render();
+    return;
+  }
   document.documentElement.dataset.theme = Almacen.leer(CLAVE_TEMA, 'light') || 'light';
   ui.edit = Almacen.leer(CLAVE_EDICION, true) !== false;
   document.body.classList.toggle('is-edit', ui.edit);

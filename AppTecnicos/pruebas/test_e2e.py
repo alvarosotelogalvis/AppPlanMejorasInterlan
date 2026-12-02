@@ -264,6 +264,64 @@ class E2E(unittest.TestCase):
         finally:
             ctx2.close()
 
+    def test_boton_guardar_plan(self):
+        self.crear_plan()
+        expect(self.page.locator("#bPublicar")).to_have_text("Guardar plan")
+        self.page.click("#bPublicar")
+        expect(self.page.locator(".page-h h2")).to_have_text("Guardar plan en SharePoint")
+        expect(self.page.locator("[data-act=publicar]")).to_have_text("Guardar plan")
+
+    def test_vista_para_el_cliente_es_de_solo_lectura(self):
+        self.crear_plan(self.plantilla_cliente)
+        pg = self.page
+        f = self.fila("PM-01")
+        f.locator("select[data-dec]").select_option("aprobado")
+        self.fila("PM-01").locator("textarea[data-campo=observaciones]").fill("Se aplica primero en el grupo piloto")
+        self.fila("PM-02").locator("button.exp").click()
+        pg.click("[data-act=eliminar]")
+        pg.click("#mSi")
+        pg.wait_for_timeout(500)
+        with pg.expect_download() as dl:
+            pg.click(".page-h [data-act=vista-cliente]")
+        d = dl.value
+        self.assertRegex(d.suggested_filename, r"^VistaCliente-SES-DistribuidoraDeBogota-JosePerez-\d{8}\.html$")
+        ruta = Path(self.tmp.name) / d.suggested_filename
+        d.save_as(ruta)
+
+        # El cliente la abre en su navegador, sin la app ni datos guardados
+        ctx2 = self.browser.new_context(viewport={"width": 1500, "height": 950})
+        pg2 = ctx2.new_page()
+        errores = []
+        pg2.on("pageerror", lambda e: errores.append(str(e)))
+        try:
+            pg2.goto(ruta.as_uri())
+            fila = lambda c: pg2.locator("tr.pr", has=pg2.locator(f".pid:text-is('{c}')"))
+            expect(fila("PM-01").locator(".dc-aprobado")).to_have_text("Aprobado")
+            expect(fila("PM-01").locator(".obs")).to_have_text("Se aplica primero en el grupo piloto")
+            expect(fila("PM-04").locator(".cc .c1")).to_have_text(ACTUAL["PM-04"])
+            expect(fila("PM-02")).to_have_count(0)  # los planes eliminados no van en la vista del cliente
+            expect(pg2.locator("#mPlan")).to_contain_text("Distribuidora de Bogotá")
+            expect(pg2.locator("textarea, select[data-dec], [data-act=agregar], [data-act=vista-cliente], [data-view=publicar]")).to_have_count(0)
+            for b in ["#bEdit", "#bPublicar", "#bRespaldo", "#bRetomar", "#bNuevo"]:
+                expect(pg2.locator(b)).to_be_hidden()
+            fila("PM-01").locator("button.exp").click()
+            expect(pg2.locator(".pd")).to_be_visible()
+            pg2.fill("#gSearch", "Tamper")
+            expect(pg2.locator("tr.pr").first).to_be_visible()
+            self.assertIsNone(pg2.evaluate("localStorage.getItem('apptec-planm-v1')"), "la vista del cliente no guarda el plan")
+            self.assertEqual(errores, [])
+        finally:
+            ctx2.close()
+
+        # Abrirla en el equipo del técnico no reemplaza su plan activo
+        pg3 = self.ctx.new_page()
+        pg3.goto(ruta.as_uri())
+        expect(pg3.locator("body.modo-cliente")).to_have_count(1)
+        pg3.close()
+        pg.reload()
+        expect(self.fila("PM-02")).to_have_count(0)
+        expect(pg.locator("[data-act=restaurar]")).to_have_count(1)
+
     def test_retomar_archivo_alterado_advierte_integridad(self):
         self.crear_plan()
         nombre, datos = self.descargar()

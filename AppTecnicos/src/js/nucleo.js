@@ -296,7 +296,7 @@ function erroresPublicacion(plan) {
 /* validar=false solo para respaldos: guardan el trabajo aunque aún tenga pendientes que impiden publicar */
 function armarPaquete(plan, ahora = new Date(), { validar = true } = {}) {
   const err = validar ? erroresPublicacion(plan) : [];
-  if (err.length) throw new Error('No se puede publicar todavía: ' + err.join(' '));
+  if (err.length) throw new Error('No se puede guardar el plan todavía: ' + err.join(' '));
   const planes = ordenar(plan.planes, plan.grupos).map(p => {
     const o = copiar(p);
     o.state = estadoControl(p);
