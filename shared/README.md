@@ -4,41 +4,34 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
 
 | Ruta | Contenido |
 |---|---|
-| `esquemas/plantilla-plan.schema.json` | Formato de las plantillas de planes (ADR-0024, ADR-0026) |
-| `esquemas/plan-publicado.schema.json` | Formato del archivo que publica AppTecnicos y lee AppAdmins (ADR-0014) |
-| `plantillas/` | Plantillas **base** por solución (`SES.json`, `ESC.json`), sin datos de clientes, y su documento de revisión |
-| `herramientas/validar_plantillas.py` | Valida plantillas: esquema, ids y códigos únicos; en las base, que no tengan datos de clientes ni valores "Actual" |
+| `prompts/generar-plantilla-desde-capturas.md` | Prompt con el que el ingeniero genera con IA el plan del cliente en JSON, a partir de capturas de la consola y los manuales de mejores prácticas (ADR-0029). Se envía a los ingenieros con cada versión de la app |
+| `esquemas/plantilla-plan.schema.json` | Formato del JSON que carga AppTecnicos: la "plantilla del cliente" (ADR-0024, ADR-0026, ADR-0029) |
+| `esquemas/plan-publicado.schema.json` | Formato del archivo que guarda AppTecnicos en SharePoint y lee AppAdmins (ADR-0014) |
+| `plantillas/` | `SES.json` y `ESC.json`: **ejemplos del formato y datos de prueba**, sin datos de clientes. No se distribuyen (ADR-0029) |
+| `herramientas/validar_plantillas.py` | Valida plantillas: esquema, ids y códigos únicos; en `plantillas/`, que no tengan datos de clientes ni valores "Actual" |
 | `herramientas/marcadores.py` | Lee la lista local de términos de clientes (`marcadores-clientes.local.txt`, fuera de git; formato en `marcadores-clientes.example.txt`) (ADR-0028) |
-| `herramientas/plantilla_cliente.py` | Arma la plantilla de un cliente: la base de la solución más el valor "Actual" de cada plan |
-| `prompts/generar-plantilla-desde-capturas.md` | Prompt para que un agente de IA genere la plantilla del cliente a partir de capturas de la consola |
+| `herramientas/plantilla_cliente.py` | Agrega valores "Actual" a una plantilla existente. Ya no es parte del flujo (ADR-0029); lo usan las pruebas |
 
-## Plantilla base y plantilla del cliente (ADR-0026)
-- **Plantilla base** (`plantillas/SES.json`…): los planes de la solución, sin datos de clientes. Está en el repositorio.
-- **Plantilla del cliente**: la base más el valor **Actual** de cada plan, es decir, cómo está hoy la consola del cliente. El técnico la carga en AppPlanesDeMejora, donde Actual se ve en rojo. El técnico puede actualizarlo y el archivo publicado conserva el valor de la plantilla en `curPlantilla` (ADR-0027).
-  - Contiene datos del cliente: se guarda **fuera del repositorio**, en la carpeta del cliente o en SharePoint.
+## Plantilla del cliente (ADR-0029)
+El ingeniero genera con IA el plan completo del cliente: grupos, planes, recomendaciones y el valor **Actual** de cada plan, es decir, cómo está hoy la consola del cliente. No hay plantillas base por solución.
 
-### Armar la plantilla de un cliente
-**Con IA, desde capturas de la consola**: entrega al agente las capturas, la plantilla base y [`prompts/generar-plantilla-desde-capturas.md`](prompts/generar-plantilla-desde-capturas.md). El agente devuelve la plantilla del cliente lista para cargar en la app.
+1. Copia el [prompt](prompts/generar-plantilla-desde-capturas.md) y llena "Datos del assessment": solución, cliente y los manuales de mejores prácticas que la IA debe consultar.
+2. Entrega a la IA el prompt, las capturas y los manuales en PDF. Devuelve `<SOLUCIÓN>-<Cliente>.json` y un informe.
+3. El ingeniero carga el JSON en AppPlanesDeMejora, donde Actual se ve en rojo. Puede actualizarlo y el archivo guardado conserva el valor original en `curPlantilla` (ADR-0027).
 
-**A mano, con Python:**
-1. Crea un JSON con el valor actual de cada plan, por código o por id:
-   ```json
-   { "PM-04": "Client password: sin contraseña · detener servicio: Off", "COB-01": "86,7 % de las estaciones en 14.3 RU10" }
-   ```
-2. Arma y valida la plantilla:
-   ```bash
-   python shared/herramientas/plantilla_cliente.py shared/plantillas/SES.json valores.json SES-<Cliente>.json
-   python shared/herramientas/validar_plantillas.py --cliente SES-<Cliente>.json
-   ```
-   Los planes sin valor muestran "Sin dato en la plantilla".
+El JSON tiene datos del cliente: se guarda **fuera del repositorio**, en la carpeta del cliente.
 
-## Validar las plantillas base
+Para revisar un JSON del cliente fuera de la app:
 ```bash
 pip install -r shared/requirements-dev.txt
+python shared/herramientas/validar_plantillas.py --cliente SES-<Cliente>.json
+```
+
+## Validar los ejemplos
+```bash
 python shared/herramientas/validar_plantillas.py
 ```
 
 Reglas:
 - El repositorio es público (ADR-0028). Crea `shared/marcadores-clientes.local.txt` a partir de `marcadores-clientes.example.txt` con los nombres de los clientes; así el validador, el build y las pruebas los bloquean.
-- Las plantillas base **nunca** llevan datos de clientes ni valores Actual.
-- Cada cambio sube `versionPlantilla` (SemVer).
+- Los archivos de `plantillas/` **nunca** llevan datos de clientes ni valores Actual.

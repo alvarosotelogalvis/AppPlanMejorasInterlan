@@ -1,5 +1,7 @@
 # Revisión de las plantillas v1.0.0 (SES y ESC)
 
+> **Sin vigencia desde 2026-12-02 (ADR-0029)**: ya no hay plantillas base por solución. El ingeniero genera el plan de cada cliente con IA. `SES.json` y `ESC.json` quedan como ejemplos del formato y datos de prueba.
+
 **Para**: el equipo técnico que mantiene los planes de mejora de cada solución.
 **Qué se pide**: revisar los planes de cada plantilla y responder las preguntas de la sección 3.
 
