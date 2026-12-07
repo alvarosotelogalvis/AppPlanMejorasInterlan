@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Control de planes · {{ cliente.corto }}</title>
+<meta name="description" content="Control de assessments y planes de mejora por plataforma">
+<link rel="stylesheet" href="{{ url_for('static', filename='control/control.css', v=version) }}">
+</head>
+<body>
+<div id="app"><div class="cargando">Cargando el control de planes de mejora…</div></div>
+<script type="application/json" id="arranque">{{ arranque }}</script>
+<script src="{{ url_for('static', filename='control/logo.js', v=version) }}"></script>
+<script src="{{ url_for('static', filename='control/nucleo.js', v=version) }}"></script>
+<script src="{{ url_for('static', filename='control/adaptador.js', v=version) }}"></script>
+<script src="{{ url_for('static', filename='control/app.js', v=version) }}"></script>
+</body>
+</html>

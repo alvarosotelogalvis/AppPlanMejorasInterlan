@@ -34,3 +34,7 @@ button:disabled{opacity:.6;cursor:progress}
 dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 8px}
 dt{color:var(--muted)}dd{margin:0;font-weight:600}
 code{font-size:13px}
+.clientes{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:8px}
+.clientes a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--surface-2)}
+.clientes a:hover,.clientes a:focus-visible{border-color:var(--accent);outline:none}
+.clientes span{font-size:13px;color:var(--muted)}

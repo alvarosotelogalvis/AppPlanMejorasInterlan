@@ -1,12 +1,16 @@
 {% extends "base.html" %}
-{% block titulo %}Inicio{% endblock %}
+{% block titulo %}Clientes{% endblock %}
 {% block contenido %}
 <h1>Hola, {{ u.nombre }}</h1>
-<p>La vista Control llega en la siguiente iteración. Por ahora puedes comprobar tu sesión.</p>
-<dl>
-  <dt>Usuario</dt><dd>{{ u.usuario }}</dd>
-  <dt>Rol</dt><dd>{{ rol }}</dd>
-  <dt>Permisos</dt><dd>{% for p in permisos %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</dd>
-</dl>
-<button type="button" id="salir">Salir</button>
+<p>{{ rol }}. Elige el cliente.</p>
+{% if clientes %}
+<ul class="clientes">
+  {% for c in clientes %}
+  <li><a href="{{ url_for('web.cliente', cid=c.id) }}"><b>{{ c.nombre }}</b><span>{{ c.plataformas | join(' · ') or 'Sin plataformas' }}</span></a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="aviso">Todavía no tienes clientes asignados. Pide a la jefatura que te asigne una plataforma.</div>
+{% endif %}
+<button type="button" class="secundario" id="salir">Salir</button>
 {% endblock %}

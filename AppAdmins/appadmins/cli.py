@@ -1,12 +1,14 @@
 """Comandos de administración: `flask --app appadmins <comando>`."""
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 import click
 from flask import Flask
 
-from . import bitacora, db
+from . import bitacora, db, importar
 
 RE_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -42,3 +44,37 @@ def instalar(app: Flask) -> None:
         bitacora.registrar("usuario.creado", ref=usuario, detalle={"rol": rol, "origen": "cli"},
                            usuario={"id": None, "usuario": "cli"})
         click.echo(f"Usuario '{usuario}' creado con rol {db.ROLES[rol]}.")
+
+    @app.cli.command("cargar-demo")
+    def cargar_demo():
+        """Crea el cliente ficticio «Cliente Demo» con SES y ESC (plantillas de ejemplo) y su equipo ficticio."""
+        con = db.obtener()
+        db.inicializar(con)
+        ahora = db.iso(db.ahora())
+        equipo = [("ana.analista", "Ana Analista", "analista"), ("bruno.analista", "Bruno Analista", "analista"),
+                  ("carla.csm", "Carla CSM", "csm"), ("andres.admin", "Andrés Administrador", "admin"),
+                  ("aura.auditora", "Aura Auditora", "auditor")]
+        for u, n, r in equipo:
+            con.execute(
+                "INSERT OR IGNORE INTO usuario (id, usuario, nombre, correo, rol, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (db.nuevo_id(), u, n, f"{u}@ejemplo.test", r, ahora, ahora),
+            )
+        if con.execute("SELECT 1 FROM cliente WHERE id = 'demo'").fetchone():
+            raise click.ClickException("El cliente 'demo' ya existe.")
+        con.execute("INSERT INTO cliente (id, nombre, corto, creado) VALUES ('demo', 'Cliente Demo', 'DEMO', ?)", (ahora,))
+        asignacion = {"SES": ("Ana Analista", "#0000FF"), "ESC": ("Bruno Analista", "#E4032E")}
+        carpeta = Path(__file__).resolve().parents[2] / "shared" / "plantillas"
+        total = 0
+        for codigo, (analista, color) in asignacion.items():
+            src = json.loads((carpeta / f"{codigo}.json").read_text(encoding="utf-8"))
+            p = importar.plataforma(codigo, src["solucion"]["nombre"], analista, "Carla CSM", "Andrés Administrador", color)
+            importar.guardar_doc(con, "demo", "platforms", p["id"], p, p["id"], "cli")
+            grupos = {gr["id"]: gr for gr in src["grupos"]}
+            for s in src["planes"]:
+                q = importar.plan(p["id"], s, grupos, analista)
+                importar.guardar_doc(con, "demo", "plans", q["key"].replace(":", "~"), q, p["id"], "cli")
+                total += 1
+        con.execute("UPDATE cliente SET rev = rev + 1 WHERE id = 'demo'")
+        bitacora.registrar("cliente.demo_creado", ref="demo", detalle={"planes": total}, usuario={"id": None, "usuario": "cli"})
+        click.echo(f"Cliente Demo creado: 2 plataformas y {total} planes. Equipo ficticio: "
+                   + ", ".join(f"{u} ({db.ROLES[r]})" for u, _n, r in equipo))

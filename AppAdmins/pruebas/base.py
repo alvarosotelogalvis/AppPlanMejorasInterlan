@@ -48,7 +48,7 @@ class PruebaApp(unittest.TestCase):
             ahora = db.iso(db.ahora())
             con.execute(
                 "INSERT INTO usuario (id, usuario, nombre, correo, rol, activo, creado, actualizado) VALUES (?,?,?,?,?,?,?,?)",
-                (uid, usuario, "Persona Prueba", f"{usuario}@ejemplo.test", rol, 1 if activo else 0, ahora, ahora),
+                (uid, usuario, f"Persona {usuario}", f"{usuario}@ejemplo.test", rol, 1 if activo else 0, ahora, ahora),
             )
             return uid
 
