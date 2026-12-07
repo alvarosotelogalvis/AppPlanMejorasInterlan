@@ -115,11 +115,15 @@ def solicitar_codigo():
 
     if codigo:
         minutos = int(cfg["CODIGO_VIGENCIA"].total_seconds() // 60)
-        current_app.extensions["appadmins.correo"].enviar_codigo(MensajeCodigo(
-            para=u["correo"], nombre=u["nombre"], codigo=codigo,
-            fecha=ahora.strftime("%Y-%m-%d %H:%M"), ip=ip, minutos=minutos,
-        ))
-        bitacora.registrar("codigo.enviado", ref=u["usuario"], usuario=dict(u))
+        try:
+            current_app.extensions["appadmins.correo"].enviar_codigo(MensajeCodigo(
+                para=u["correo"], nombre=u["nombre"], codigo=codigo,
+                fecha=ahora.strftime("%Y-%m-%d %H:%M"), ip=ip, minutos=minutos,
+            ))
+            bitacora.registrar("codigo.enviado", ref=u["usuario"], usuario=dict(u))
+        except Exception as e:  # la respuesta no cambia: no revela si el usuario existe
+            current_app.logger.error("No se pudo enviar el código a %s: %s", u["usuario"], type(e).__name__)
+            bitacora.registrar("codigo.error_envio", ref=u["usuario"], detalle={"error": type(e).__name__}, usuario=dict(u))
     else:
         bitacora.registrar("codigo.no_enviado", ref=usuario, detalle={"motivo": motivo})
     return ok({"mensaje": MSG_ENVIADO}, 202)

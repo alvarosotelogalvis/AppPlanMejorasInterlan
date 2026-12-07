@@ -49,7 +49,7 @@
   }
 
   const fU = $('#fUsuario');
-  if (fU) {
+  if (fU && $('#fCodigo')) {
     fU.addEventListener('submit', ev => { ev.preventDefault(); pedirCodigo(fU.querySelector('button')); });
     $('#otroCodigo').addEventListener('click', ev => pedirCodigo(ev.currentTarget));
     $('#fCodigo').addEventListener('submit', async ev => {
@@ -99,6 +99,10 @@
       }
     });
   });
+
+  // Ayudas para las páginas de usuarios y bitácora
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  window.AA = { api, mensaje, esc };
 
   const salir = $('#salir');
   if (salir) {

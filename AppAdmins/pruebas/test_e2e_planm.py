@@ -73,6 +73,7 @@ class FlujoPlanM(unittest.TestCase):
         page.wait_for_selector("#fCodigo:not([hidden])")
         page.fill("#codigo", [m for m in self.correo.enviados if m.para.startswith(usuario + "@")][-1].codigo)
         page.click("#fCodigo button[type=submit]")
+        page.wait_for_url(lambda url: "/entrar" not in url)  # el login redirige con JavaScript
         page.wait_for_load_state("networkidle")
         return page, errores
 

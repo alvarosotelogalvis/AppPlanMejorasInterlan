@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block titulo %}Bitácora{% endblock %}
+{% block ancho %} ancha{% endblock %}
+{% block contenido %}
+<p class="migas"><a href="{{ url_for('web.inicio') }}">← Inicio</a></p>
+<h1>Bitácora</h1>
+<p>Registro del servidor: entradas, códigos, cambios en la vista Control (con los valores de antes y después), PlanM y usuarios. No se puede modificar ni borrar.</p>
+<form id="fFiltros" class="filtros" novalidate>
+  <div><label for="bDesde">Desde</label><input id="bDesde" name="desde" type="date"></div>
+  <div><label for="bHasta">Hasta</label><input id="bHasta" name="hasta" type="date"></div>
+  <div><label for="bUsuario">Usuario</label><input id="bUsuario" name="usuario" maxlength="64" autocapitalize="none"></div>
+  <div><label for="bAccion">Acción</label><select id="bAccion" name="accion"><option value="">Todas</option></select></div>
+  <div><label for="bRef">Referencia contiene</label><input id="bRef" name="ref" maxlength="120"></div>
+  <div class="botones"><button type="submit">Filtrar</button><a class="boton secundario" id="csv" href="#">Exportar CSV</a></div>
+</form>
+<div id="resultado" aria-live="polite"><p class="nota">Cargando…</p></div>
+<div class="paginas"><button type="button" class="secundario" id="ant">Anterior</button><span id="pag"></span><button type="button" class="secundario" id="sig">Siguiente</button></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='bitacora.js', v=version) }}"></script>{% endblock %}

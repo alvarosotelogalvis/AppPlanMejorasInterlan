@@ -1,0 +1,177 @@
+"""Gestión de usuarios por la jefatura y bitácora en pantalla (iteración 4)."""
+from __future__ import annotations
+
+import copy
+import json
+import re
+import unittest
+
+from base import PruebaApp
+
+from appadmins import db
+
+
+class Base(PruebaApp):
+    def setUp(self):
+        super().setUp()
+        self.crear_usuario("jefe.demo", "jefe")
+        assert self.app.test_cli_runner().invoke(args=["cargar-demo"]).exit_code == 0
+        self.sesiones = {}
+
+    def como(self, usuario):
+        if usuario not in self.sesiones:
+            c = self.app.test_client()
+            token = re.search(r'name="csrf-token" content="([^"]+)"', c.get("/entrar").get_data(as_text=True)).group(1)
+            c.post("/api/v1/codigos-acceso", json={"usuario": usuario}, headers={"X-CSRF-Token": token})
+            r = c.post("/api/v1/sesiones", json={"usuario": usuario, "codigo": self.ultimo_codigo()},
+                       headers={"X-CSRF-Token": token})
+            assert r.status_code == 200, r.get_json()
+            self.sesiones[usuario] = (c, r.get_json()["data"]["csrf"])
+        return self.sesiones[usuario]
+
+    def llamar(self, usuario, metodo, url, cuerpo=None):
+        c, t = self.como(usuario)
+        return c.open(url, method=metodo, json=cuerpo, headers={"X-CSRF-Token": t})
+
+    def uid(self, usuario):
+        with self.app.app_context():
+            return db.obtener().execute("SELECT id FROM usuario WHERE usuario = ?", (usuario,)).fetchone()["id"]
+
+
+class Usuarios(Base):
+    def test_solo_quien_gestiona_usuarios(self):
+        self.assertEqual(self.llamar("carla.csm", "GET", "/api/v1/usuarios").status_code, 403)
+        self.assertEqual(self.como("carla.csm")[0].get("/usuarios").status_code, 403)
+        r = self.llamar("jefe.demo", "GET", "/api/v1/usuarios")
+        self.assertEqual(r.status_code, 200)
+        ana = next(u for u in r.get_json()["data"]["usuarios"] if u["usuario"] == "ana.analista")
+        self.assertEqual([a["plataforma"] for a in ana["asignaciones"]], ["SES"])
+
+    def test_crear_y_entrar(self):
+        r = self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
+                        {"usuario": "nuevo.csm", "nombre": "Nueva  CSM", "correo": "nueva@ejemplo.test", "rol": "csm"})
+        self.assertEqual(r.status_code, 201, r.get_json())
+        self.assertEqual(r.get_json()["data"]["nombre"], "Nueva CSM")
+        self.como("nuevo.csm")  # recibe código y entra
+        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
+                                     {"usuario": "nuevo.csm", "nombre": "Otra", "correo": "o@ejemplo.test", "rol": "csm"}).status_code, 409)
+        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
+                                     {"usuario": "otro.csm", "nombre": "Nueva CSM", "correo": "o@ejemplo.test", "rol": "csm"}).status_code, 409)
+        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
+                                     {"usuario": "x y", "nombre": "Equis", "correo": "x@ejemplo.test", "rol": "csm"}).status_code, 400)
+        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
+                                     {"usuario": "xy", "nombre": "Equis", "correo": "sin-arroba", "rol": "csm"}).status_code, 400)
+
+    def test_renombrar_actualiza_la_vista_control(self):
+        c, t = self.como("ana.analista")
+        act = {"id": "A1abc", "platform": "ses", "plan": None, "date": "2026-12-01", "hours": 2, "type": "reunion",
+               "desc": "Reunión", "by": "Ana Analista"}
+        self.assertEqual(c.put("/api/v1/clientes/demo/control/acts/A1abc", json=act, headers={"X-CSRF-Token": t}).status_code, 200)
+        r = self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{self.uid('ana.analista')}", {"nombre": "Ana María Analista"})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        c2, _ = self.como("jefe.demo")
+        d = c2.get("/api/v1/clientes/demo/control").get_json()["data"]
+        self.assertEqual(d["platforms"]["ses"]["analyst"], "Ana María Analista")
+        self.assertEqual(d["plans"]["ses~PM-01"]["owner"], "Ana María Analista")
+        self.assertEqual(d["acts"]["A1abc"]["by"], "Ana María Analista")
+        # Con el nombre nuevo sigue pudiendo trabajar en su plataforma
+        self.sesiones.pop("ana.analista")
+        self.reloj.avanzar(seconds=61)  # espera entre códigos
+        c, t = self.como("ana.analista")
+        p = d["plans"]["ses~PM-01"]
+        p["notes"] = "sigue funcionando"
+        self.assertEqual(c.put("/api/v1/clientes/demo/control/plans/ses~PM-01", json=p, headers={"X-CSRF-Token": t}).status_code, 200)
+
+    def test_cambio_de_rol_o_desactivar_exige_reasignar(self):
+        uid = self.uid("ana.analista")
+        r = self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{uid}", {"rol": "csm"})
+        self.assertEqual(r.status_code, 409)
+        self.assertIn("Reasigna", r.get_json()["error"]["mensaje"])
+        self.assertEqual(self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{uid}", {"activo": False}).status_code, 409)
+        # Sin asignaciones sí se puede
+        aura = self.uid("aura.auditora")
+        self.assertEqual(self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{aura}", {"activo": False}).status_code, 200)
+
+    def test_no_se_queda_sin_jefe_ni_se_cambia_a_si_mismo(self):
+        yo = self.uid("jefe.demo")
+        self.assertEqual(self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{yo}", {"rol": "csm"}).status_code, 409)
+        self.assertEqual(self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{yo}", {"activo": False}).status_code, 409)
+        self.assertEqual(self.llamar("jefe.demo", "PUT", f"/api/v1/usuarios/{yo}/permisos",
+                                     {"conceder": [], "revocar": ["usuarios.gestionar"]}).status_code, 409)
+
+    def test_ultimo_jefe(self):
+        self.crear_usuario("jefe.dos", "jefe")
+        r = self.llamar("jefe.dos", "PATCH", f"/api/v1/usuarios/{self.uid('jefe.demo')}", {"rol": "auditor"})
+        self.assertEqual(r.status_code, 200)
+        r = self.llamar("jefe.dos", "PATCH", f"/api/v1/usuarios/{self.uid('jefe.dos')}", {"rol": "csm"})
+        self.assertEqual(r.status_code, 409)
+
+    def test_excepciones_de_permisos(self):
+        uid = self.uid("carla.csm")
+        self.assertEqual(self.llamar("carla.csm", "GET", "/api/v1/bitacora").status_code, 403)
+        r = self.llamar("jefe.demo", "PUT", f"/api/v1/usuarios/{uid}/permisos", {"conceder": ["auditoria.ver"], "revocar": []})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self.llamar("carla.csm", "GET", "/api/v1/bitacora").status_code, 200)
+        r = self.llamar("jefe.demo", "PUT", f"/api/v1/usuarios/{uid}/permisos", {"conceder": ["inventado"], "revocar": []})
+        self.assertEqual(r.status_code, 400)
+
+    def test_desbloquear(self):
+        uid = self.uid("carla.csm")
+        with self.app.app_context():
+            db.obtener().execute("UPDATE usuario SET bloqueado_hasta = '2099-01-01T00:00:00Z', fallos_consecutivos = 3 WHERE id = ?", (uid,))
+        r = self.llamar("jefe.demo", "GET", "/api/v1/usuarios")
+        carla = next(u for u in r.get_json()["data"]["usuarios"] if u["id"] == uid)
+        self.assertTrue(carla["bloqueadoHasta"])
+        self.assertEqual(self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{uid}", {"desbloquear": True}).status_code, 200)
+        self.como("carla.csm")  # vuelve a entrar
+
+    def test_cambios_en_la_bitacora(self):
+        self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{self.uid('carla.csm')}", {"correo": "carla2@ejemplo.test"})
+        b = [x for x in self.bitacora() if x["accion"] == "usuario.editado"][-1]
+        d = json.loads(b["detalle"])
+        self.assertEqual(d["antes"]["correo"], "carla.csm@ejemplo.test")
+        self.assertEqual(d["despues"]["correo"], "carla2@ejemplo.test")
+
+
+class Bitacora(Base):
+    def test_auditor_consulta_filtra_y_pagina(self):
+        for _ in range(3):
+            self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{self.uid('carla.csm')}", {"desbloquear": True})
+        r = self.llamar("aura.auditora", "GET", "/api/v1/bitacora?accion=usuario.editado")
+        d = r.get_json()["data"]
+        self.assertEqual(d["total"], 3)
+        self.assertIn("sesion.iniciada", d["acciones"])
+        r = self.llamar("aura.auditora", "GET", "/api/v1/bitacora?usuario=jefe.demo&ref=carla")
+        self.assertTrue(all(f["usuario"] == "jefe.demo" for f in r.get_json()["data"]["filas"]))
+        self.assertEqual(self.llamar("aura.auditora", "GET", "/api/v1/bitacora?desde=ayer").status_code, 400)
+        hoy = "2026-12-07"
+        self.assertGreater(self.llamar("aura.auditora", "GET", f"/api/v1/bitacora?desde={hoy}&hasta={hoy}").get_json()["data"]["total"], 0)
+        self.assertEqual(self.llamar("aura.auditora", "GET", "/api/v1/bitacora?desde=2026-12-08").get_json()["data"]["total"], 0)
+
+    def test_paginas_de_50(self):
+        with self.app.app_context():
+            con = db.obtener()
+            for i in range(120):
+                con.execute("INSERT INTO bitacora (ts, accion, ref) VALUES ('2026-12-07T10:00:00Z', 'prueba.relleno', ?)", (str(i),))
+        d = self.llamar("jefe.demo", "GET", "/api/v1/bitacora?accion=prueba.relleno&pagina=3").get_json()["data"]
+        self.assertEqual((d["paginas"], d["pagina"], len(d["filas"])), (3, 3, 20))
+
+    def test_csv(self):
+        r = self.llamar("aura.auditora", "GET", "/api/v1/bitacora?formato=csv")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn("text/csv", r.headers["Content-Type"])
+        texto = r.get_data(as_text=True)
+        self.assertTrue(texto.startswith("﻿\"Fecha (UTC)\";"))
+        self.assertIn("bitacora.exportada", [x["accion"] for x in self.bitacora()])
+
+    def test_paginas_html(self):
+        c, _ = self.como("aura.auditora")
+        self.assertEqual(c.get("/bitacora").status_code, 200)
+        self.assertEqual(c.get("/usuarios").status_code, 403)
+        html = c.get("/").get_data(as_text=True)
+        self.assertIn("/bitacora", html)
+        self.assertNotIn('href="/usuarios"', html)
+
+
+if __name__ == "__main__":
+    unittest.main()
