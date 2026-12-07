@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer, tags `admins-vX.Y.Z` (ADR-0009).
 
+## [0.5.0] - sin publicar
+### Agregado
+- Rol **Administrador de AppAdmins**: solo gestiona usuarios y permisos; no ve clientes, planes ni bitácora. El Jefe conserva también la gestión de usuarios (ADR-0032).
+- El secreto de la aplicación de Entra se lee del Administrador de credenciales de Windows (`APPADMINS_GRAPH_SECRETO_WINCRED`), y el comando `guardar-secreto-graph` lo guarda sin dejarlo en el historial de la consola.
+
 ## [0.4.0] - sin publicar
 ### Agregado
 - Página de usuarios para la jefatura: crear, editar nombre, correo, rol y estado, desbloquear y excepciones de permisos. Cambiar el nombre actualiza la vista Control; cambiar el rol o desactivar exige reasignar antes sus plataformas; siempre queda un Jefe activo.

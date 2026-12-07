@@ -18,9 +18,10 @@ def _servicios(app: Flask) -> None:
     cfg = app.config
     cliente = None
     if "graph" in (cfg["CORREO"], cfg["FUENTE"]) and not cfg.get("GRAPH_CLIENTE"):
+        from .credenciales_windows import SecretoNoDisponible
         try:
             cliente = graph.ClienteGraph(graph.ConfigGraph.desde(cfg))
-        except ValueError as e:
+        except (ValueError, SecretoNoDisponible) as e:
             raise config.ConfigError(str(e)) from e
     cliente = cfg.get("GRAPH_CLIENTE") or cliente  # las pruebas inyectan un cliente falso
     if cfg.get("CORREO_SENDER"):

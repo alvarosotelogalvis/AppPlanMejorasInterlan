@@ -58,7 +58,9 @@ def cliente(cid: str):
     c = con.execute("SELECT id, nombre, corto FROM cliente WHERE id = ?", (cid,)).fetchone()
     usuarios = [
         {"usuario": r["usuario"], "nombre": r["nombre"], "rol": r["rol"], "rolNombre": db.ROLES.get(r["rol"], r["rol"])}
-        for r in con.execute("SELECT usuario, nombre, rol FROM usuario WHERE activo = 1 AND rol != 'auditor' ORDER BY nombre")
+        # El equipo de la vista Control: sin Auditor ni Administrador de AppAdmins (no trabajan en plataformas).
+        for r in con.execute("SELECT usuario, nombre, rol FROM usuario WHERE activo = 1 "
+                             "AND rol NOT IN ('auditor', 'admin_app') ORDER BY nombre")
     ]
     u = g.usuario
     arranque = {
