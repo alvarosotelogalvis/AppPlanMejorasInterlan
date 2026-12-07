@@ -124,7 +124,7 @@ Configura `APPADMINS_CARPETA_PLANES` con la ruta de la carpeta de planes sincron
 Servidor: `python AppAdmins/servir.py` (Waitress) detrás del reverse proxy con TLS y `APPADMINS_DETRAS_DE_PROXY=1`. Variables en `.env.example`. La app no arranca en producción sin claves, con el correo por consola o con Graph incompleto.
 
 ### Qué pedir a TI (una sola solicitud)
-1. **Servidor** y su sistema operativo (ADR-0002, pendiente).
+1. **Servidor Windows** (ADR-0033), con una cuenta de servicio dedicada, el reverse proxy con TLS y el registro de Waitress como servicio.
 2. **Registro de la aplicación en Microsoft Entra** (un solo inquilino), con un **secreto de cliente** (y su fecha de vencimiento):
    - permiso de aplicación `Mail.Send`, **limitado al buzón remitente** con RBAC for Applications de Exchange Online (ADR-0010);
    - permiso de aplicación `Sites.Selected`, con acceso de **solo lectura** concedido sobre el sitio de la carpeta de planes (ADR-0015).

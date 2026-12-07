@@ -31,7 +31,7 @@ Con AppAdmins v0.4.0 terminada, el usuario precisó tres puntos:
 ## Consecuencias
 - **Positivas**: sin contraseñas que gestionar; el secreto queda cifrado por Windows (DPAPI) y ligado a la cuenta del servicio; la gestión de usuarios puede delegarse sin dar acceso a los datos de clientes.
 - **Negativas / costos**:
-  - Supone un **servidor Windows** (Waitress, ADR-0002). El sistema operativo sigue registrado como pendiente hasta que se confirme.
+  - Supone un **servidor Windows** (Waitress), confirmado en ADR-0033.
   - El secreto vence en Entra: hay que renovarlo y volver a guardarlo antes de su vencimiento.
   - Un Administrador de AppAdmins puede crear usuarios con cualquier rol, incluido Jefe: es un rol de confianza.
 
