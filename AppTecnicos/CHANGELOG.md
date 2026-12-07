@@ -2,7 +2,7 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer (ADR-0009, ADR-0021).
 
-## [1.0.0] - pendiente de publicar
+## [1.0.0] - 2026-12-07
 ### Agregado
 - Crear un plan de mejora con el nombre del técnico, el cliente y el JSON del plan que el ingeniero genera con IA a partir de capturas de la consola y los manuales de mejores prácticas, con el prompt `generar-plantilla-desde-capturas.md`. El valor "Actual" de cada plan viene en el JSON y se muestra en rojo, como en las vistas de referencia. El técnico puede actualizarlo; la app conserva el valor original, marca el plan como "Actualizado" y permite volver al valor original.
 - Tabla del plan con las columnas estándar: ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola y Observaciones. Cada plan tiene el detalle (+) con riesgo, impacto, justificación, plan de acción, marcos de referencia e historial de la decisión.
