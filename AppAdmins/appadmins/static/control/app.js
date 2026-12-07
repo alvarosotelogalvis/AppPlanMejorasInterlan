@@ -1108,12 +1108,12 @@ function vGerencia(){
 
 /* ============================ DATOS Y EQUIPO ============================ */
 function vDatos(){
-  const au=auditArr().slice(0,80), mineCSM=platsArr().filter(p=>isAdminOf(p.id));
-  return ph('Administración · Datos','Datos y equipo','Sincronización con los dashboards de assessment, respaldo, asignaciones del equipo y historial de cambios.') +
+  const au=auditArr().slice(0,80);
+  return ph('Administración · Datos','Datos y equipo','Planes de los ingenieros (PlanM), respaldo, asignaciones del equipo y historial de cambios.') +
   `<div class="grid g2">
-    <div class="card"><div class="card-h"><h3>Sincronizar decisiones con el assessment</h3></div><div class="card-b">
-      <p style="font-size:13px;color:var(--ink-2);margin:0 0 10px">En el dashboard del assessment use <b>Exportar</b> (JSON) y cárguelo aquí. Se leen solo las decisiones del cliente y se enlazan por la clave de cada regla; verá los cambios antes de aplicarlos.</p>
-      ${mineCSM.length?`<div class="fld" style="margin-bottom:10px"><label for="syP">Plataforma</label><select class="sel" id="syP">${mineCSM.map(p=>opt(p.id,mineCSM[0].id,p.name)).join('')}</select></div><label class="btn" for="fSync">${ic('sync')}Cargar JSON del assessment</label><input type="file" id="fSync" accept=".json,application/json" hidden>`:'<div class="warn">La sincronización de la autorización del cliente la hace el administrador de cada plataforma.</div>'}
+    <div class="card"><div class="card-h"><h3>Planes de los ingenieros (PlanM)</h3><span class="hint">Carpeta de planes de SharePoint</span></div><div class="card-b">
+      <p style="font-size:13px;color:var(--ink-2);margin:0 0 10px">Cada plataforma se alimenta del PlanM más reciente que guardó el ingeniero con AppPlanesDeMejora. Cuando llega uno nuevo, el administrador de la plataforma revisa los cambios y elige cuáles aplica. El seguimiento (estados, pasos, horas, revisiones) no se modifica.</p>
+      <div id="pmOut"><div class="empty">Consultando la carpeta…</div></div>
       <div id="syncOut" style="margin-top:12px"></div></div></div>
     <div class="card"><div class="card-h"><h3>Respaldo y conjunto de datos</h3></div><div class="card-b">
       <p style="font-size:13px;color:var(--ink-2);margin:0 0 10px">${ui.mode==='shared'?'Los datos se comparten con todo el equipo en el almacén de este sitio.':'Los datos se guardan solo en este navegador. Exporte una copia para respaldarlos.'}</p>
@@ -1173,6 +1173,66 @@ function previewSync(json, fname, pid){
       await wPlan(q); await log(`${pname(pid)} ${q.code}: decisión ${C.DEC[c.from].l} → ${C.DEC[c.to].l} (sincronizado con el assessment · ${why})`, q.key, pid); } }catch(e){ b.disabled=false; if(e instanceof SaveError) return; throw e; }
     toast(`${plural(res.changed.length,'decisión sincronizada','decisiones sincronizadas')}`); rerender(); };
 }
+/* ============================ PLANES DE LOS INGENIEROS (PlanM) · AppAdmins ============================
+   Estado por solución, vista previa de cambios y sincronización (ADR-0031). Las reglas las aplica el servidor. */
+const pmBase = () => `/api/v1/clientes/${encodeURIComponent(BOOT.cliente.id)}`;
+const PM_ESTADO = { al_dia:'Al día', actualizable:'Hay un PlanM nuevo', sin_importar:'Solución sin importar' };
+const fts = s => s ? fdy(String(s).slice(0,10)) : '—';
+async function loadPlanM(){
+  const out=$('#pmOut'); if(!out) return;
+  let d; try{ d=await BOOT.api('GET', `${pmBase()}/planm`); }catch(e){ if(out.isConnected) out.innerHTML=`<div class="warn">${esc(e.message)}</div>`; return; }
+  if(!out.isConnected) return;
+  if(!d.configurada){ out.innerHTML='<div class="warn">El servidor no tiene configurada la carpeta de planes (variable APPADMINS_CARPETA_PLANES).</div>'; return; }
+  const rows=d.soluciones.map(s=>{ const u=s.ultimo;
+    const act = s.estado==='actualizable' ? `<button class="btn sm" data-pmver="${esc(s.plataforma)}">${ic('sync')}Ver cambios</button>`
+      : (s.estado==='sin_importar' && isJefe()) ? `<button class="btn sm" data-pmimp="${esc(s.solucion)}">${ic('plus')}Importar</button>` : '';
+    return `<tr><td data-l="Solución"><b>${esc(s.solucion)}</b></td><td data-l="Último PlanM">${u?`${esc(fts(u.generadoEn))} · ${esc(u.tecnico)}<br><span class="mono" style="font-size:11px;color:var(--muted)">${esc(u.archivo)}</span>`:'—'}</td><td data-l="Estado"><span class="tag${s.estado==='al_dia'?'':' tag-late'}">${esc(PM_ESTADO[s.estado]||s.estado)}</span></td><td>${act}</td></tr>`; }).join('');
+  out.innerHTML = (rows?`<div class="tw"><table class="tbl lst"><thead><tr><th>Solución</th><th>Último PlanM</th><th>Estado</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="empty">No hay PlanM de este cliente en la carpeta.</div>')
+    + (d.errores.length?`<div class="warn" style="margin-top:10px"><b>${plural(d.errores.length,'archivo con error','archivos con error')}</b> (no se usan):<ul style="margin:4px 0 0;font-size:12px">${d.errores.map(e=>`<li><span class="mono">${esc(e.archivo)}</span>: ${esc(e.error)}</li>`).join('')}</ul></div>`:'');
+  out.querySelectorAll('[data-pmver]').forEach(b=>b.onclick=()=>previewPlanM(b.dataset.pmver));
+  out.querySelectorAll('[data-pmimp]').forEach(b=>b.onclick=()=>importSolution(b.dataset.pmimp));
+}
+async function previewPlanM(pid){
+  const out=$('#syncOut'); out.innerHTML='<div class="empty">Comparando con el PlanM…</div>';
+  let d; try{ d=await BOOT.api('GET', `${pmBase()}/plataformas/${encodeURIComponent(pid)}/sincronizacion`); }catch(e){ out.innerHTML=`<div class="warn">${esc(e.message)}</div>`; return; }
+  const c=d.cambios, pl=plat(pid);
+  const sec=(t,items,fn)=> items.length?`<h4 style="margin:14px 0 6px">${t} (${items.length})</h4>${fn(items)}`:'';
+  const lst = items => `<ul style="margin:0;padding-left:18px;font-size:13px">${items.map(x=>`<li><span class="code">${esc(x.code)}</span> ${esc(x.title||'')}${x.motivo?` · <i>${esc(x.motivo)}</i>`:''}${x.campos?` · ${esc(x.campos.join(', '))}`:''}${x.doneDate?` · aplicado el ${esc(fts(x.doneDate))}`:''}</li>`).join('')}</ul>`;
+  const decs = items => `<div class="tw"><table class="tbl"><thead><tr><th>Aplicar</th><th>Plan</th><th>En el control</th><th>En el PlanM</th></tr></thead><tbody>${items.map(x=>`<tr><td><input type="checkbox" data-pmdec="${esc(x.code)}" ${d.puedeAplicar?'checked':'disabled'} aria-label="Aplicar la decisión de ${esc(x.code)}"></td><td><span class="code">${esc(x.code)}</span> ${esc(x.title||'')}</td><td>${decPill(x.de)}</td><td>${decPill(x.a)}${x.enCurso?` <span class="tag tag-late">Ya en «${esc(C.ST[x.estado].l)}»</span>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+  const total=c.nuevos.length+c.decisiones.length+c.textos.length;
+  out.innerHTML = `<div class="${total?'warn':'okbox'}">${esc(pname(pid))} · <span class="mono">${esc(d.planm.archivo)}</span> (${esc(fts(d.planm.generadoEn))}, ${esc(d.planm.tecnico)}): ${plural(c.nuevos.length,'plan nuevo','planes nuevos')}, ${plural(c.decisiones.length,'decisión distinta','decisiones distintas')}, ${plural(c.textos.length,'plan con textos actualizados','planes con textos actualizados')}.</div>`
+    + sec('Planes nuevos', c.nuevos, lst)
+    + sec('Decisiones del cliente distintas', c.decisiones, decs)
+    + sec('Textos actualizados por el ingeniero', c.textos, lst)
+    + sec('Aplicados en consola según el ingeniero', c.aplicados, lst)
+    + sec('Planes retirados (se informan, no se borran)', c.retirados, lst)
+    + (d.puedeAplicar
+      ? `${c.textos.length?`<label class="chk" style="display:flex;gap:8px;align-items:center;font-size:13px;margin-top:10px"><input type="checkbox" id="pmTxt" checked> Actualizar los textos de los planes</label>`:''}
+         ${c.decisiones.length?`<div class="fld" style="margin-top:8px"><label for="pmRef">Referencia del acta o del correo del cliente (obligatoria si aplica decisiones)</label><input class="in" id="pmRef" maxlength="200" placeholder="Ej.: Acta del comité de seguridad del 12-nov"></div>`:''}
+         <button class="btn pri" id="pmApply" style="margin-top:10px">${ic('check')}Aplicar</button>`
+      : `<div class="warn" style="margin-top:10px">Los cambios los aplica el administrador de la plataforma${pl&&pl.admin?` (${esc(pl.admin)})`:''}.</div>`);
+  const b=$('#pmApply'); if(b) b.onclick=async()=>{
+    const decisiones=[...out.querySelectorAll('[data-pmdec]:checked')].map(x=>x.dataset.pmdec);
+    const ref=($('#pmRef')||{value:''}).value.trim();
+    if(decisiones.length && ref.length<6){ toast('Escriba la referencia del acta (mínimo 6 caracteres).'); $('#pmRef').focus(); return; }
+    b.disabled=true;
+    try{
+      const r=await BOOT.api('POST', `${pmBase()}/plataformas/${encodeURIComponent(pid)}/sincronizacion`, {archivo:d.planm.archivo, hash:d.planm.hash, decisiones, textos:!!($('#pmTxt')&&$('#pmTxt').checked), ref});
+      toast(`Sincronizado: ${plural(r.nuevos,'plan nuevo','planes nuevos')}, ${plural(r.decisiones,'decisión','decisiones')}, ${plural(r.textos,'texto actualizado','textos actualizados')}`);
+      await BOOT.refrescar();
+    }catch(e){ b.disabled=false; toast(e.message); }
+  };
+}
+function importSolution(sol){
+  const sel=(id,l,ns)=>`<div class="fld"><label for="${id}">${l}</label><select class="sel" id="${id}">${ns.map(n=>opt(n,'',n)).join('')}</select></div>`;
+  modal(`<h3>Importar ${esc(sol)}</h3><p style="margin:0;font-size:13px">Se crea la plataforma con los planes del PlanM más reciente de ${esc(CLIENT)}. Asigne el equipo:</p>
+    ${sel('imA','Analista',analysts())}${sel('imM','Administrador de la plataforma',admins())}${sel('imC','CSM',csms())}
+    <div class="err" id="imErr" role="alert"></div><div class="mrow"><button class="btn" data-m="no">Cancelar</button><button class="btn pri" data-m="ok">Importar</button></div>`,
+    async ()=>{ try{ const r=await BOOT.api('POST', `${pmBase()}/plataformas`, {solucion:sol, analyst:$('#imA').value, admin:$('#imM').value, csm:$('#imC').value});
+      toast(`${sol} importada con ${plural(r.planes,'plan','planes')}`); await BOOT.refrescar(); return true; }
+      catch(e){ $('#imErr').textContent=e.message; return false; } });
+}
+
 function validateImport(j){
   const e=C.validateBackup(j, null); if(e.length) return e;
   const ids=new Set();
@@ -1281,7 +1341,7 @@ function bindView(){
     try{ await navigator.clipboard.writeText(txt); toast('Resumen copiado: péguelo en el correo o el chat'); }catch(e){ offerFile('resumen_jefatura.txt',txt,'text/plain'); } };
   if(q('[data-act="export"]')) q('[data-act="export"]').onclick=exportData;
   m.querySelectorAll('[data-act="exportcsv"]').forEach(b=>b.onclick=exportCsv);
-  const fs=$('#fSync'); if(fs) fs.onchange=()=>readFile(fs,(j,n)=>previewSync(j,n,$('#syP').value));
+  if($('#pmOut')) loadPlanM();
   const fi=$('#fImp'); if(fi) fi.onchange=()=>readFile(fi,j=>importBackup(j));
   const plF=$('#plF'); if(plF) plF.onsubmit=safe(async e=>{ e.preventDefault(); const s=$('#plS').value||null, en=$('#plE').value||null, n=$('#plN').value.trim();
     if((s&&!C.validDate(s))||(en&&!C.validDate(en))||(s&&en&&C.D(en)<C.D(s))){ $('#plErr').textContent='Fechas no válidas: la entrega debe ser posterior al inicio.'; return; }

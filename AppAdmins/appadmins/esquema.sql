@@ -108,3 +108,22 @@ CREATE TABLE IF NOT EXISTS control_doc (
   PRIMARY KEY (cliente_id, coleccion, doc_id)
 );
 CREATE INDEX IF NOT EXISTS ix_control_plataforma ON control_doc (cliente_id, plataforma);
+
+-- Variantes del nombre del cliente en los PlanM (clave sin tildes ni signos) → cliente.
+CREATE TABLE IF NOT EXISTS cliente_alias (
+  clave      TEXT PRIMARY KEY,
+  cliente_id TEXT NOT NULL REFERENCES cliente(id) ON DELETE CASCADE
+);
+
+-- Historial de importaciones y sincronizaciones con los PlanM.
+CREATE TABLE IF NOT EXISTS planm_importado (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  cliente_id  TEXT NOT NULL REFERENCES cliente(id) ON DELETE CASCADE,
+  plataforma  TEXT NOT NULL,
+  archivo     TEXT NOT NULL,
+  hash        TEXT NOT NULL,
+  generado_en TEXT NOT NULL,
+  importado   TEXT NOT NULL,
+  por         TEXT NOT NULL,
+  resumen     TEXT                               -- JSON
+);

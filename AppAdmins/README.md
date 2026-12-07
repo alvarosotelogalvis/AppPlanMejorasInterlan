@@ -2,13 +2,13 @@
 
 Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
 
-**Estado: v0.2.0, iteración 2 de 4.**
+**Estado: v0.3.0, iteración 3 de 4.**
 
 | Iteración | Contenido | Estado |
 |---|---|---|
 | 1 | Flask, SQLite, usuarios y roles, login con código, sesión, CSRF y bitácora | ✅ |
 | 2 | Vista Control genérica servida por Flask, adaptador `db` contra la API, reglas por rol en el servidor | ✅ |
-| 3 | Portafolio por cliente desde los `PlanM` y sincronización | Pendiente |
+| 3 | Portafolio por cliente desde los `PlanM` y sincronización | ✅ |
 | 4 | Gestión de usuarios por el Jefe, bitácora en pantalla, Microsoft Graph (correo y SharePoint) | Pendiente |
 
 ## Estructura
@@ -24,7 +24,9 @@ Control de planes de mejora en el servidor, para el Jefe de Customer Success, CS
 | `appadmins/cli.py` | Comandos `init-db` y `crear-usuario` |
 | `appadmins/control.py` | API de la vista Control por cliente, con alcance por plataforma |
 | `appadmins/reglas.py` | Reglas por rol de la vista, comprobadas en el servidor |
-| `appadmins/importar.py` | Conversión de planes al modelo de Control (plantilla; PlanM en la iteración 3) |
+| `appadmins/carpeta.py` | Lectura de los `PlanM` de la carpeta: formato (`plan-publicado.schema.json`) e integridad |
+| `appadmins/planm.py` | API de clientes nuevos, estado por solución, importación y sincronización |
+| `appadmins/importar.py` | Conversión de `PlanM` al modelo de Control y cálculo de diferencias |
 | `appadmins/web.py`, `templates/` | Páginas de entrada, clientes y vista Control |
 | `appadmins/static/control/` | Vista Control genérica: `nucleo.js`, `app.js`, `control.css`, `logo.js`, `adaptador.js` y tipografías |
 | `servir.py` | Servidor de producción con Waitress |
@@ -50,6 +52,7 @@ La base de datos queda en `AppAdmins/instance/appadmins.db` (fuera de git). Para
 ```bash
 .venv/Scripts/python -X utf8 -m unittest discover -s AppAdmins/pruebas -p "test_*.py"
 ```
+Las pruebas de `PlanM` generan muestras con el núcleo real de AppTecnicos (requieren Node.js). Las E2E usan el Chrome instalado (`NAVEGADOR=msedge` para Edge); con `CAPTURAS=<carpeta>`, `test_e2e_planm.py` guarda capturas de la interfaz.
 
 ## API (v1)
 Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"success": false, "error": {"codigo", "mensaje"}}`, y devuelven `X-Correlation-Id`. Las peticiones que modifican datos exigen la cabecera `X-CSRF-Token`.
@@ -64,6 +67,12 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 | `GET /api/v1/clientes/<cliente>/control` | Control del cliente: `platforms`, `plans`, `reviews`, `acts`, `audit`, `meta`. Admite `If-None-Match` (ETag) |
 | `PUT /api/v1/clientes/<cliente>/control/<colección>/<id>` | Crea o reemplaza un documento. `403` con el motivo si la regla no lo permite |
 | `DELETE /api/v1/clientes/<cliente>/control/<colección>/<id>` | Elimina un documento (actividades propias; el resto, solo la jefatura; el historial nunca) |
+| `GET /api/v1/carpeta` | Clientes nuevos de la carpeta y archivos con error (Jefe) |
+| `POST /api/v1/clientes` | Crea un cliente desde la carpeta e importa sus soluciones (Jefe) |
+| `GET /api/v1/clientes/<cliente>/planm` | Estado de los `PlanM` por solución |
+| `POST /api/v1/clientes/<cliente>/plataformas` | Importa una solución nueva (Jefe) |
+| `GET /api/v1/clientes/<cliente>/plataformas/<p>/sincronizacion` | Cambios del `PlanM` más reciente |
+| `POST /api/v1/clientes/<cliente>/plataformas/<p>/sincronizacion` | Aplica los cambios elegidos (Administrador de la plataforma o Jefe) |
 | `GET /salud` | Comprobación del servicio y la base de datos |
 
 ## Seguridad implementada (ADR-0008)
@@ -75,6 +84,22 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 - CSP sin scripts en línea, `X-Frame-Options: DENY`, `nosniff`, `no-store` en la API y HSTS con cookie segura.
 - Producción no arranca sin `APPADMINS_SECRET_KEY` y `APPADMINS_CODIGO_KEY`, ni con el envío por consola.
 - La bitácora no se puede modificar ni borrar (triggers de SQLite) y nunca guarda códigos.
+
+## PlanM: portafolio por cliente y sincronización
+Configura `APPADMINS_CARPETA_PLANES` con la ruta de la carpeta de planes sincronizada con OneDrive en el servidor. AppAdmins solo lee los archivos: nunca los modifica.
+
+- **Lectura:** cada `PlanM-*.json` se valida contra `shared/esquemas/plan-publicado.schema.json` y su firma de integridad (la misma de AppTecnicos). Los archivos con error se muestran con el motivo y no se usan.
+- **Clientes:** los `PlanM` se agrupan por el nombre del cliente sin tildes, mayúsculas ni signos (así «Cliente Ñandú» y «CLIENTE ÑANDU» son el mismo). En la página de inicio, el Jefe ve los clientes nuevos de la carpeta, escribe nombre y sigla y asigna analista, administrador y CSM a cada solución. Se sugiere como analista al ingeniero que guardó el `PlanM` si es un usuario con ese rol.
+- **Importación:** cada solución se crea como plataforma con los planes del `PlanM` más reciente. No se importan los planes «No aplica» ni los eliminados. La decisión del cliente y sus fechas se conservan; las observaciones del ingeniero quedan en las notas.
+- **Sincronización:** cuando llega un `PlanM` más reciente, «Datos y equipo» muestra «Hay un PlanM nuevo». El administrador de la plataforma (o el Jefe) revisa los cambios y aplica:
+  - planes nuevos: se agregan por programar;
+  - decisiones del cliente distintas: elige cuáles aplica y escribe la referencia del acta o del correo;
+  - textos actualizados por el ingeniero: opcional;
+  - aplicados en consola y planes retirados: solo se informan.
+
+  Nunca cambia el seguimiento (estados, pasos, fechas, horas, revisiones). Si llega otro `PlanM` mientras revisa, el servidor responde `409` y pide revisar de nuevo.
+- **Soluciones nuevas** de un cliente existente: el Jefe las importa desde «Datos y equipo».
+- Cada importación y sincronización queda en el historial de la vista, en la bitácora y en la tabla `planm_importado`.
 
 ## Vista Control
 - Los archivos de `static/control/` son la **fuente**: se generaron una vez desde la vista de referencia (fuera de git) quitando el cliente, las personas, el catálogo, el escenario de demostración y el login, y desde ahora se editan aquí. `pruebas/test_vista_generica.py` falla si aparece un término de la lista local de clientes.

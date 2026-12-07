@@ -30,7 +30,7 @@ ETAPAS = [("plan", "analista", "Planeación"), ("lev", "analista", "Levantamient
           ("qa", "csm", "Control de calidad CSM"), ("ent", "csm", "Entrega oficial"),
           ("dec", "admin", "Decisión del cliente"), ("eje", "analista", "Ejecución y seguimiento"),
           ("cie", "admin", "Cierre")]
-CAMPOS_PLATAFORMA_JEFE = ["id", "name", "short", "vendor", "kind", "color", "official", "analyst", "csm", "admin"]
+CAMPOS_PLATAFORMA_JEFE = ["id", "name", "short", "vendor", "kind", "color", "official", "analyst", "csm", "admin", "planm"]
 CAMPOS_PLAN_ADMIN = ["decision", "decDate", "decHist", "decRef", "verifDate", "verifBy", "evidence"]
 CAMPOS_RESPUESTA = {"response", "respBy", "respDate", "updatedAt", "updatedBy"}
 MAX_DOC = 256 * 1024

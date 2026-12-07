@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer, tags `admins-vX.Y.Z` (ADR-0009).
 
+## [0.3.0] - sin publicar
+### Agregado
+- Lectura de los PlanM de la carpeta de planes (`APPADMINS_CARPETA_PLANES`), con validación del formato y de la firma de integridad; los archivos con error se informan y no se usan.
+- El Jefe crea los clientes desde la carpeta y asigna el equipo de cada solución; las soluciones se importan como plataformas con los planes del PlanM más reciente.
+- Sincronización con un PlanM nuevo: planes nuevos, decisiones del cliente elegidas por el administrador de la plataforma con referencia del acta, textos actualizados opcionales; aplicados en consola y planes retirados se informan. El seguimiento no se modifica.
+- Tarjeta «Planes de los ingenieros (PlanM)» en «Datos y equipo», en lugar de la carga manual del JSON del dashboard de assessment.
+- Importación de soluciones nuevas de un cliente existente.
+
 ## [0.2.0] - sin publicar
 ### Agregado
 - Vista Control de planes de mejora, genérica y sin datos de clientes, servida por Flask para cada cliente, con las 11 vistas (portafolio, plataformas, planes, revisiones, tablero, cronograma, bitácora, dedicación, informe de jefatura, datos y guía).
