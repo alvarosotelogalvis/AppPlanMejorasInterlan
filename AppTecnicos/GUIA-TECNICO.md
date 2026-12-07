@@ -12,7 +12,7 @@
 ## Lo que necesitas
 - El archivo **`AppPlanesDeMejora_vX.Y.Z.html`** y el prompt **`generar-plantilla-desde-capturas.md`**, que te envía el administrador. Si tenías una versión anterior de la app, bórrala y quédate solo con la nueva. Tus datos y la carpeta elegida se conservan.
 - **Microsoft Edge o Google Chrome**.
-- Los **manuales de mejores prácticas** de tu solución: su nombre y URL, o el PDF.
+- Los **manuales de mejores prácticas** de tu solución: su URL, la carpeta donde tienes los PDF o los PDF para adjuntar.
 - Acceso a una **IA aprobada por Interlan para datos de clientes**. Las capturas tienen información confidencial: no uses herramientas de IA personales ni gratuitas.
 - La **carpeta de planes de SharePoint sincronizada** en tu equipo. Se hace una sola vez:
   1. Abre la carpeta de planes en SharePoint, en el navegador.
@@ -24,9 +24,16 @@
 2. **Haz una copia del prompt** y llena la sección **"Datos del assessment"**:
    - la solución (por ejemplo `SES · Symantec Endpoint Security`);
    - el cliente y la fecha de las capturas;
-   - **los manuales que la IA debe consultar**: nombre, versión y URL, o el nombre del PDF que vas a adjuntar.
-3. **Abre un chat con la IA** y adjunta la copia del prompt, las capturas y los manuales en PDF que no tengan URL.
-4. **Escribe**: *"Sigue las instrucciones del archivo adjunto."*
+   - **los manuales que la IA debe consultar**, uno por línea, con su nombre, versión y dónde está:
+
+     | Forma | Cuándo usarla | Ejemplo |
+     |---|---|---|
+     | **URL** | El manual está publicado en internet sin iniciar sesión | `URL: https://techdocs.broadcom.com/…` |
+     | **Carpeta** | Tienes los PDF en tu equipo o en SharePoint sincronizado **y** la IA puede leer tus archivos (agente de escritorio o de VS Code). Un chat en el navegador no puede | `Carpeta: C:\Users\…\Manuales\SES\` |
+     | **Adjunto** | En cualquier otro caso. Es la opción más segura | `Adjunto: Best-Practices-SES.pdf` |
+
+3. **Abre un chat con la IA** y adjunta la copia del prompt, las capturas y los manuales que indicaste como **Adjunto**.
+4. **Escribe**: *"Sigue las instrucciones del archivo adjunto."* Antes de generar el plan, la IA comprueba que puede abrir todos los manuales. Si alguno falla, te pide que lo adjuntes en el chat.
 5. **Guarda el JSON** que te entrega como `<SOLUCIÓN>-<Cliente>.json` en la carpeta del cliente. Tiene datos del cliente: no lo compartas fuera de Interlan.
 6. **Lee el informe** que entrega la IA junto con el JSON:
    - **Planes sin dato**: no había captura. Tómala y pídele a la IA que actualice el JSON, o escribe el Actual directamente en la app.
@@ -79,7 +86,7 @@ Pulsa **Retomar** y elige el último `PlanM-….json` guardado. Si la app avisa 
 |---|---|
 | La app no carga el JSON que generó la IA | Pégale a la IA el mensaje de error de la app y pídele que corrija el JSON. Si sigue fallando, envíaselo al líder técnico. |
 | La IA entregó HTML en lugar de JSON | Recuérdale que siga el prompt: solo genera el JSON y el informe. |
-| La IA no pudo abrir un manual | Adjunta el manual en PDF en el mismo chat. |
+| La IA no pudo abrir un manual (URL con inicio de sesión o carpeta que no puede leer) | Adjunta el manual en PDF en el mismo chat. |
 | "Este navegador no permite guardar en carpetas" | Usa Edge o Chrome. Mientras tanto, **Solo descargar el archivo** y cópialo a la carpeta sincronizada. |
 | "Carpeta sin marcador" | Elegiste una carpeta que no es la de planes. Usa **Cambiar carpeta**. |
 | El archivo se queda en 🔄 mucho tiempo | Revisa que OneDrive esté abierto y con tu cuenta de Interlan. |

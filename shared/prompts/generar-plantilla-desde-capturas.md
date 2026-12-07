@@ -7,9 +7,12 @@ La IA ya no genera el HTML con la vista: la vista está en la app. La IA solo pr
 ## Cómo usarlo (para el ingeniero)
 
 1. Toma las capturas de la consola del cliente: políticas, configuración, cobertura de agentes, cuentas de administración, integraciones, etc. Que el texto se lea completo, sin valores cortados.
-2. Haz una copia de este archivo y **llena la sección "Datos del assessment"** que está justo abajo: solución, cliente y los manuales de mejores prácticas que la IA debe consultar (nombre, versión y URL, o el nombre del PDF si lo adjuntas).
+2. Haz una copia de este archivo y **llena la sección "Datos del assessment"** que está justo abajo: solución, cliente y los manuales de mejores prácticas que la IA debe consultar. Cada manual se indica de una de estas tres formas:
+   - **URL**: el enlace al manual en internet.
+   - **Carpeta**: la ruta de la carpeta (o del archivo) donde están los PDF, en tu equipo o en la carpeta de SharePoint sincronizada. Solo funciona si la IA tiene acceso a tus archivos (por ejemplo, un agente de escritorio o de VS Code); un chat en el navegador no puede leer carpetas.
+   - **Adjunto**: el nombre del PDF que adjuntas en el chat.
 3. Abre un chat con un agente de IA **aprobado por Interlan para datos de clientes** (las capturas contienen información confidencial del cliente).
-4. Adjunta la copia de este archivo, todas las capturas y los manuales en PDF que no tengan URL pública.
+4. Adjunta la copia de este archivo, todas las capturas y los manuales que indicaste como **Adjunto**.
 5. Escribe: *"Sigue las instrucciones del archivo adjunto."*
 6. Guarda el JSON que entrega como `<SOLUCIÓN>-<Cliente>.json` (por ejemplo `SES-Cliente.json`) en la carpeta del cliente. **Nunca** en el repositorio: tiene datos del cliente.
 7. Lee el informe que entrega el agente (planes sin dato, dudas, manuales que no pudo consultar) y carga el JSON en AppPlanesDeMejora con **Seleccionar plantilla**. Si tiene un error, la app lo indica y no lo carga; pégale el mensaje al agente para que lo corrija.
@@ -21,9 +24,11 @@ La IA ya no genera el HTML con la vista: la vista está en la app. La IA solo pr
 - **Solución** (código de 2 a 12 letras o números y nombre): `SES · Symantec Endpoint Security`
 - **Cliente**: `<nombre del cliente>`
 - **Fecha de las capturas**: `<aaaa-mm-dd>`
-- **Manuales de mejores prácticas que debes consultar** (uno por línea: nombre, versión y URL o nombre del archivo adjunto):
-  1. `<Nombre del manual · versión · https://… o archivo.pdf>`
-  2. `<…>`
+- **Manuales de mejores prácticas que debes consultar** (uno por línea: nombre, versión y dónde está; borra los ejemplos que no uses):
+  1. `<Nombre del manual> · <versión> · URL: https://…`
+  2. `<Nombre del manual> · <versión> · Carpeta: C:\Users\…\Manuales\SES\` *(todos los PDF de la carpeta)*
+  3. `<Nombre del manual> · <versión> · Carpeta: C:\Users\…\Manuales\SES\Hardening-SES.pdf` *(un archivo)*
+  4. `<Nombre del manual> · <versión> · Adjunto: Best-Practices-SES.pdf`
 - **Notas del ingeniero** (opcional: alcance, grupos o políticas que no aplican, contexto del cliente): `<…>`
 
 ---
@@ -37,10 +42,13 @@ Tu trabajo es solo producir el JSON y un informe breve. **No generes HTML, CSS n
 ## 1. Fuentes
 
 1. **Capturas**: son la única fuente del estado actual (`cur`). Nunca supongas un valor que no se vea.
-2. **Manuales indicados por el ingeniero**: son la fuente principal de la configuración recomendada (`rec`), la recomendación del fabricante (`s1`), los pasos (`steps`) y las `fuentes`. Consulta las URL indicadas y los PDF adjuntos.
-   - Si no puedes abrir un manual, dilo en el informe y no inventes su contenido.
+2. **Manuales indicados por el ingeniero**: son la fuente principal de la configuración recomendada (`rec`), la recomendación del fabricante (`s1`), los pasos (`steps`) y las `fuentes`. Cada manual viene de una de tres formas:
+   - **URL**: ábrela y consúltala. Si la página pide iniciar sesión o no carga, no la puedes usar.
+   - **Carpeta**: si tienes acceso a los archivos del equipo, lee los PDF de esa ruta (si es una carpeta, todos los PDF que contenga; si es un archivo, solo ese). Si no tienes acceso a archivos locales, no la puedes usar.
+   - **Adjunto**: búscalo entre los archivos adjuntos del chat por su nombre.
+   - **Antes de generar el JSON**, comprueba que puedes abrir cada manual. Si alguno no se puede abrir, avísale al ingeniero cuáles y pídele que los adjunte en el chat. Si el ingeniero te pide continuar sin ellos, continúa con los demás y lístalos en el informe. Nunca inventes el contenido de un manual que no abriste.
    - Cita en `s1` el manual y la sección o página de donde sale la recomendación. Ej.: `Según el manual <nombre> (sección 4.2), …`.
-   - Pon en `fuentes` las URL de los manuales que usaste en cada plan (solo URL que empiecen por `https://`).
+   - Pon en `fuentes` las URL de los manuales que usaste en cada plan (solo URL que empiecen por `https://`). Los manuales de carpeta o adjuntos no van en `fuentes`: cítalos por su nombre en `s1`.
 3. **Conocimiento general** (documentación oficial del fabricante, NIST, ISO 27001, CIS, MITRE ATT&CK, PCI DSS): solo para completar riesgos, justificaciones y marcos de referencia. Si no estás seguro de un número de control, omítelo.
 
 ## 2. Qué planes incluir
@@ -169,7 +177,7 @@ Organiza los planes en grupos por tipo de control. Usa estos cuando apliquen (as
 1. **El archivo JSON**, como archivo descargable `<CÓDIGO>-<Cliente>.json`. Si no puedes adjuntar archivos, entrégalo en un único bloque de código `json`, completo; si es demasiado largo para una respuesta, avisa y entrégalo en partes numeradas que se peguen una tras otra.
 2. **Un informe breve**, fuera del JSON, con:
    - Número de planes, cuántos tienen `cur`, cuántos cumplen y cuántos por prioridad.
-   - **Manuales consultados** y los que **no pudiste abrir**.
+   - **Manuales consultados** (indicando si fue por URL, carpeta o adjunto) y los que **no pudiste abrir**, con el motivo.
    - **Planes sin dato**: `code`, título y qué captura falta.
    - **Dudas**: valores marcados con `(verificar en consola)` y por qué.
    - Capturas que no pudiste leer.
@@ -181,5 +189,6 @@ Organiza los planes en grupos por tipo de control. Usa estos cuando apliquen (as
 - [ ] `sev`, `phase`, `impact` y `effort` usan solo los valores permitidos.
 - [ ] No hay campos fuera de la tabla de la sección 5.
 - [ ] Cada `cur` sale de una captura; ninguno está inventado.
+- [ ] Abriste todos los manuales indicados o avisaste cuáles no pudiste abrir.
 - [ ] Cada `rec` y `s1` sale de un manual indicado o de documentación oficial, y `s1` cita el manual.
 - [ ] Si puedes ejecutar código, pasaste el JSON por un parser y comprobaste estas reglas.
