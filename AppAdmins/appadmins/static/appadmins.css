@@ -1,0 +1,36 @@
+/* Estilos de las páginas propias de AppAdmins (entrada e inicio provisional). */
+:root{
+  --bg:#F3F4F8;--surface:#FFFFFF;--surface-2:#F8F9FC;--line:#E2E4EE;--line-2:#CDD1E0;
+  --ink:#0A0A14;--ink-2:#3C3F52;--muted:#6B6F85;--accent:#0000FF;--accent-soft:rgba(0,0,255,.07);
+  --danger:#C62828;--ok:#1B7F3B;
+  --f-body:"Nunito Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#06060B;--surface:#101018;--surface-2:#151520;--line:#252536;--line-2:#34344A;
+    --ink:#F2F2F8;--ink-2:#C2C3D4;--muted:#8C8EA6;--accent:#3D3DFF;--accent-soft:rgba(61,61,255,.14);
+    --danger:#FF6B6B;--ok:#4ADE80;color-scheme:dark}
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body)}
+.centro{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.tarjeta{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:28px}
+.logo{height:34px;display:block;margin-bottom:18px}
+.logo.oscuro{display:none}
+@media (prefers-color-scheme:dark){.logo.claro{display:none}.logo.oscuro{display:block}}
+h1{font-size:20px;margin:0 0 4px}
+p{margin:0 0 16px;color:var(--ink-2)}
+label{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+input.codigo{font:600 20px/1 ui-monospace,Consolas,monospace;letter-spacing:.3em;text-transform:uppercase}
+button{margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:700 15px var(--f-body);cursor:pointer}
+button.secundario{background:transparent;color:var(--accent);border:1px solid var(--line-2)}
+button:disabled{opacity:.6;cursor:progress}
+.aviso{margin-top:14px;padding:10px 12px;border-radius:8px;font-size:14px;background:var(--accent-soft);color:var(--ink-2)}
+.aviso.error{background:rgba(198,40,40,.1);color:var(--danger)}
+.pie{margin-top:18px;font-size:12px;color:var(--muted);text-align:center}
+[hidden]{display:none!important}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 8px}
+dt{color:var(--muted)}dd{margin:0;font-weight:600}
+code{font-size:13px}

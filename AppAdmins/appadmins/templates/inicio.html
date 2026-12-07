@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<h1>Hola, {{ u.nombre }}</h1>
+<p>La vista Control llega en la siguiente iteración. Por ahora puedes comprobar tu sesión.</p>
+<dl>
+  <dt>Usuario</dt><dd>{{ u.usuario }}</dd>
+  <dt>Rol</dt><dd>{{ rol }}</dd>
+  <dt>Permisos</dt><dd>{% for p in permisos %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+</dl>
+<button type="button" id="salir">Salir</button>
+{% endblock %}

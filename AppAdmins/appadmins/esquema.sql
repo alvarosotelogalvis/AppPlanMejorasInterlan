@@ -1,0 +1,84 @@
+-- Esquema de AppAdmins (ADR-0013, ADR-0016, ADR-0031). Versión 1.
+-- Fechas en UTC, formato ISO 8601 (AAAA-MM-DDTHH:MM:SSZ).
+
+CREATE TABLE IF NOT EXISTS esquema_version (
+  version INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rol (
+  clave  TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS permiso (
+  clave       TEXT PRIMARY KEY,
+  descripcion TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS rol_permiso (
+  rol     TEXT NOT NULL REFERENCES rol(clave),
+  permiso TEXT NOT NULL REFERENCES permiso(clave),
+  PRIMARY KEY (rol, permiso)
+);
+
+CREATE TABLE IF NOT EXISTS usuario (
+  id                  TEXT PRIMARY KEY,            -- opaco (no secuencial)
+  usuario             TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  nombre              TEXT NOT NULL,
+  correo              TEXT NOT NULL,
+  rol                 TEXT NOT NULL REFERENCES rol(clave),
+  activo              INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0, 1)),
+  fallos_consecutivos INTEGER NOT NULL DEFAULT 0,  -- códigos invalidados por intentos
+  bloqueado_hasta     TEXT,
+  creado              TEXT NOT NULL,
+  actualizado         TEXT NOT NULL
+);
+
+-- Excepciones por usuario: conceder (1) o revocar (0). Revocar prevalece (ADR-0016).
+CREATE TABLE IF NOT EXISTS usuario_permiso (
+  usuario_id TEXT NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+  permiso    TEXT NOT NULL REFERENCES permiso(clave),
+  conceder   INTEGER NOT NULL CHECK (conceder IN (0, 1)),
+  PRIMARY KEY (usuario_id, permiso)
+);
+
+-- Solo el hash del código (HMAC-SHA256), nunca el código en claro (ADR-0008).
+CREATE TABLE IF NOT EXISTS codigo_acceso (
+  id         TEXT PRIMARY KEY,
+  usuario_id TEXT NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+  hash       TEXT NOT NULL,
+  creado     TEXT NOT NULL,
+  expira     TEXT NOT NULL,
+  intentos   INTEGER NOT NULL DEFAULT 0,
+  estado     TEXT NOT NULL DEFAULT 'vigente' CHECK (estado IN ('vigente', 'usado', 'reemplazado', 'agotado', 'vencido'))
+);
+CREATE INDEX IF NOT EXISTS ix_codigo_usuario ON codigo_acceso (usuario_id, estado);
+
+-- Solicitudes de código, para limitar envíos por usuario y por IP.
+CREATE TABLE IF NOT EXISTS solicitud_codigo (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts         TEXT NOT NULL,
+  ip         TEXT NOT NULL,
+  usuario_id TEXT                                -- NULL si el usuario no existe
+);
+CREATE INDEX IF NOT EXISTS ix_solicitud_ip ON solicitud_codigo (ip, ts);
+CREATE INDEX IF NOT EXISTS ix_solicitud_usuario ON solicitud_codigo (usuario_id, ts);
+
+-- Bitácora de auditoría: solo se agregan filas.
+CREATE TABLE IF NOT EXISTS bitacora (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts          TEXT NOT NULL,
+  usuario_id  TEXT,
+  usuario     TEXT,
+  accion      TEXT NOT NULL,
+  ref         TEXT,
+  detalle     TEXT,                              -- JSON
+  ip          TEXT,
+  correlacion TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_bitacora_ts ON bitacora (ts);
+
+CREATE TRIGGER IF NOT EXISTS bitacora_sin_update BEFORE UPDATE ON bitacora
+BEGIN SELECT RAISE(ABORT, 'La bitácora no se modifica.'); END;
+CREATE TRIGGER IF NOT EXISTS bitacora_sin_delete BEFORE DELETE ON bitacora
+BEGIN SELECT RAISE(ABORT, 'La bitácora no se borra.'); END;
