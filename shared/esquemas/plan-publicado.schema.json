@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://interlan.com.co/esquemas/plan-publicado/v1",
+  "title": "Plan de mejora publicado por AppPlanesDeMejora (ADR-0014, ADR-0017, ADR-0023, ADR-0024)",
+  "description": "Archivo PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>[_n].json que AppTecnicos publica en la carpeta de SharePoint y AppAdmins verifica. integridad.hash = SHA-256 (hex) del JSON canónico del objeto sin 'integridad' (claves ordenadas, sin espacios; en Python: json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'))).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["app", "schemaVersion", "generadoEn", "generadoPor", "meta", "plantilla", "fases", "grupos", "resumen", "planes", "planesEliminados", "integridad"],
+  "properties": {
+    "app": { "const": "interlan-plan-mejora" },
+    "schemaVersion": { "const": 1 },
+    "generadoEn": { "type": "string", "format": "date-time" },
+    "generadoPor": {
+      "type": "object", "additionalProperties": false, "required": ["app", "version"],
+      "properties": {
+        "app": { "const": "AppPlanesDeMejora" },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
+      }
+    },
+    "meta": {
+      "type": "object", "additionalProperties": false, "required": ["tecnico", "cliente", "solucion", "solucionNombre"],
+      "properties": {
+        "tecnico": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "cliente": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "solucion": { "type": "string", "pattern": "^[A-Z0-9]{2,12}$" },
+        "solucionNombre": { "type": "string", "minLength": 3 }
+      }
+    },
+    "plantilla": {
+      "type": "object", "additionalProperties": false, "required": ["codigoSolucion", "versionPlantilla", "hash"],
+      "properties": {
+        "codigoSolucion": { "type": "string", "pattern": "^[A-Z0-9]{2,12}$" },
+        "versionPlantilla": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "hash": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 del JSON canónico de la plantilla cargada." }
+      }
+    },
+    "fases": {
+      "type": "object", "required": ["1", "2", "3"],
+      "additionalProperties": { "type": "object", "required": ["l", "w"], "properties": { "l": { "type": "string" }, "w": { "type": "string" } } }
+    },
+    "grupos": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["id", "nombre", "prefijo"],
+        "properties": { "id": { "type": "string" }, "nombre": { "type": "string" }, "sub": { "type": "string" }, "prefijo": { "type": "string" }, "color": { "type": "string" } }
+      }
+    },
+    "resumen": {
+      "type": "object",
+      "required": ["total", "aplicables", "noAplica", "eliminados", "adicionales", "porPrioridad", "porDecision", "porFase", "aplicados"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 }, "aplicables": { "type": "integer", "minimum": 0 },
+        "noAplica": { "type": "integer", "minimum": 0 }, "eliminados": { "type": "integer", "minimum": 0 },
+        "adicionales": { "type": "integer", "minimum": 0 }, "aplicados": { "type": "integer", "minimum": 0 },
+        "porPrioridad": { "type": "object" }, "porDecision": { "type": "object" }, "porFase": { "type": "object" }
+      }
+    },
+    "planes": { "type": "array", "items": { "$ref": "#/$defs/plan" } },
+    "planesEliminados": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["id", "code", "title", "fecha"],
+        "properties": { "id": { "type": "string" }, "code": { "type": "string" }, "title": { "type": "string" }, "origen": { "enum": ["plantilla", "propio"] }, "fecha": { "type": "string", "format": "date-time" } }
+      }
+    },
+    "creado": { "type": "string", "format": "date-time" },
+    "integridad": {
+      "type": "object", "additionalProperties": false, "required": ["algoritmo", "hash"],
+      "properties": { "algoritmo": { "const": "SHA-256" }, "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" } }
+    }
+  },
+  "$defs": {
+    "nivel": { "enum": ["Alto", "Medio", "Bajo"] },
+    "fecha": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "plan": {
+      "type": "object",
+      "required": ["id", "origen", "grupo", "code", "title", "sev", "phase", "rec", "impact", "effort", "cur", "decision", "decDate", "decHist", "doneDate", "state", "observaciones", "noAplica"],
+      "properties": {
+        "id": { "type": "string" },
+        "origen": { "enum": ["plantilla", "propio"] },
+        "grupo": { "type": "string" },
+        "code": { "type": "string", "pattern": "^[A-Z]{2,5}-\\d{2,3}$" },
+        "title": { "type": "string", "minLength": 1 },
+        "sev": { "enum": ["crit", "high", "med", "low"] },
+        "phase": { "enum": [1, 2, 3] },
+        "area": { "type": "string" }, "sec": { "type": "string" }, "curGuia": { "type": "string" },
+        "rec": { "type": "string", "minLength": 1 },
+        "impact": { "$ref": "#/$defs/nivel" }, "effort": { "$ref": "#/$defs/nivel" },
+        "risk": { "type": "string" }, "biz": { "type": "string" }, "chgImpact": { "type": "string" }, "why": { "type": "string" },
+        "s1": { "type": "string" }, "benefit": { "type": "string" }, "ms": { "type": "string" },
+        "steps": { "type": "array", "items": { "type": "string" } },
+        "refs": { "type": "object", "additionalProperties": { "type": "string" } },
+        "fuentes": { "type": "array", "items": { "type": "object", "required": ["t", "u"], "properties": { "t": { "type": "string" }, "u": { "type": "string" } } } },
+        "cur": { "type": "string", "maxLength": 2000, "description": "Columna 'Actual': viene de la plantilla del cliente (ADR-0026) y el técnico puede actualizarla (ADR-0027); en los planes adicionales la escribe el técnico." },
+        "curPlantilla": { "type": "string", "maxLength": 2000, "description": "Valor 'Actual' que trajo la plantilla del cliente. Si difiere de 'cur', el técnico lo actualizó (ADR-0027). No existe si la plantilla no traía valor." },
+        "decision": { "enum": ["pendiente", "aprobado", "diferido", "rechazado"], "description": "Decisión del cliente, modelo de la vista SES (ADR-0025)." },
+        "decDate": { "$ref": "#/$defs/fecha" },
+        "decHist": {
+          "type": "array",
+          "items": { "type": "object", "required": ["de", "a", "fecha"], "properties": { "de": { "type": "string" }, "a": { "type": "string" }, "fecha": { "type": "string", "format": "date-time" } } }
+        },
+        "doneDate": { "$ref": "#/$defs/fecha", "description": "Columna 'Aplicado en consola': fecha en que el técnico marcó la casilla; solo en planes aprobados (ADR-0025)." },
+        "state": { "enum": ["aplic", null], "description": "Estado para el modelo de la vista Control (ADR-0014): 'aplic' si el plan aprobado está aplicado en consola." },
+        "observaciones": { "type": "string", "maxLength": 2000 },
+        "noAplica": { "type": "boolean" }
+      },
+      "allOf": [
+        { "if": { "properties": { "noAplica": { "const": true } } }, "then": { "properties": { "observaciones": { "minLength": 1 } } } },
+        { "if": { "properties": { "decision": { "not": { "const": "aprobado" } } } }, "then": { "properties": { "doneDate": { "const": null }, "state": { "const": null } } } }
+      ]
+    }
+  }
+}

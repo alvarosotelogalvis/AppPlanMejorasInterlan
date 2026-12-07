@@ -1,0 +1,3 @@
+# Desarrollo y pruebas de AppTecnicos (no se distribuye)
+playwright==1.49.1
+jsonschema==4.26.0

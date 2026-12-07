@@ -19,7 +19,7 @@
 | [0009](0009-git-ramas-y-commits.md) | GitHub Flow, Conventional Commits y SemVer | Aceptado | 2026-11-25 | — |
 | [0010](0010-envio-correo-microsoft-graph.md) | Enviar correos con Microsoft Graph API | Aceptado | 2026-11-25 | — |
 | [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado (vista de AppTecnicos reemplazada) | 2026-11-25 | Reemplaza a ADR-0005; vista de AppTecnicos reemplazada por ADR-0024 |
-| [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado | 2026-11-25 | — |
+| [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado (`Documentacion/` fuera del repositorio) | 2026-11-25 | `Documentacion/` fuera del repositorio por ADR-0028 |
 | [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado | 2026-11-25 | Reemplaza a ADR-0003 |
 | [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre y campos reemplazados) | 2026-11-25 | Nombre reemplazado por ADR-0017; campos ampliados por ADR-0023; origen de planes por ADR-0024 |
 | [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (prueba superada; falta permiso "solo agregar" con TI) | 2026-11-26 | — |
@@ -31,16 +31,25 @@
 | [0021](0021-nombre-html-apptecnicos-con-version.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora_v<versión>.html` | Aceptado | 2026-11-26 | Reemplaza a ADR-0020 |
 | [0022](0022-vista-ses-generica-y-capturador.md) | AppTecnicos: vista SES genérica sin datos de cliente y capturador de políticas | Reemplazado | 2026-11-26 | Reemplaza parte de ADR-0019; reemplazado por ADR-0024 |
 | [0023](0023-columnas-estandar-del-plan-con-observaciones.md) | Columnas estándar de todo plan de mejora, con "Observaciones" | Aceptado | 2026-11-26 | Amplía los campos de ADR-0014 |
-| [0024](0024-plantillas-de-planes-por-solucion.md) | AppTecnicos: el técnico carga una plantilla JSON de planes por solución y la va llenando | Aceptado | 2026-11-26 | Reemplaza a ADR-0022 y partes de ADR-0011, ADR-0014, ADR-0018 |
+| [0024](0024-plantillas-de-planes-por-solucion.md) | AppTecnicos: el técnico carga una plantilla JSON de planes por solución y la va llenando | Aceptado (Decisión, aplicado y Actual reemplazados) | 2026-11-26 | Reemplaza a ADR-0022 y partes de ADR-0011, ADR-0014, ADR-0018; Decisión y aplicado reemplazados por ADR-0025; Actual por ADR-0026; plantillas base por ADR-0029 |
+| [0025](0025-decision-y-aplicado-en-consola-como-la-vista-ses.md) | Decisión con 4 estados y "Aplicado en consola" como casilla, igual que la vista SES | Aceptado | 2026-11-27 | Reemplaza parte de ADR-0024 |
+| [0026](0026-actual-viene-en-la-plantilla-del-cliente.md) | El valor "Actual" viene en la plantilla del cliente y el técnico no lo edita | Aceptado (Actual de solo lectura reemplazado) | 2026-11-27 | Reemplaza parte de ADR-0024; Actual de solo lectura reemplazado por ADR-0027; plantilla base por ADR-0029 |
+| [0027](0027-el-tecnico-puede-actualizar-el-valor-actual.md) | El técnico puede actualizar el valor "Actual" de cualquier plan; se guarda el valor de la plantilla | Aceptado | 2026-11-30 | Reemplaza parte de ADR-0026 |
+| [0028](0028-repositorio-publico-en-github-sin-datos-de-clientes.md) | Repositorio público en GitHub, sin datos de clientes | Aceptado | 2026-11-30 | Reemplaza parte de ADR-0012 |
+| [0029](0029-plan-del-cliente-generado-con-ia-sin-plantillas-base.md) | El ingeniero genera con IA el plan completo del cliente, sin plantillas base | Aceptado | 2026-12-02 | Reemplaza parte de ADR-0024 y ADR-0026 |
+| [0030](0030-vista-para-el-cliente-y-guardar-plan.md) | Vista para el cliente en HTML de solo lectura y botón "Guardar plan" | Aceptado | 2026-12-02 | — |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011, ADR-0024
-- **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009
+- **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009; público en GitHub, sin datos de clientes: `Documentacion/` y la lista local de términos de clientes (`*.local.txt`) fuera de git, sin CI/CD por ahora → ADR-0028
 - **Datos**: planes como JSON en SharePoint; SQLite solo para usuarios, permisos y bitácora de AppAdmins → ADR-0013
 - **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con los planes llenados + origen de la plantilla + hash → ADR-0014, ADR-0017, ADR-0024
 - **Columnas del plan** (todas las soluciones): ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola, Observaciones → ADR-0023
 - **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected` → ADR-0015
-- **Plantillas**: una plantilla JSON de planes por solución (SES, ESC…); el técnico la carga desde cualquier carpeta y llena Actual, Decisión (Pendiente, Aprobado, En curso, Implementado, Verificado, Diferido, Rechazado) y Observaciones; puede marcar "No aplica", agregar, eliminar y retomar planes → ADR-0024
+- **Plantilla del cliente**: sin plantillas base; el ingeniero genera con IA el plan completo del cliente en JSON a partir de las capturas de la consola y los manuales de mejores prácticas que indica en el prompt (`shared/prompts/`) → ADR-0029. En la app lo carga y llena Decisión, Aplicado en consola y Observaciones; puede marcar "No aplica", agregar, eliminar y retomar planes → ADR-0024
+- **Actual**: viene en el JSON del cliente (fuera de git) y se muestra en rojo → ADR-0026, ADR-0029; el técnico puede actualizarlo en cualquier plan, se guarda el valor de la plantilla (`curPlantilla`) y se marca "Actualizado" → ADR-0027
+- **Vista para el cliente**: HTML de solo lectura con el plan, generado desde la app, para que el cliente decida qué se aplica; responde fuera de la app. El botón de SharePoint se llama "Guardar plan" → ADR-0030
+- **Decisión y Aplicado en consola**: como la vista SES; Pendiente, Aprobado, Diferido o Rechazado, y la casilla "Por aplicar / Aplicado" con fecha solo en planes aprobados → ADR-0025
 - **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
 - **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
 - **Login AppAdmins**: usuario + código alfanumérico de 6 caracteres por correo (Graph) → ADR-0008, ADR-0010
@@ -48,7 +57,6 @@
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
 - Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva (`12. ASSESMENT INTERLAN`; probada con permiso de edición) → ADR-0015
-- Revisión por el equipo de las plantillas iniciales SES y ESC generadas desde las vistas de ejemplo → ADR-0024
 - Sistema operativo del servidor y despliegue de AppAdmins (el usuario lo definirá)
 - Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)
 - Metodología de desarrollo (SDLC)
@@ -66,3 +74,9 @@
 | 2026-11-26 | La vista SES deja de ir sin modificar: vista base genérica sin datos de cliente (parches reproducibles) + capturador de políticas | ADR-0022 | ADR-0019 (solo vista original) |
 | 2026-11-26 | Se agrega la columna "Observaciones" a todo plan de mejora | ADR-0023 | ADR-0014 (solo campos del plan) |
 | 2026-11-26 | El técnico ya no hace diagnóstico: carga una plantilla JSON de planes por solución y la llena; AppTecnicos pasa a ser un editor común | ADR-0024 | ADR-0022; partes de ADR-0011, ADR-0014, ADR-0018 |
+| 2026-11-27 | La Decisión vuelve a los 4 estados de la vista SES y "Aplicado en consola" pasa a ser una casilla del técnico, solo en planes aprobados | ADR-0025 | ADR-0024 (solo Decisión y aplicado) |
+| 2026-11-27 | "Actual" deja de llenarlo el técnico: viene en la plantilla del cliente (base + valores actuales) y se muestra en rojo sin editar | ADR-0026 | ADR-0024 (solo Actual y plantilla por cliente) |
+| 2026-11-30 | El técnico puede actualizar "Actual" aunque venga en la plantilla; se conserva el valor original y se marca "Actualizado" | ADR-0027 | ADR-0026 (solo Actual de solo lectura) |
+| 2026-11-30 | Repositorio público en GitHub: historial reescrito sin el nombre del cliente, `Documentacion/` fuera de git y lista de términos de clientes local | ADR-0028 | ADR-0012 (solo `Documentacion/`) |
+| 2026-12-02 | Sin plantillas base: el ingeniero genera con IA el plan completo del cliente a partir de capturas y manuales de mejores prácticas | ADR-0029 | ADR-0024 y ADR-0026 (origen de los planes) |
+| 2026-12-02 | Vista para el cliente en HTML de solo lectura; "Publicar" pasa a "Guardar plan" | ADR-0030 | — |
