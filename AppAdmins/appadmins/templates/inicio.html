@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}Clientes{% endblock %}
+{% block ancho %} ancha{% endblock %}
 {% block contenido %}
 <h1>Hola, {{ u.nombre }}</h1>
 <p>{{ rol }}. Elige el cliente.</p>
@@ -10,7 +11,50 @@
   {% endfor %}
 </ul>
 {% else %}
-<div class="aviso">Todavía no tienes clientes asignados. Pide a la jefatura que te asigne una plataforma.</div>
+<div class="aviso">Todavía no tienes clientes{% if u.rol != 'jefe' %} asignados. Pide a la jefatura que te asigne una plataforma{% endif %}.</div>
+{% endif %}
+
+{% if carpeta is not none %}
+<h2>En la carpeta de planes</h2>
+{% if not carpeta.configurada %}
+<div class="aviso error">El servidor no tiene configurada la carpeta de planes (variable <code>APPADMINS_CARPETA_PLANES</code>).</div>
+{% elif not carpeta.clientesNuevos %}
+<p class="nota">No hay clientes nuevos: todos los PlanM de la carpeta pertenecen a clientes ya creados.</p>
+{% endif %}
+{% for c in carpeta.clientesNuevos %}
+<form class="nuevo" data-clave="{{ c.clave }}" novalidate>
+  <h3>{{ c.nombre }}</h3>
+  {% if c.nombres | length > 1 %}<p class="nota">Aparece escrito como: {{ c.nombres | join(' · ') }}</p>{% endif %}
+  <div class="fila">
+    <div><label for="n-{{ c.clave }}">Nombre del cliente</label><input id="n-{{ c.clave }}" name="nombre" value="{{ c.nombre }}" maxlength="120" required></div>
+    <div class="corta"><label for="s-{{ c.clave }}">Sigla</label><input id="s-{{ c.clave }}" name="corto" value="{{ c.sigla }}" maxlength="12" required></div>
+  </div>
+  <table class="equipo">
+    <thead><tr><th>Solución</th><th>Último PlanM</th><th>Analista</th><th>Administrador</th><th>CSM</th></tr></thead>
+    <tbody>
+    {% for s in c.soluciones %}
+      <tr data-solucion="{{ s.solucion }}">
+        <td><b>{{ s.solucion }}</b><br><small>{{ s.solucionNombre }}</small></td>
+        <td><small>{{ s.generadoEn[:10] }} · {{ s.tecnico }}</small></td>
+        {% for campo, rol_eq in [('analyst', 'analista'), ('admin', 'admin'), ('csm', 'csm')] %}
+        <td><select name="{{ campo }}" aria-label="{{ campo }} de {{ s.solucion }}">
+          <option value="">Elegir…</option>
+          {% for n in equipo.get(rol_eq, []) %}<option{% if rol_eq == 'analista' and n == s.tecnico %} selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select></td>
+        {% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button type="submit">Crear cliente e importar sus planes</button>
+  <div class="aviso" role="status" aria-live="polite" hidden></div>
+</form>
+{% endfor %}
+{% if carpeta.errores %}
+<details class="errores"><summary>{{ carpeta.errores | length }} archivo(s) de la carpeta con error (no se usan)</summary>
+  <ul>{% for e in carpeta.errores %}<li><code>{{ e.archivo }}</code>: {{ e.error }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
 {% endif %}
 <button type="button" class="secundario" id="salir">Salir</button>
 {% endblock %}

@@ -6,7 +6,7 @@ import json
 from flask import Blueprint, abort, g, redirect, render_template, url_for
 from markupsafe import Markup
 
-from . import control, db
+from . import control, db, planm
 from .seguridad import login_requerido, permiso_requerido, token_csrf
 
 bp = Blueprint("web", __name__)
@@ -33,10 +33,19 @@ def inicio():
                 plats = control.plataformas(con, c["id"])
                 clientes.append({**dict(c), "plataformas": sorted(
                     p.get("short") or pid for pid, p in plats.items() if scope == control.TODOS or pid in scope)})
-    if len(clientes) == 1:
+    carpeta_info, equipo = None, {}
+    if g.usuario["rol"] == "jefe":
+        carpeta_info = planm.clientes_nuevos(con)
+        for r in con.execute("SELECT nombre, rol FROM usuario WHERE activo = 1 ORDER BY nombre"):
+            equipo.setdefault(r["rol"], []).append(r["nombre"])
+        for c in carpeta_info["clientesNuevos"]:
+            palabras = [w for w in c["nombre"].split() if len(w) > 2] or c["nombre"].split()
+            c["sigla"] = "".join(w[0] for w in palabras).upper()[:12] if len(palabras) > 1 else c["nombre"][:12].upper()
+    hay_pendientes = bool(carpeta_info and (carpeta_info["clientesNuevos"] or carpeta_info["errores"]))
+    if len(clientes) == 1 and not hay_pendientes:
         return redirect(url_for("web.cliente", cid=clientes[0]["id"]))
     return render_template("inicio.html", u=g.usuario, rol=db.ROLES.get(g.usuario["rol"]),
-                           clientes=clientes, csrf=token_csrf())
+                           clientes=clientes, carpeta=carpeta_info, equipo=equipo, csrf=token_csrf())
 
 
 @bp.get("/clientes/<cid>")

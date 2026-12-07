@@ -9,7 +9,7 @@
 </head>
 <body>
 <main class="centro">
-  <section class="tarjeta">
+  <section class="tarjeta{% block ancho %}{% endblock %}">
     <img class="logo claro" src="{{ url_for('static', filename='img/logo-light.png') }}" alt="Interlan">
     <img class="logo oscuro" src="{{ url_for('static', filename='img/logo-dark.png') }}" alt="Interlan">
     {% block contenido %}{% endblock %}

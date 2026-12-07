@@ -122,6 +122,17 @@
     },
     db,
     async salir() { await pedir('DELETE', '/api/v1/sesiones/actual'); },
+    /** Llamada a la API de AppAdmins: devuelve `data` o lanza un Error con el mensaje del servidor. */
+    async api(metodo, ruta, cuerpo) {
+      const r = await pedir(metodo, ruta, cuerpo);
+      if (!r.ok) throw await errorDe(r);
+      return (await r.json()).data;
+    },
+    /** Trae ya los cambios del servidor (después de importar o sincronizar). */
+    async refrescar() {
+      if (pendiente) { try { await pendiente; } catch (e) { /* se reintenta abajo */ } }
+      await consultar();
+    },
   };
 
   // Lo que la vista esperaba del bloque de datos incrustado, ahora desde el servidor.
