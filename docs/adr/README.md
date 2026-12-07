@@ -18,12 +18,12 @@
 | [0008](0008-login-usuario-y-codigo-por-correo.md) | Login con usuario + código alfanumérico por correo (AppAdmins) | Aceptado | 2026-11-25 | Reemplaza a ADR-0004 |
 | [0009](0009-git-ramas-y-commits.md) | GitHub Flow, Conventional Commits y SemVer | Aceptado | 2026-11-25 | — |
 | [0010](0010-envio-correo-microsoft-graph.md) | Enviar correos con Microsoft Graph API | Aceptado | 2026-11-25 | — |
-| [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado (vista de AppTecnicos reemplazada) | 2026-11-25 | Reemplaza a ADR-0005; vista de AppTecnicos reemplazada por ADR-0024 |
+| [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado (vista de AppTecnicos y alcance de AppAdmins reemplazados) | 2026-11-25 | Reemplaza a ADR-0005; vista de AppTecnicos reemplazada por ADR-0024; AppAdmins por ADR-0031 |
 | [0012](0012-monorepo-apptecnicos-y-appadmins.md) | Monorepo para AppTecnicos y AppAdmins | Aceptado (`Documentacion/` fuera del repositorio) | 2026-11-25 | `Documentacion/` fuera del repositorio por ADR-0028 |
-| [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado | 2026-11-25 | Reemplaza a ADR-0003 |
+| [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado (SQLite también guarda el seguimiento) | 2026-11-25 | Reemplaza a ADR-0003; uso de SQLite ampliado por ADR-0031 |
 | [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre y campos reemplazados) | 2026-11-25 | Nombre reemplazado por ADR-0017; campos ampliados por ADR-0023; origen de planes por ADR-0024 |
 | [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (prueba superada; falta permiso "solo agregar" con TI) | 2026-11-26 | — |
-| [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado | 2026-11-25 | Reemplaza a ADR-0007 |
+| [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado (roles y modo verificación reemplazados) | 2026-11-25 | Reemplaza a ADR-0007; roles y edición por ADR-0031 |
 | [0017](0017-nombre-archivo-con-anio-de-4-digitos.md) | Nombre del archivo con año de 4 dígitos (`ddmmaaaa`) | Aceptado | 2026-11-26 | Reemplaza la sección de nombre de ADR-0014 |
 | [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado (solución desde plantilla) | 2026-11-26 | Solución desde la plantilla por ADR-0024 |
 | [0019](0019-apptecnicos-construccion-y-distribucion.md) | AppTecnicos: un solo HTML construido y distribución manual | Aceptado (nombre y "original sin modificar" reemplazados) | 2026-11-26 | Nombre reemplazado por ADR-0020 → ADR-0021; vista base por ADR-0022 |
@@ -38,11 +38,12 @@
 | [0028](0028-repositorio-publico-en-github-sin-datos-de-clientes.md) | Repositorio público en GitHub, sin datos de clientes | Aceptado | 2026-11-30 | Reemplaza parte de ADR-0012 |
 | [0029](0029-plan-del-cliente-generado-con-ia-sin-plantillas-base.md) | El ingeniero genera con IA el plan completo del cliente, sin plantillas base | Aceptado | 2026-12-02 | Reemplaza parte de ADR-0024 y ADR-0026 |
 | [0030](0030-vista-para-el-cliente-y-guardar-plan.md) | Vista para el cliente en HTML de solo lectura y botón "Guardar plan" | Aceptado | 2026-12-02 | — |
+| [0031](0031-appadmins-vista-control-completa-con-edicion.md) | AppAdmins: vista Control completa, con edición y portafolio por cliente | Aceptado | 2026-12-07 | Reemplaza partes de ADR-0011, ADR-0013 y ADR-0016 |
 
 ## Decisiones vigentes (resumen)
-- **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control en solo lectura → ADR-0011, ADR-0024
+- **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control completa y editable, en versión genérica sin datos de clientes, portafolio por cliente desde los `PlanM` y reglas por rol comprobadas en el servidor → ADR-0011, ADR-0024, ADR-0031
 - **Repositorio**: monorepo (`AppTecnicos/`, `AppAdmins/`, `shared/`, `docs/adr/`), GitHub Flow + Conventional Commits, tags por app → ADR-0012, ADR-0009; público en GitHub, sin datos de clientes: `Documentacion/` y la lista local de términos de clientes (`*.local.txt`) fuera de git, sin CI/CD por ahora → ADR-0028
-- **Datos**: planes como JSON en SharePoint; SQLite solo para usuarios, permisos y bitácora de AppAdmins → ADR-0013
+- **Datos**: planes como JSON en SharePoint (fuente del contenido y de lo que registró el técnico); SQLite para usuarios, permisos, bitácora y el seguimiento de AppAdmins (etapas, QA, revisiones, estados de ejecución, horas) → ADR-0013, ADR-0031
 - **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con los planes llenados + origen de la plantilla + hash → ADR-0014, ADR-0017, ADR-0024
 - **Columnas del plan** (todas las soluciones): ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola, Observaciones → ADR-0023
 - **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected` → ADR-0015
@@ -53,7 +54,8 @@
 - **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
 - **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
 - **Login AppAdmins**: usuario + código alfanumérico de 6 caracteres por correo (Graph) → ADR-0008, ADR-0010
-- **Roles AppAdmins**: Admin, CSM, Auditor; solo verificación; CSM limitado a clientes/soluciones asignados → ADR-0016
+- **Roles AppAdmins**: Jefe de Customer Success (también gestiona usuarios), CSM, Analista (= el técnico del `PlanM`), Administrador de la plataforma (decisión del cliente, sincronización y Verificado) y Auditor (solo lectura); permisos por rol con excepciones por usuario y alcance por cliente/plataforma → ADR-0016, ADR-0031
+- **Decisión del cliente en AppAdmins**: llega del `PlanM` y el administrador de la plataforma puede corregirla, con historial y bitácora → ADR-0031
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
 - Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva (`12. ASSESMENT INTERLAN`; probada con permiso de edición) → ADR-0015
