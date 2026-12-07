@@ -9,7 +9,7 @@
 | ADR | Título | Estado | Fecha | Reemplaza / Reemplazado por |
 |---|---|---|---|---|
 | [0001](0001-registrar-decisiones-de-arquitectura.md) | Registrar las decisiones de arquitectura mediante ADR | Aceptado | 2026-11-25 | — |
-| [0002](0002-stack-python-flask.md) | Usar Python 3.11 + Flask 3.1 como backend | Aceptado | 2026-11-25 | — |
+| [0002](0002-stack-python-flask.md) | Usar Python 3.11 + Flask 3.1 como backend | Aceptado (servidor Windows) | 2026-11-25 | Sistema operativo definido por ADR-0033 |
 | [0003](0003-base-de-datos-sqlite.md) | Usar SQLite como base de datos | Reemplazado | 2026-11-25 | Reemplazado por ADR-0013 |
 | [0004](0004-login-usuario-y-totp.md) | Login con usuario + código TOTP | Reemplazado | 2026-11-25 | Reemplazado por ADR-0008 |
 | [0005](0005-servir-dashboards-originales.md) | Flask sirve los dashboards originales | Reemplazado | 2026-11-25 | Reemplazado por ADR-0011 |
@@ -40,6 +40,7 @@
 | [0030](0030-vista-para-el-cliente-y-guardar-plan.md) | Vista para el cliente en HTML de solo lectura y botón "Guardar plan" | Aceptado | 2026-12-02 | — |
 | [0031](0031-appadmins-vista-control-completa-con-edicion.md) | AppAdmins: vista Control completa, con edición y portafolio por cliente | Aceptado (gestión de usuarios ampliada) | 2026-12-07 | Reemplaza partes de ADR-0011, ADR-0013 y ADR-0016; gestión de usuarios por ADR-0032 |
 | [0032](0032-admin-de-appadmins-y-secreto-graph-en-windows.md) | Rol Administrador de AppAdmins, login solo con código por Graph y secreto en el Administrador de credenciales de Windows | Aceptado | 2026-12-07 | Reemplaza partes de ADR-0008, ADR-0010 y ADR-0031 |
+| [0033](0033-servidor-windows-con-waitress.md) | El servidor de AppAdmins es Windows, con Waitress | Aceptado | 2026-12-07 | Completa ADR-0002 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control completa y editable, en versión genérica sin datos de clientes, portafolio por cliente desde los `PlanM` y reglas por rol comprobadas en el servidor → ADR-0011, ADR-0024, ADR-0031
@@ -53,14 +54,14 @@
 - **Vista para el cliente**: HTML de solo lectura con el plan, generado desde la app, para que el cliente decida qué se aplica; responde fuera de la app. El botón de SharePoint se llama "Guardar plan" → ADR-0030
 - **Decisión y Aplicado en consola**: como la vista SES; Pendiente, Aprobado, Diferido o Rechazado, y la casilla "Por aplicar / Aplicado" con fecha solo en planes aprobados → ADR-0025
 - **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
-- **Stack servidor**: Python 3.11 + Flask 3.1 → ADR-0002
+- **Stack servidor**: Python 3.11 + Flask 3.1; servidor Windows con Waitress detrás de un reverse proxy con TLS, ejecutado con una cuenta de servicio dedicada → ADR-0002, ADR-0033
 - **Login AppAdmins**: solo usuario + código de un solo uso de 6 caracteres enviado al correo con Microsoft Graph; sin contraseñas. Secreto de la aplicación de Entra en el Administrador de credenciales de Windows de la cuenta del servicio → ADR-0008, ADR-0010, ADR-0032
 - **Roles AppAdmins**: Jefe de Customer Success (también gestiona usuarios), CSM, Analista (= el técnico del `PlanM`), Administrador de la plataforma (decisión del cliente, sincronización y Verificado), Auditor (solo lectura) y Administrador de AppAdmins (solo gestiona usuarios, no ve clientes); solo Jefe y Administrador de AppAdmins crean usuarios; permisos por rol con excepciones por usuario y alcance por cliente/plataforma → ADR-0016, ADR-0031, ADR-0032
 - **Decisión del cliente en AppAdmins**: llega del `PlanM` y el administrador de la plataforma puede corregirla, con historial y bitácora → ADR-0031
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
 - Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva (`12. ASSESMENT INTERLAN`; probada con permiso de edición) → ADR-0015
-- Sistema operativo del servidor y despliegue de AppAdmins (el usuario lo definirá)
+- Despliegue de AppAdmins en el servidor Windows: reverse proxy con TLS y registro de Waitress como servicio (con TI) → ADR-0033
 - Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)
 - Metodología de desarrollo (SDLC)
 
