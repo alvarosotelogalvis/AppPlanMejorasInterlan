@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block contenido %}
+<h1>Control de planes de mejora</h1>
+<p>Entra con tu usuario y el código que te llega al correo.</p>
+{% if vencida %}<div class="aviso">Tu sesión venció. Entra de nuevo.</div>{% endif %}
+
+<form id="fUsuario" novalidate>
+  <label for="usuario">Usuario</label>
+  <input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required autofocus>
+  <button type="submit">Enviar código</button>
+</form>
+
+<form id="fCodigo" novalidate hidden>
+  <label for="codigo">Código de 6 caracteres</label>
+  <input id="codigo" name="codigo" class="codigo" autocomplete="one-time-code" maxlength="7" required>
+  <button type="submit">Entrar</button>
+  <button type="button" class="secundario" id="otroCodigo">Pedir otro código</button>
+</form>
+
+<div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+{% endblock %}

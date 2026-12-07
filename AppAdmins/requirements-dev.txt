@@ -1,0 +1,2 @@
+# Desarrollo y pruebas de AppAdmins (las pruebas usan unittest)
+-r requirements.txt
