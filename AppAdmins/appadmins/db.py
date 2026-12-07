@@ -17,6 +17,7 @@ ROLES = {
     "analista": "Analista de ciberseguridad",
     "admin": "Administrador de la plataforma",
     "auditor": "Auditor",
+    "admin_app": "Administrador de AppAdmins",
 }
 
 PERMISOS = {
@@ -34,6 +35,8 @@ ROL_PERMISOS = {
     "analista": {"planes.listar", "planes.cargar", "datos.exportar"},
     "admin": {"planes.listar", "planes.cargar", "planes.sincronizar", "datos.exportar"},
     "auditor": {"planes.listar", "planes.cargar", "datos.exportar", "auditoria.ver"},
+    # Solo gestiona usuarios y permisos; no ve clientes ni planes (ADR-0032).
+    "admin_app": {"usuarios.gestionar"},
 }
 
 

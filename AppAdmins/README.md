@@ -1,8 +1,8 @@
 # AppAdmins
 
-Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
+Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Se entra solo con el usuario y un código de un solo uso que llega al correo, enviado con Microsoft Graph: no hay contraseñas (ADR-0008, ADR-0032). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
 
-**Estado: v0.4.0, iteraciones 1 a 4 completas.** Falta lo que depende de TI (ver «Producción»).
+**Estado: v0.5.0, iteraciones 1 a 4 completas.** Falta lo que depende de TI (ver «Producción»).
 
 | Iteración | Contenido | Estado |
 |---|---|---|
@@ -21,6 +21,7 @@ Control de planes de mejora en el servidor, para el Jefe de Customer Success, CS
 | `appadmins/seguridad.py` | Sesión, CSRF, permisos, respuestas JSON, cabeceras de seguridad |
 | `appadmins/correo.py` | Envío del código: interfaz y proveedor de consola (desarrollo) |
 | `appadmins/graph.py` | Microsoft Graph: token de aplicación, reintentos, envío del código y lectura de los PlanM en SharePoint |
+| `appadmins/credenciales_windows.py` | Lectura del secreto de Graph en el Administrador de credenciales de Windows |
 | `appadmins/usuarios.py` | API de gestión de usuarios (Jefe) |
 | `appadmins/auditoria.py` | API de consulta y exportación de la bitácora |
 | `appadmins/bitacora.py` | Bitácora de auditoría (solo agregar) |
@@ -89,11 +90,11 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 - La bitácora no se puede modificar ni borrar (triggers de SQLite) y nunca guarda códigos.
 
 ## Usuarios y bitácora
-- **Usuarios** (`/usuarios`, permiso `usuarios.gestionar`, el Jefe): crear, cambiar nombre, correo, rol y estado, desbloquear y excepciones a los permisos del rol (conceder o quitar; quitar prevalece).
+- **Usuarios** (`/usuarios`, permiso `usuarios.gestionar`): solo el Jefe y el **Administrador de AppAdmins** (rol que solo gestiona usuarios y no ve clientes, planes ni bitácora, ADR-0032) crean usuarios. crear, cambiar nombre, correo, rol y estado, desbloquear y excepciones a los permisos del rol (conceder o quitar; quitar prevalece).
   - Cambiar el nombre actualiza las asignaciones y los registros de la persona en la vista Control.
   - Cambiar el rol o desactivar a alguien con plataformas asignadas se bloquea hasta reasignarlas, para que la vista no quede inconsistente.
   - Nadie puede cambiar su propio rol, desactivarse ni quitarse la gestión de usuarios, y siempre queda al menos un Jefe activo.
-  - El comando `crear-usuario` queda solo para el primer Jefe.
+  - El comando `crear-usuario` queda solo para el primer Jefe o Administrador de AppAdmins.
 - **Bitácora** (`/bitacora`, permiso `auditoria.ver`, Jefe y Auditor): filtros por fechas, usuario, acción y referencia; 50 registros por página; detalle con los valores de antes y después; exportación a CSV (hasta 10 000 filas, queda registrada).
 
 ## PlanM: portafolio por cliente y sincronización
@@ -124,11 +125,16 @@ Servidor: `python AppAdmins/servir.py` (Waitress) detrás del reverse proxy con 
 
 ### Qué pedir a TI (una sola solicitud)
 1. **Servidor** y su sistema operativo (ADR-0002, pendiente).
-2. **Registro de la aplicación en Microsoft Entra** (un solo inquilino), con certificado:
+2. **Registro de la aplicación en Microsoft Entra** (un solo inquilino), con un **secreto de cliente** (y su fecha de vencimiento):
    - permiso de aplicación `Mail.Send`, **limitado al buzón remitente** con RBAC for Applications de Exchange Online (ADR-0010);
    - permiso de aplicación `Sites.Selected`, con acceso de **solo lectura** concedido sobre el sitio de la carpeta de planes (ADR-0015).
 3. **Buzón remitente** para los códigos (por ejemplo `no-reply-planes@…`).
 4. **Ids de SharePoint**: sitio (`host,guid,guid`), biblioteca (drive) y ruta de la carpeta de planes.
 5. **Permiso de solo agregar** para el grupo de técnicos en la carpeta (ADR-0015, pendiente desde la prueba de AppTecnicos).
 
-Con eso se configuran `APPADMINS_CORREO=graph`, `APPADMINS_FUENTE=graph` y las variables `APPADMINS_GRAPH_*`, `APPADMINS_CORREO_REMITENTE` y `APPADMINS_SP_*`. Graph está probado con respuestas simuladas (reintentos, `Retry-After`, paginación, caché por `eTag`); la primera prueba real se hace con esas credenciales.
+Con eso:
+1. Con la **misma cuenta de Windows que ejecuta el servicio**, guarda el secreto: `flask --app appadmins guardar-secreto-graph`. Queda en el Administrador de credenciales como `AppAdmins/Graph`; el comando lo pide oculto y no queda en el historial (no uses `cmdkey /pass:`).
+2. Configura `APPADMINS_CORREO=graph`, `APPADMINS_FUENTE=graph`, `APPADMINS_GRAPH_TENANT_ID`, `APPADMINS_GRAPH_CLIENT_ID`, `APPADMINS_GRAPH_SECRETO_WINCRED=AppAdmins/Graph`, `APPADMINS_CORREO_REMITENTE` y `APPADMINS_SP_*`.
+3. Antes de que venza el secreto en Entra, crea uno nuevo y vuelve a guardarlo con el mismo comando.
+
+Si la credencial no existe para esa cuenta, la app no arranca y lo indica. Graph está probado con respuestas simuladas (reintentos, `Retry-After`, paginación, caché por `eTag`); la primera prueba real se hace con esas credenciales.

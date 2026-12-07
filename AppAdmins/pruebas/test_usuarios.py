@@ -133,6 +133,40 @@ class Usuarios(Base):
         self.assertEqual(d["despues"]["correo"], "carla2@ejemplo.test")
 
 
+class AdministradorDeAppAdmins(Base):
+    """Rol que solo gestiona usuarios y permisos (ADR-0032); el Jefe también puede."""
+
+    def setUp(self):
+        super().setUp()
+        self.crear_usuario("admin.app", "admin_app")
+
+    def test_gestiona_usuarios(self):
+        r = self.llamar("admin.app", "POST", "/api/v1/usuarios",
+                        {"usuario": "otro.jefe", "nombre": "Otro Jefe", "correo": "oj@ejemplo.test", "rol": "jefe"})
+        self.assertEqual(r.status_code, 201, r.get_json())
+        self.assertEqual(self.llamar("admin.app", "PATCH", f"/api/v1/usuarios/{self.uid('carla.csm')}",
+                                     {"correo": "c@ejemplo.test"}).status_code, 200)
+        # El Jefe sigue pudiendo
+        self.assertEqual(self.llamar("jefe.demo", "GET", "/api/v1/usuarios").status_code, 200)
+
+    def test_no_ve_clientes_planes_ni_bitacora(self):
+        c, _ = self.como("admin.app")
+        self.assertEqual(c.get("/api/v1/clientes").status_code, 403)
+        self.assertEqual(c.get("/api/v1/clientes/demo/control").status_code, 403)
+        self.assertEqual(c.get("/clientes/demo").status_code, 403)
+        self.assertEqual(c.get("/api/v1/bitacora").status_code, 403)
+        html = c.get("/").get_data(as_text=True)
+        self.assertIn('href="/usuarios"', html)
+        self.assertNotIn("/clientes/demo", html)
+        self.assertNotIn("Elige el cliente", html)
+
+    def test_no_aparece_en_el_equipo_de_la_vista_control(self):
+        c, _ = self.como("jefe.demo")
+        html = c.get("/clientes/demo").get_data(as_text=True)
+        arranque = json.loads(html.split('id="arranque">')[1].split("</script>")[0])
+        self.assertNotIn("admin_app", {u["rol"] for u in arranque["usuarios"]})
+
+
 class Bitacora(Base):
     def test_auditor_consulta_filtra_y_pagina(self):
         for _ in range(3):

@@ -3,14 +3,16 @@
 {% block ancho %} ancha{% endblock %}
 {% block contenido %}
 <h1>Hola, {{ u.nombre }}</h1>
-<p>{{ rol }}. Elige el cliente.</p>
+<p>{{ rol }}.{% if 'planes.listar' in permisos %} Elige el cliente.{% endif %}</p>
 {% if 'usuarios.gestionar' in permisos or 'auditoria.ver' in permisos %}
 <nav class="accesos">
   {% if 'usuarios.gestionar' in permisos %}<a href="{{ url_for('web.usuarios') }}">Usuarios</a>{% endif %}
   {% if 'auditoria.ver' in permisos %}<a href="{{ url_for('web.bitacora_pagina') }}">Bitácora</a>{% endif %}
 </nav>
 {% endif %}
-{% if clientes %}
+{% if 'planes.listar' not in permisos %}
+{# Administrador de AppAdmins: solo gestiona usuarios #}
+{% elif clientes %}
 <ul class="clientes">
   {% for c in clientes %}
   <li><a href="{{ url_for('web.cliente', cid=c.id) }}"><b>{{ c.nombre }}</b><span>{{ c.plataformas | join(' · ') or 'Sin plataformas' }}</span></a></li>

@@ -1,6 +1,7 @@
 """Microsoft Graph: envío del código por correo (ADR-0010) y lectura de los PlanM en SharePoint (ADR-0015).
 
-- Autenticación de aplicación (client credentials) con `msal`; credencial de certificado (preferida) o secreto.
+- Autenticación de aplicación (client credentials) con `msal`. El secreto se guarda en el Administrador de
+  credenciales de Windows (ADR-0032); también admite certificado.
 - Timeout de 10 s; reintentos con espera exponencial solo ante 429 y 5xx, respetando Retry-After; máximo 3 intentos.
 - `Mail.Send` limitado por TI a un solo buzón remitente (RBAC for Applications de Exchange Online).
 - `Sites.Selected` de solo lectura sobre el sitio de la carpeta de planes.
@@ -40,12 +41,20 @@ class ConfigGraph:
     cert_huella: str | None = None
 
     @classmethod
-    def desde(cls, cfg: dict) -> "ConfigGraph":
-        c = cls(cfg.get("GRAPH_TENANT_ID") or "", cfg.get("GRAPH_CLIENT_ID") or "", cfg.get("GRAPH_CLIENT_SECRET") or None,
+    def desde(cls, cfg: dict, leer_credencial=None) -> "ConfigGraph":
+        """Origen del secreto, en orden: Administrador de credenciales de Windows (ADR-0032), certificado,
+        variable de entorno."""
+        secreto = cfg.get("GRAPH_CLIENT_SECRET") or None
+        destino = cfg.get("GRAPH_SECRETO_WINCRED")
+        if destino:
+            if leer_credencial is None:
+                from .credenciales_windows import leer as leer_credencial
+            secreto = leer_credencial(destino)
+        c = cls(cfg.get("GRAPH_TENANT_ID") or "", cfg.get("GRAPH_CLIENT_ID") or "", secreto,
                 cfg.get("GRAPH_CERT_RUTA") or None, cfg.get("GRAPH_CERT_HUELLA") or None)
         faltan = [n for n, v in (("APPADMINS_GRAPH_TENANT_ID", c.tenant), ("APPADMINS_GRAPH_CLIENT_ID", c.client_id)) if not v]
         if not c.secreto and not (c.cert_ruta and c.cert_huella):
-            faltan.append("APPADMINS_GRAPH_CERT_RUTA y APPADMINS_GRAPH_CERT_HUELLA (o APPADMINS_GRAPH_CLIENT_SECRET)")
+            faltan.append("APPADMINS_GRAPH_SECRETO_WINCRED (o APPADMINS_GRAPH_CERT_RUTA y APPADMINS_GRAPH_CERT_HUELLA)")
         if faltan:
             raise ValueError("Falta configurar Microsoft Graph: " + ", ".join(faltan))
         return c

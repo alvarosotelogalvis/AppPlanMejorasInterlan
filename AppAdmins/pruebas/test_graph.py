@@ -11,7 +11,7 @@ from pathlib import Path
 
 from base import PruebaApp
 
-from appadmins import config, create_app, graph
+from appadmins import config, create_app, credenciales_windows, graph
 from appadmins.correo import MensajeCodigo
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -84,6 +84,37 @@ class Cliente(unittest.TestCase):
             graph.ConfigGraph.desde({"GRAPH_TENANT_ID": "t"})
         self.assertEqual(graph.ConfigGraph.desde({"GRAPH_TENANT_ID": "t", "GRAPH_CLIENT_ID": "c",
                                                   "GRAPH_CERT_RUTA": "x.pem", "GRAPH_CERT_HUELLA": "AB"}).cert_huella, "AB")
+
+
+class SecretoEnWindows(unittest.TestCase):
+    """El secreto de la aplicación se lee del Administrador de credenciales de Windows (ADR-0032)."""
+
+    def test_config_usa_la_credencial(self):
+        leidas = []
+        c = graph.ConfigGraph.desde({"GRAPH_TENANT_ID": "t", "GRAPH_CLIENT_ID": "c", "GRAPH_CLIENT_SECRET": "de-entorno",
+                                     "GRAPH_SECRETO_WINCRED": "AppAdmins/Graph"},
+                                    leer_credencial=lambda d: leidas.append(d) or "de-windows")
+        self.assertEqual(c.secreto, "de-windows")
+        self.assertEqual(leidas, ["AppAdmins/Graph"])
+
+    @unittest.skipUnless(credenciales_windows.disponible(), "Solo en Windows")
+    def test_guardar_leer_y_borrar_en_windows(self):
+        destino = "AppAdmins/Prueba-" + __import__("secrets").token_hex(4)
+        self.addCleanup(credenciales_windows.borrar, destino)
+        credenciales_windows.guardar(destino, "prueba", "s3cr3to~con.signos_ñ")
+        self.assertEqual(credenciales_windows.leer(destino), "s3cr3to~con.signos_ñ")
+        credenciales_windows.borrar(destino)
+        with self.assertRaises(credenciales_windows.SecretoNoDisponible):
+            credenciales_windows.leer(destino)
+
+    @unittest.skipUnless(credenciales_windows.disponible(), "Solo en Windows")
+    def test_sin_la_credencial_la_app_no_arranca(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        with self.assertRaises(config.ConfigError) as e:
+            create_app({"ENTORNO": "pruebas", "SECRET_KEY": "s" * 32, "CORREO": "graph", "BASE_DATOS": str(Path(tmp.name) / "x.db"),
+                        "GRAPH_TENANT_ID": "t", "GRAPH_CLIENT_ID": "c", "GRAPH_SECRETO_WINCRED": "AppAdmins/NoExiste-xyz"})
+        self.assertIn("guardar-secreto-graph", str(e.exception))
 
 
 class Correo(unittest.TestCase):

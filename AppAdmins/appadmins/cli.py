@@ -26,7 +26,7 @@ def instalar(app: Flask) -> None:
     @click.option("--correo", required=True)
     @click.option("--rol", required=True, type=click.Choice(sorted(db.ROLES)))
     def crear_usuario(usuario: str, nombre: str, correo: str, rol: str):
-        """Registra un usuario. Para el primer Jefe; después se gestionan desde la app."""
+        """Registra un usuario. Para el primer Jefe o Administrador de AppAdmins; después se gestionan desde la app."""
         if not re.match(r"^[A-Za-z0-9._-]{1,64}$", usuario):
             raise click.BadParameter("Solo letras, números, punto, guion y guion bajo (máx. 64).", param_hint="--usuario")
         if not RE_CORREO.match(correo):
@@ -44,6 +44,22 @@ def instalar(app: Flask) -> None:
         bitacora.registrar("usuario.creado", ref=usuario, detalle={"rol": rol, "origen": "cli"},
                            usuario={"id": None, "usuario": "cli"})
         click.echo(f"Usuario '{usuario}' creado con rol {db.ROLES[rol]}.")
+
+    @app.cli.command("guardar-secreto-graph")
+    @click.option("--destino", default="AppAdmins/Graph", show_default=True,
+                  help="Nombre de la credencial en el Administrador de credenciales de Windows.")
+    def guardar_secreto_graph(destino: str):
+        """Guarda el secreto de la aplicación de Entra en el Administrador de credenciales de Windows (ADR-0032).
+
+        Ejecútalo con la misma cuenta de Windows que ejecuta el servicio de AppAdmins. El secreto se escribe
+        oculto: no queda en el historial de la consola (a diferencia de `cmdkey /pass:`).
+        """
+        from . import credenciales_windows as cw
+        if not cw.disponible():
+            raise click.ClickException("El Administrador de credenciales solo existe en Windows.")
+        secreto = click.prompt("Secreto de la aplicación (no se muestra)", hide_input=True, confirmation_prompt=True)
+        cw.guardar(destino, app.config.get("GRAPH_CLIENT_ID") or "AppAdmins", secreto.strip())
+        click.echo(f"Secreto guardado en la credencial «{destino}». Configura APPADMINS_GRAPH_SECRETO_WINCRED={destino}.")
 
     @app.cli.command("cargar-demo")
     def cargar_demo():

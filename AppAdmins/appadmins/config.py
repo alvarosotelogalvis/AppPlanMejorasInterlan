@@ -66,6 +66,8 @@ def cargar(instance_path: str, extra: dict | None = None) -> dict:
         "GRAPH_CERT_RUTA": env.get("APPADMINS_GRAPH_CERT_RUTA", ""),
         "GRAPH_CERT_HUELLA": env.get("APPADMINS_GRAPH_CERT_HUELLA", ""),
         "GRAPH_CLIENT_SECRET": env.get("APPADMINS_GRAPH_CLIENT_SECRET", ""),
+        # Nombre de la credencial del Administrador de credenciales de Windows con el secreto (ADR-0032).
+        "GRAPH_SECRETO_WINCRED": env.get("APPADMINS_GRAPH_SECRETO_WINCRED", ""),
         "CORREO_REMITENTE": env.get("APPADMINS_CORREO_REMITENTE", ""),
         "SP_SITIO_ID": env.get("APPADMINS_SP_SITIO_ID", ""),
         "SP_UNIDAD_ID": env.get("APPADMINS_SP_UNIDAD_ID", ""),
