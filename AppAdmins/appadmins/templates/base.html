@@ -16,6 +16,7 @@
     <div class="pie">AppAdmins v{{ version }}</div>
   </section>
 </main>
-<script src="{{ url_for('static', filename='appadmins.js') }}"></script>
+<script src="{{ url_for('static', filename='appadmins.js', v=version) }}"></script>
+{% block scripts %}{% endblock %}
 </body>
 </html>

@@ -42,10 +42,11 @@ def inicio():
             palabras = [w for w in c["nombre"].split() if len(w) > 2] or c["nombre"].split()
             c["sigla"] = "".join(w[0] for w in palabras).upper()[:12] if len(palabras) > 1 else c["nombre"][:12].upper()
     hay_pendientes = bool(carpeta_info and (carpeta_info["clientesNuevos"] or carpeta_info["errores"]))
-    if len(clientes) == 1 and not hay_pendientes:
+    tiene_accesos = bool({"usuarios.gestionar", "auditoria.ver"} & g.permisos)
+    if len(clientes) == 1 and not hay_pendientes and not tiene_accesos:
         return redirect(url_for("web.cliente", cid=clientes[0]["id"]))
     return render_template("inicio.html", u=g.usuario, rol=db.ROLES.get(g.usuario["rol"]),
-                           clientes=clientes, carpeta=carpeta_info, equipo=equipo, csrf=token_csrf())
+                           clientes=clientes, carpeta=carpeta_info, equipo=equipo, permisos=g.permisos, csrf=token_csrf())
 
 
 @bp.get("/clientes/<cid>")
@@ -68,6 +69,18 @@ def cliente(cid: str):
     }
     html = render_template("control.html", cliente=dict(c), arranque=_json_seguro(arranque))
     return html, 200, {"Content-Security-Policy": CSP_CONTROL}
+
+
+@bp.get("/usuarios")
+@permiso_requerido("usuarios.gestionar")
+def usuarios():
+    return render_template("usuarios.html", csrf=token_csrf())
+
+
+@bp.get("/bitacora")
+@permiso_requerido("auditoria.ver")
+def bitacora_pagina():
+    return render_template("bitacora.html", csrf=token_csrf())
 
 
 @bp.get("/entrar")

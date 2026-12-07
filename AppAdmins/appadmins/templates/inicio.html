@@ -4,6 +4,12 @@
 {% block contenido %}
 <h1>Hola, {{ u.nombre }}</h1>
 <p>{{ rol }}. Elige el cliente.</p>
+{% if 'usuarios.gestionar' in permisos or 'auditoria.ver' in permisos %}
+<nav class="accesos">
+  {% if 'usuarios.gestionar' in permisos %}<a href="{{ url_for('web.usuarios') }}">Usuarios</a>{% endif %}
+  {% if 'auditoria.ver' in permisos %}<a href="{{ url_for('web.bitacora_pagina') }}">Bitácora</a>{% endif %}
+</nav>
+{% endif %}
 {% if clientes %}
 <ul class="clientes">
   {% for c in clientes %}

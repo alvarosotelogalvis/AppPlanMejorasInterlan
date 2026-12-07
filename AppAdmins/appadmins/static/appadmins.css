@@ -51,3 +51,29 @@ table.equipo small{color:var(--muted)}
 select{width:100%;padding:7px 8px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit}
 @media (max-width:720px){table.equipo thead{display:none}table.equipo tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}table.equipo td{border:0;padding:0}}
 details.errores{margin:0 0 14px;font-size:13px;color:var(--danger)}details.errores ul{margin:6px 0 0;padding-left:18px;color:var(--ink-2)}
+.accesos{display:flex;gap:8px;margin:0 0 16px}
+.accesos a,.boton{display:inline-flex;align-items:center;justify-content:center;padding:9px 14px;border:1px solid var(--line-2);border-radius:8px;color:var(--accent);text-decoration:none;font-weight:700;font-size:14px;background:var(--surface)}
+.migas{margin:0 0 6px;font-size:13px}.migas a{color:var(--accent)}
+details.usuario{border:1px solid var(--line);border-radius:10px;margin:0 0 8px;background:var(--surface-2)}
+details.usuario>summary{cursor:pointer;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+details.usuario>summary span{font-size:13px;color:var(--muted)}
+details.usuario.inactivo>summary b{color:var(--muted);text-decoration:line-through}
+details.usuario form{padding:0 14px 14px}
+label input,label select{margin-top:6px}
+label.chk{display:flex;gap:8px;align-items:center;margin-top:34px}label.chk input{width:auto;margin:0}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:10px 0 0}
+legend{font-size:13px;font-weight:700;padding:0 4px}
+label.perm{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:13px;margin:6px 0}label.perm input{width:auto;margin:2px 0 0}
+form.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin:0 0 14px}
+form.filtros label{margin-top:0}
+form.filtros .botones{display:flex;gap:8px}form.filtros .botones button,form.filtros .botones .boton{margin-top:0;width:auto;flex:1}
+table.bitacora{width:100%;border-collapse:collapse;font-size:12.5px}
+table.bitacora th{text-align:left;color:var(--muted);font-size:12px;padding:6px;border-bottom:1px solid var(--line)}
+table.bitacora td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+table.bitacora pre{max-height:260px;overflow:auto;font-size:11.5px;background:var(--surface-2);padding:8px;border-radius:6px;white-space:pre-wrap}
+.paginas{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}.paginas button{width:auto;margin:0;padding:8px 14px}
+#resultado{overflow-x:auto}
+label input,label select{font-weight:400}
+.boton{white-space:nowrap}
+form.filtros input,form.filtros select{height:42px;margin-top:6px}
+form.filtros .botones{grid-column:1/-1;justify-content:flex-start}form.filtros .botones button,form.filtros .botones .boton{flex:0 0 auto;padding:10px 18px}

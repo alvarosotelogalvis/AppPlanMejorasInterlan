@@ -2,14 +2,14 @@
 
 Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
 
-**Estado: v0.3.0, iteración 3 de 4.**
+**Estado: v0.4.0, iteraciones 1 a 4 completas.** Falta lo que depende de TI (ver «Producción»).
 
 | Iteración | Contenido | Estado |
 |---|---|---|
 | 1 | Flask, SQLite, usuarios y roles, login con código, sesión, CSRF y bitácora | ✅ |
 | 2 | Vista Control genérica servida por Flask, adaptador `db` contra la API, reglas por rol en el servidor | ✅ |
 | 3 | Portafolio por cliente desde los `PlanM` y sincronización | ✅ |
-| 4 | Gestión de usuarios por el Jefe, bitácora en pantalla, Microsoft Graph (correo y SharePoint) | Pendiente |
+| 4 | Gestión de usuarios por el Jefe, bitácora en pantalla, Microsoft Graph (correo y SharePoint) | ✅ (Graph probado sin red; falta probarlo con las credenciales de TI) |
 
 ## Estructura
 | Ruta | Contenido |
@@ -19,7 +19,10 @@ Control de planes de mejora en el servidor, para el Jefe de Customer Success, CS
 | `appadmins/db.py`, `esquema.sql` | SQLite (WAL, foreign keys), roles, permisos |
 | `appadmins/auth.py` | API de login con código (ADR-0008) |
 | `appadmins/seguridad.py` | Sesión, CSRF, permisos, respuestas JSON, cabeceras de seguridad |
-| `appadmins/correo.py` | Envío del código: consola (desarrollo) o Graph (ADR-0010, iteración 4) |
+| `appadmins/correo.py` | Envío del código: interfaz y proveedor de consola (desarrollo) |
+| `appadmins/graph.py` | Microsoft Graph: token de aplicación, reintentos, envío del código y lectura de los PlanM en SharePoint |
+| `appadmins/usuarios.py` | API de gestión de usuarios (Jefe) |
+| `appadmins/auditoria.py` | API de consulta y exportación de la bitácora |
 | `appadmins/bitacora.py` | Bitácora de auditoría (solo agregar) |
 | `appadmins/cli.py` | Comandos `init-db` y `crear-usuario` |
 | `appadmins/control.py` | API de la vista Control por cliente, con alcance por plataforma |
@@ -85,6 +88,14 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 - Producción no arranca sin `APPADMINS_SECRET_KEY` y `APPADMINS_CODIGO_KEY`, ni con el envío por consola.
 - La bitácora no se puede modificar ni borrar (triggers de SQLite) y nunca guarda códigos.
 
+## Usuarios y bitácora
+- **Usuarios** (`/usuarios`, permiso `usuarios.gestionar`, el Jefe): crear, cambiar nombre, correo, rol y estado, desbloquear y excepciones a los permisos del rol (conceder o quitar; quitar prevalece).
+  - Cambiar el nombre actualiza las asignaciones y los registros de la persona en la vista Control.
+  - Cambiar el rol o desactivar a alguien con plataformas asignadas se bloquea hasta reasignarlas, para que la vista no quede inconsistente.
+  - Nadie puede cambiar su propio rol, desactivarse ni quitarse la gestión de usuarios, y siempre queda al menos un Jefe activo.
+  - El comando `crear-usuario` queda solo para el primer Jefe.
+- **Bitácora** (`/bitacora`, permiso `auditoria.ver`, Jefe y Auditor): filtros por fechas, usuario, acción y referencia; 50 registros por página; detalle con los valores de antes y después; exportación a CSV (hasta 10 000 filas, queda registrada).
+
 ## PlanM: portafolio por cliente y sincronización
 Configura `APPADMINS_CARPETA_PLANES` con la ruta de la carpeta de planes sincronizada con OneDrive en el servidor. AppAdmins solo lee los archivos: nunca los modifica.
 
@@ -109,4 +120,15 @@ Configura `APPADMINS_CARPETA_PLANES` con la ruta de la carpeta de planes sincron
 - La página de la vista permite estilos en línea (los usa la vista) pero ningún script en línea ni `eval`.
 
 ## Producción
-`python AppAdmins/servir.py` (Waitress) detrás del reverse proxy con TLS y `APPADMINS_DETRAS_DE_PROXY=1`. Pendiente con TI: sistema operativo del servidor, registro de Entra para Graph y permisos de SharePoint (ADR-0002, ADR-0010, ADR-0015).
+Servidor: `python AppAdmins/servir.py` (Waitress) detrás del reverse proxy con TLS y `APPADMINS_DETRAS_DE_PROXY=1`. Variables en `.env.example`. La app no arranca en producción sin claves, con el correo por consola o con Graph incompleto.
+
+### Qué pedir a TI (una sola solicitud)
+1. **Servidor** y su sistema operativo (ADR-0002, pendiente).
+2. **Registro de la aplicación en Microsoft Entra** (un solo inquilino), con certificado:
+   - permiso de aplicación `Mail.Send`, **limitado al buzón remitente** con RBAC for Applications de Exchange Online (ADR-0010);
+   - permiso de aplicación `Sites.Selected`, con acceso de **solo lectura** concedido sobre el sitio de la carpeta de planes (ADR-0015).
+3. **Buzón remitente** para los códigos (por ejemplo `no-reply-planes@…`).
+4. **Ids de SharePoint**: sitio (`host,guid,guid`), biblioteca (drive) y ruta de la carpeta de planes.
+5. **Permiso de solo agregar** para el grupo de técnicos en la carpeta (ADR-0015, pendiente desde la prueba de AppTecnicos).
+
+Con eso se configuran `APPADMINS_CORREO=graph`, `APPADMINS_FUENTE=graph` y las variables `APPADMINS_GRAPH_*`, `APPADMINS_CORREO_REMITENTE` y `APPADMINS_SP_*`. Graph está probado con respuestas simuladas (reintentos, `Retry-After`, paginación, caché por `eTag`); la primera prueba real se hace con esas credenciales.

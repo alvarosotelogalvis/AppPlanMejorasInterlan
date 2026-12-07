@@ -1,7 +1,7 @@
 """Envío del código de acceso (ADR-0008, ADR-0010).
 
 Proveedor intercambiable: en local, `ConsolaSender` escribe el código en el log del servidor;
-`GraphSender` (Microsoft Graph) llega cuando TI entregue el registro de Entra.
+en producción, `graph.GraphSender` (Microsoft Graph).
 """
 from __future__ import annotations
 
@@ -58,6 +58,4 @@ def crear(nombre: str) -> EmailSender:
         return ConsolaSender()
     if nombre == "memoria":
         return MemoriaSender()
-    if nombre == "graph":
-        raise NotImplementedError("El envío con Microsoft Graph se implementa en la iteración 4 (ADR-0010).")
     raise ValueError(f"Proveedor de correo desconocido: {nombre}")

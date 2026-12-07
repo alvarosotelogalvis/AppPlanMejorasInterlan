@@ -57,7 +57,7 @@ class VistaControl(unittest.TestCase):
         cls.srv.shutdown()
         cls.tmp.cleanup()
 
-    def entrar(self, usuario):
+    def entrar(self, usuario, al_cliente=True):
         ctx = self.nav.new_context(viewport={"width": 1400, "height": 900})
         page = ctx.new_page()
         errores = []
@@ -69,8 +69,13 @@ class VistaControl(unittest.TestCase):
         codigo = [m for m in self.correo.enviados if m.para.startswith(usuario + "@")][-1].codigo
         page.fill("#codigo", codigo)
         page.click("#fCodigo button[type=submit]")
-        page.wait_for_url("**/clientes/demo**")
-        page.wait_for_selector(".nav button[data-v]")
+        page.wait_for_url(lambda url: "/entrar" not in url)  # el login redirige con JavaScript
+        page.wait_for_load_state("networkidle")
+        if al_cliente:
+            if "/clientes/" not in page.url:  # Jefe y Auditor ven primero el inicio (usuarios, bitácora)
+                page.click("a[href='/clientes/demo']")
+            page.wait_for_url("**/clientes/demo**")
+            page.wait_for_selector(".nav button[data-v]")
         self.addCleanup(ctx.close)
         return page, errores
 
@@ -109,6 +114,45 @@ class VistaControl(unittest.TestCase):
         ana.wait_for_selector("#saveErr:not([hidden])")
         self.assertIn("administrador de la plataforma", ana.inner_text("#saveErr"))
         self.assertEqual(ana.evaluate("S.plans['ses:PM-03'].decision"), "pendiente")
+
+    def captura(self, page, nombre):
+        """Con CAPTURAS=<carpeta> guarda capturas para revisar la interfaz."""
+        if os.environ.get("CAPTURAS"):
+            page.screenshot(path=str(Path(os.environ["CAPTURAS"]) / f"{nombre}.png"), full_page=True)
+
+    def test_jefe_crea_un_usuario(self):
+        page, errores = self.entrar("jefe.demo", al_cliente=False)
+        page.click("a[href='/usuarios']")
+        page.wait_for_selector("details.usuario")
+        page.fill("#nUsuario", "nueva.e2e")
+        page.fill("#nNombre", "Nueva Persona E2E")
+        page.fill("#nCorreo", "nueva.e2e@ejemplo.test")
+        page.select_option("#nRol", "csm")
+        page.click("#fNuevo button[type=submit]")
+        page.wait_for_selector("details.usuario >> text=Nueva Persona E2E")
+        # Cambiar el rol de alguien con plataformas: el servidor explica por qué no
+        ana = page.locator("details.usuario", has_text="Ana Analista")
+        ana.locator("summary").click()
+        ana.locator("select[name=rol]").select_option("csm")
+        ana.locator("button[type=submit]").click()
+        ana.locator(".aviso.error").wait_for()
+        self.assertIn("Reasigna", ana.locator(".aviso.error").inner_text())
+        self.captura(page, "3-usuarios")
+        self.assertEqual(errores, [])
+
+    def test_auditor_consulta_la_bitacora(self):
+        page, errores = self.entrar("aura.auditora", al_cliente=False)
+        self.assertEqual(page.locator("a[href='/usuarios']").count(), 0)
+        page.click("a[href='/bitacora']")
+        page.wait_for_selector("table.bitacora")
+        page.select_option("#bAccion", "sesion.iniciada")
+        page.click("#fFiltros button[type=submit]")
+        page.wait_for_timeout(300)
+        acciones = set(page.locator("table.bitacora td code").all_inner_texts())
+        self.assertEqual(acciones, {"sesion.iniciada"})
+        self.captura(page, "4-bitacora")
+        self.assertIn("formato=csv", page.get_attribute("#csv", "href"))
+        self.assertEqual(errores, [])
 
     def test_salir_vuelve_a_la_entrada(self):
         page, _ = self.entrar("carla.csm")

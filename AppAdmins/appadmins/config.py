@@ -45,14 +45,31 @@ def cargar(instance_path: str, extra: dict | None = None) -> dict:
     if produccion and correo == "consola":
         raise ConfigError("El envío de códigos por consola no se permite en producción (ADR-0010).")
 
+    fuente = extra.get("FUENTE") or env.get("APPADMINS_FUENTE", "carpeta")
+    if fuente not in ("carpeta", "graph"):
+        raise ConfigError("APPADMINS_FUENTE debe ser 'carpeta' o 'graph'.")
+    if correo not in ("consola", "memoria", "graph"):
+        raise ConfigError("APPADMINS_CORREO debe ser 'consola' (solo desarrollo) o 'graph'.")
+
     cfg = {
         "ENTORNO": entorno,
         "SECRET_KEY": secret,
         "CODIGO_KEY": codigo_key,
         "BASE_DATOS": env.get("APPADMINS_BASE_DATOS") or str(Path(instance_path) / "appadmins.db"),
         "CORREO": correo,
-        # Carpeta de planes sincronizada con OneDrive (ADR-0015); Graph en la iteración 4.
+        # Origen de los PlanM: carpeta sincronizada con OneDrive o SharePoint con Graph (ADR-0015).
+        "FUENTE": fuente,
         "CARPETA_PLANES": env.get("APPADMINS_CARPETA_PLANES", ""),
+        # Microsoft Graph (ADR-0010, ADR-0015): certificado preferido; secreto como alternativa.
+        "GRAPH_TENANT_ID": env.get("APPADMINS_GRAPH_TENANT_ID", ""),
+        "GRAPH_CLIENT_ID": env.get("APPADMINS_GRAPH_CLIENT_ID", ""),
+        "GRAPH_CERT_RUTA": env.get("APPADMINS_GRAPH_CERT_RUTA", ""),
+        "GRAPH_CERT_HUELLA": env.get("APPADMINS_GRAPH_CERT_HUELLA", ""),
+        "GRAPH_CLIENT_SECRET": env.get("APPADMINS_GRAPH_CLIENT_SECRET", ""),
+        "CORREO_REMITENTE": env.get("APPADMINS_CORREO_REMITENTE", ""),
+        "SP_SITIO_ID": env.get("APPADMINS_SP_SITIO_ID", ""),
+        "SP_UNIDAD_ID": env.get("APPADMINS_SP_UNIDAD_ID", ""),
+        "SP_CARPETA": env.get("APPADMINS_SP_CARPETA", ""),
         # Sesión (ADR-0008)
         "SESSION_COOKIE_NAME": "appadmins_sesion",
         "SESSION_COOKIE_HTTPONLY": True,

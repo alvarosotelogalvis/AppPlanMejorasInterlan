@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer, tags `admins-vX.Y.Z` (ADR-0009).
 
+## [0.4.0] - sin publicar
+### Agregado
+- Página de usuarios para la jefatura: crear, editar nombre, correo, rol y estado, desbloquear y excepciones de permisos. Cambiar el nombre actualiza la vista Control; cambiar el rol o desactivar exige reasignar antes sus plataformas; siempre queda un Jefe activo.
+- Página de bitácora para Jefe y Auditor, con filtros, páginas y exportación a CSV.
+- Microsoft Graph: envío del código desde el buzón remitente (`Mail.Send`) y lectura de los PlanM en SharePoint (`Sites.Selected`), con certificado o secreto, timeout de 10 s y reintentos ante 429 y 5xx.
+- Si el envío del código falla, la respuesta al usuario no cambia y el error queda en la bitácora.
+### Cambiado
+- El Jefe y el Auditor ven siempre la página de inicio (con accesos a usuarios y bitácora), aunque tengan un solo cliente.
+
 ## [0.3.0] - sin publicar
 ### Agregado
 - Lectura de los PlanM de la carpeta de planes (`APPADMINS_CARPETA_PLANES`), con validación del formato y de la firma de integridad; los archivos con error se informan y no se usan.
