@@ -1,22 +1,64 @@
-"""Páginas HTML: entrada y, por ahora, una página de inicio provisional.
-
-La vista Control genérica reemplaza la página de inicio en la iteración 2 (ADR-0031).
-"""
+"""Páginas HTML: entrada, lista de clientes y vista Control de un cliente (ADR-0031)."""
 from __future__ import annotations
 
-from flask import Blueprint, g, redirect, render_template, url_for
+import json
 
-from . import db
-from .seguridad import login_requerido, token_csrf
+from flask import Blueprint, abort, g, redirect, render_template, url_for
+from markupsafe import Markup
+
+from . import control, db
+from .seguridad import login_requerido, permiso_requerido, token_csrf
 
 bp = Blueprint("web", __name__)
+
+# La vista Control usa estilos en línea (atributos style): se permiten solo los estilos.
+CSP_CONTROL = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+               "font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+
+
+def _json_seguro(obj) -> Markup:
+    """JSON para un <script type="application/json">: sin '<' para que no cierre la etiqueta."""
+    return Markup(json.dumps(obj, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
 
 
 @bp.get("/")
 @login_requerido
 def inicio():
+    con = db.obtener()
+    clientes = []
+    if "planes.listar" in g.permisos:
+        for c in con.execute("SELECT id, nombre, corto FROM cliente ORDER BY nombre"):
+            scope = control.alcance(con, g.usuario, c["id"])
+            if scope is not None:
+                plats = control.plataformas(con, c["id"])
+                clientes.append({**dict(c), "plataformas": sorted(
+                    p.get("short") or pid for pid, p in plats.items() if scope == control.TODOS or pid in scope)})
+    if len(clientes) == 1:
+        return redirect(url_for("web.cliente", cid=clientes[0]["id"]))
     return render_template("inicio.html", u=g.usuario, rol=db.ROLES.get(g.usuario["rol"]),
-                           permisos=sorted(g.permisos), csrf=token_csrf())
+                           clientes=clientes, csrf=token_csrf())
+
+
+@bp.get("/clientes/<cid>")
+@permiso_requerido("planes.cargar")
+def cliente(cid: str):
+    con = db.obtener()
+    if control.alcance(con, g.usuario, cid) is None:
+        abort(404)
+    c = con.execute("SELECT id, nombre, corto FROM cliente WHERE id = ?", (cid,)).fetchone()
+    usuarios = [
+        {"usuario": r["usuario"], "nombre": r["nombre"], "rol": r["rol"], "rolNombre": db.ROLES.get(r["rol"], r["rol"])}
+        for r in con.execute("SELECT usuario, nombre, rol FROM usuario WHERE activo = 1 AND rol != 'auditor' ORDER BY nombre")
+    ]
+    u = g.usuario
+    arranque = {
+        "cliente": dict(c),
+        "usuario": {"usuario": u["usuario"], "nombre": u["nombre"], "rol": u["rol"], "rolNombre": db.ROLES.get(u["rol"])},
+        "usuarios": usuarios,
+        "csrf": token_csrf(),
+    }
+    html = render_template("control.html", cliente=dict(c), arranque=_json_seguro(arranque))
+    return html, 200, {"Content-Security-Policy": CSP_CONTROL}
 
 
 @bp.get("/entrar")
@@ -24,6 +66,11 @@ def entrar():
     if g.get("usuario"):
         return redirect(url_for("web.inicio"))
     return render_template("entrar.html", csrf=token_csrf(), vencida=g.get("sesion_vencida", False))
+
+
+@bp.get("/favicon.ico")
+def favicon():
+    return "", 204
 
 
 @bp.get("/salud")

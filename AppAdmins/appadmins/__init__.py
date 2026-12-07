@@ -8,7 +8,7 @@ from pathlib import Path
 from flask import Flask
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from . import auth, cli, config, correo, db, seguridad, web
+from . import auth, cli, config, control, correo, db, seguridad, web
 
 __version__ = (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
 
@@ -26,6 +26,7 @@ def create_app(extra: dict | None = None) -> Flask:
     app.teardown_appcontext(db.cerrar)
     seguridad.instalar(app)
     app.register_blueprint(auth.bp)
+    app.register_blueprint(control.bp)
     app.register_blueprint(web.bp)
     cli.instalar(app)
 

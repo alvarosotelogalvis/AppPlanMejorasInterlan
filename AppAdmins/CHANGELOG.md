@@ -2,6 +2,16 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer, tags `admins-vX.Y.Z` (ADR-0009).
 
+## [0.2.0] - sin publicar
+### Agregado
+- Vista Control de planes de mejora, genérica y sin datos de clientes, servida por Flask para cada cliente, con las 11 vistas (portafolio, plataformas, planes, revisiones, tablero, cronograma, bitácora, dedicación, informe de jefatura, datos y guía).
+- Lista de clientes según el alcance del usuario.
+- API de la vista Control con alcance por plataforma asignada, ETag y bitácora de cada cambio con los valores de antes y después.
+- Reglas por rol de la vista comprobadas en el servidor, incluida la separación de funciones y las transiciones de estado; el Auditor es de solo lectura.
+- Comando `cargar-demo` con un cliente y un equipo ficticios.
+### Cambiado
+- Los nombres de los usuarios son únicos: identifican a las personas en las asignaciones de la vista.
+
 ## [0.1.0] - sin publicar
 ### Agregado
 - Aplicación Flask con configuración por variables de entorno; producción no arranca sin claves ni con el envío de códigos por consola.

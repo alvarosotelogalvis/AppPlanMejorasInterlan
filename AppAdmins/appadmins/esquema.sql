@@ -82,3 +82,29 @@ CREATE TRIGGER IF NOT EXISTS bitacora_sin_update BEFORE UPDATE ON bitacora
 BEGIN SELECT RAISE(ABORT, 'La bitácora no se modifica.'); END;
 CREATE TRIGGER IF NOT EXISTS bitacora_sin_delete BEFORE DELETE ON bitacora
 BEGIN SELECT RAISE(ABORT, 'La bitácora no se borra.'); END;
+
+-- Los nombres identifican a las personas en la vista Control (asignaciones por plataforma).
+CREATE UNIQUE INDEX IF NOT EXISTS ux_usuario_nombre ON usuario (nombre COLLATE NOCASE);
+
+-- Clientes del portafolio (ADR-0031). `rev` sube con cada cambio de su control.
+CREATE TABLE IF NOT EXISTS cliente (
+  id     TEXT PRIMARY KEY,                       -- minúsculas, números y guiones
+  nombre TEXT NOT NULL,
+  corto  TEXT NOT NULL,
+  rev    INTEGER NOT NULL DEFAULT 0,
+  creado TEXT NOT NULL
+);
+
+-- Documentos de la vista Control por cliente: plataformas, planes, revisiones,
+-- actividades, historial de la vista y ajustes (meta/settings).
+CREATE TABLE IF NOT EXISTS control_doc (
+  cliente_id      TEXT NOT NULL REFERENCES cliente(id) ON DELETE CASCADE,
+  coleccion       TEXT NOT NULL CHECK (coleccion IN ('platforms', 'plans', 'reviews', 'acts', 'audit', 'meta')),
+  doc_id          TEXT NOT NULL,
+  plataforma      TEXT,                          -- para filtrar por alcance
+  datos           TEXT NOT NULL,                 -- JSON
+  actualizado     TEXT NOT NULL,
+  actualizado_por TEXT,
+  PRIMARY KEY (cliente_id, coleccion, doc_id)
+);
+CREATE INDEX IF NOT EXISTS ix_control_plataforma ON control_doc (cliente_id, plataforma);
