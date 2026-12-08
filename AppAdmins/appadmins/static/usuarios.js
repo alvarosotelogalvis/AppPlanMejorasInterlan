@@ -28,7 +28,6 @@
       <form novalidate>
         <div class="fila">
           <div><label>Nombre completo<input name="nombre" value="${esc(u.nombre)}" maxlength="80"></label></div>
-          <div><label>Correo<input name="correo" type="email" value="${esc(u.correo)}" maxlength="254"></label></div>
         </div>
         <div class="fila">
           <div><label>Rol<select name="rol">${roles}</select></label></div>
@@ -62,7 +61,7 @@
         boton.disabled = true;
         try {
           let res = await api('PATCH', `/api/v1/usuarios/${encodeURIComponent(id)}`, {
-            nombre: f.nombre.value, correo: f.correo.value, rol: f.rol.value, activo: f.activo.checked,
+            nombre: f.nombre.value, rol: f.rol.value, activo: f.activo.checked,
           });
           if (res.status !== 200) { aviso(out, mensaje(res), true); return; }
           const marcados = [...f.querySelectorAll('[data-perm]:checked')];
@@ -88,11 +87,11 @@
     ev.preventDefault();
     const f = ev.currentTarget, out = f.querySelector('.aviso');
     const res = await api('POST', '/api/v1/usuarios', {
-      usuario: f.usuario.value.trim(), nombre: f.nombre.value, correo: f.correo.value.trim(), rol: f.rol.value,
+      usuario: f.usuario.value.trim(), nombre: f.nombre.value, rol: f.rol.value,
     });
     if (res.status !== 201) { aviso(out, mensaje(res), true); return; }
     f.reset(); f.rol.value = 'analista';
-    aviso(out, `Usuario creado. Entra con su usuario y el código que le llega al correo.`, false);
+    aviso(out, `Usuario creado. Entra con su correo y el código que le llega ahí.`, false);
     await cargar(res.datos.data.id);
   });
 

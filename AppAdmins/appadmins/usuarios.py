@@ -2,7 +2,9 @@
 
 GET   /api/v1/usuarios                     usuarios, roles y permisos
 POST  /api/v1/usuarios                     crea un usuario
-PATCH /api/v1/usuarios/<id>                cambia nombre, correo, rol o estado; desbloquea
+PATCH /api/v1/usuarios/<id>                cambia nombre, rol o estado; desbloquea
+
+El usuario es el correo corporativo (ADR-0034): el código llega ahí y no se cambia.
 PUT   /api/v1/usuarios/<id>/permisos       excepciones por usuario: conceder / revocar (revocar prevalece)
 
 La vista Control identifica a las personas por su nombre:
@@ -14,15 +16,13 @@ from __future__ import annotations
 import json
 import re
 
-from flask import Blueprint, g, request
+from flask import Blueprint, current_app, g, request
 
 from . import bitacora, db
 from .seguridad import error, ok, permiso_requerido
 
 bp = Blueprint("usuarios", __name__, url_prefix="/api/v1/usuarios")
 
-RX_USUARIO = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-RX_CORREO = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,}$")
 # Campos de los documentos de Control que guardan el nombre de una persona.
 CAMPOS_PERSONA = {"analyst", "csm", "admin", "owner", "appliedBy", "verifBy", "by", "respBy", "updatedBy", "valBy"}
 # Campo de la plataforma que corresponde a cada rol.
@@ -145,11 +145,6 @@ def _validar_basicos(d: dict, parcial: bool) -> dict:
         if not (3 <= len(nombre) <= 80):
             raise Rechazo(400, "Escribe el nombre completo (3 a 80 caracteres).")
         res["nombre"] = nombre
-    if "correo" in d or not parcial:
-        correo = str(d.get("correo") or "").strip()
-        if not RX_CORREO.match(correo):
-            raise Rechazo(400, "Correo no válido.")
-        res["correo"] = correo
     if "rol" in d or not parcial:
         if d.get("rol") not in db.ROLES:
             raise Rechazo(400, "Rol no válido.")
@@ -162,10 +157,12 @@ def _validar_basicos(d: dict, parcial: bool) -> dict:
 @_manejar
 def crear():
     d = _cuerpo()
-    usuario = str(d.get("usuario") or "").strip()
-    if not RX_USUARIO.match(usuario):
-        raise Rechazo(400, "El usuario solo admite letras, números, punto, guion y guion bajo (máx. 64).")
+    try:
+        usuario = db.usuario_corporativo(str(d.get("usuario") or ""), current_app.config["DOMINIOS_USUARIO"])
+    except db.UsuarioInvalido as e:
+        raise Rechazo(400, str(e)) from e
     datos = _validar_basicos(d, parcial=False)
+    datos["correo"] = usuario
     con = db.obtener()
     con.execute("BEGIN IMMEDIATE")
     if con.execute("SELECT 1 FROM usuario WHERE usuario = ?", (usuario,)).fetchone():
@@ -191,6 +188,8 @@ def editar(uid: str):
     u = con.execute("SELECT * FROM usuario WHERE id = ?", (uid,)).fetchone()
     if not u:
         raise Rechazo(404, "Usuario no encontrado.")
+    if "correo" in d and str(d["correo"]).strip().lower() != u["correo"].lower():
+        raise Rechazo(400, "El correo es el usuario y no se cambia. Crea un usuario nuevo con el otro correo.")
     cambios = _validar_basicos(d, parcial=True)
     if "activo" in d:
         if not isinstance(d["activo"], bool):

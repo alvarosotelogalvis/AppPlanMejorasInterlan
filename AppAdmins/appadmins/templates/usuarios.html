@@ -4,16 +4,15 @@
 {% block contenido %}
 <p class="migas"><a href="{{ url_for('web.inicio') }}">← Inicio</a></p>
 <h1>Usuarios</h1>
-<p>Personas que entran a AppAdmins. El nombre identifica a cada persona en las asignaciones de la vista Control. Para cambiar el rol o desactivar a alguien, primero reasigna sus plataformas.</p>
+<p>Personas que entran a AppAdmins. El usuario es su correo corporativo: ahí les llega el código para entrar. El nombre identifica a cada persona en las asignaciones de la vista Control. Para cambiar el rol o desactivar a alguien, primero reasigna sus plataformas.</p>
 
 <form id="fNuevo" class="nuevo" novalidate>
   <h3>Nuevo usuario</h3>
   <div class="fila">
-    <div><label for="nUsuario">Usuario</label><input id="nUsuario" name="usuario" maxlength="64" autocapitalize="none" spellcheck="false" required></div>
+    <div><label for="nUsuario">Correo corporativo (usuario)</label><input id="nUsuario" name="usuario" type="email" maxlength="120" autocapitalize="none" spellcheck="false" required placeholder="nombre@interlan.com.co"></div>
     <div><label for="nNombre">Nombre completo</label><input id="nNombre" name="nombre" maxlength="80" required></div>
   </div>
   <div class="fila">
-    <div><label for="nCorreo">Correo</label><input id="nCorreo" name="correo" type="email" maxlength="254" required></div>
     <div><label for="nRol">Rol</label><select id="nRol" name="rol" required></select></div>
   </div>
   <button type="submit">Crear usuario</button>

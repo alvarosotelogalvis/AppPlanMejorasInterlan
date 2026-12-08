@@ -63,6 +63,14 @@ class PedirCodigo(PruebaApp):
         self.assertEqual(codigos[:20], [202] * 20)
         self.assertEqual(codigos[20], 429)
 
+    def test_el_usuario_puede_ser_el_correo(self):
+        self.crear_usuario("ana.perez@interlan.com.co")
+        token = self.csrf()
+        self.assertEqual(self.pedir_codigo("Ana.Perez@Interlan.com.co", token).status_code, 202)
+        self.assertEqual(len(self.correo.enviados), 1)
+        r = self.post("/api/v1/sesiones", {"usuario": "ana.perez@interlan.com.co", "codigo": self.ultimo_codigo()}, token)
+        self.assertEqual(r.status_code, 200, r.get_json())
+
     def test_usuario_invalido(self):
         self.assertEqual(self.pedir_codigo("con espacio;").status_code, 400)
 

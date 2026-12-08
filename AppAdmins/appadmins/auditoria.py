@@ -33,7 +33,7 @@ def _filtros():
             params.append(v + ("T00:00:00Z" if campo == "desde" else "T23:59:59Z~"))
     if a.get("usuario"):
         where.append("usuario = ?")
-        params.append(a["usuario"][:64])
+        params.append(a["usuario"][:120])
     if a.get("accion"):
         where.append("accion = ?")
         params.append(a["accion"][:64])

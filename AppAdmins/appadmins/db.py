@@ -1,6 +1,7 @@
 """Acceso a SQLite (ADR-0003, ADR-0013): WAL, foreign keys y una conexión por petición."""
 from __future__ import annotations
 
+import re
 import secrets
 import sqlite3
 from datetime import datetime, timezone
@@ -10,6 +11,24 @@ from pathlib import Path
 from flask import current_app, g
 
 ESQUEMA_VERSION = 1
+
+# Forma general del usuario al entrar (sin distinguir mayúsculas).
+RX_USUARIO = re.compile(r"^[A-Za-z0-9._@+-]{1,120}$")
+RX_CORREO = re.compile(r"^[a-z0-9._%+-]{1,64}@([a-z0-9-]+\.)+[a-z]{2,}$")
+
+
+class UsuarioInvalido(ValueError):
+    pass
+
+
+def usuario_corporativo(valor: str, dominios: list[str]) -> str:
+    """El usuario es el correo corporativo de la persona; ahí llega el código (ADR-0034). Devuelve el correo en minúsculas."""
+    correo = (valor or "").strip().lower()
+    if not RX_CORREO.match(correo) or len(correo) > 120:
+        raise UsuarioInvalido("El usuario es el correo corporativo de la persona, por ejemplo nombre@" + dominios[0] + ".")
+    if correo.split("@", 1)[1] not in dominios:
+        raise UsuarioInvalido("El correo debe ser del dominio " + " o ".join("@" + d for d in dominios) + ".")
+    return correo
 
 ROLES = {
     "jefe": "Jefe de Customer Success",

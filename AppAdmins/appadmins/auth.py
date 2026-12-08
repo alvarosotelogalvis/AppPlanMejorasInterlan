@@ -23,8 +23,8 @@ bp = Blueprint("auth", __name__, url_prefix="/api/v1")
 
 ALFABETO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # sin 0/O ni 1/I/L
 LARGO = 6
-RE_USUARIO = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
-MSG_ENVIADO = "Si el usuario existe y está activo, enviamos un código a su correo. Vence en 5 minutos."
+RE_USUARIO = db.RX_USUARIO
+MSG_ENVIADO = "Si el correo corresponde a un usuario activo, le enviamos un código. Vence en 5 minutos."
 MSG_CODIGO = "Código incorrecto o vencido. Revisa el código o solicita uno nuevo."
 
 
@@ -54,7 +54,7 @@ def _usuario_valido(valor) -> str | None:
 def solicitar_codigo():
     usuario = _usuario_valido(_cuerpo().get("usuario"))
     if not usuario:
-        return error("datos_invalidos", "Escribe tu usuario.", 400)
+        return error("datos_invalidos", "Escribe tu correo.", 400)
 
     cfg = current_app.config
     con = db.obtener()
@@ -135,7 +135,7 @@ def entrar():
     usuario = _usuario_valido(datos.get("usuario"))
     codigo = normalizar(datos.get("codigo") if isinstance(datos.get("codigo"), str) else "")
     if not usuario or len(codigo) != LARGO:
-        return error("datos_invalidos", "Escribe tu usuario y el código de 6 caracteres.", 400)
+        return error("datos_invalidos", "Escribe tu correo y el código de 6 caracteres.", 400)
 
     cfg = current_app.config
     con = db.obtener()

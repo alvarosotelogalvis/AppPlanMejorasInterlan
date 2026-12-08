@@ -47,20 +47,28 @@ class Usuarios(Base):
         ana = next(u for u in r.get_json()["data"]["usuarios"] if u["usuario"] == "ana.analista")
         self.assertEqual([a["plataforma"] for a in ana["asignaciones"]], ["SES"])
 
-    def test_crear_y_entrar(self):
+    def test_crear_y_entrar_con_el_correo_corporativo(self):
         r = self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
-                        {"usuario": "nuevo.csm", "nombre": "Nueva  CSM", "correo": "nueva@ejemplo.test", "rol": "csm"})
+                        {"usuario": " Nueva.CSM@Interlan.com.co ", "nombre": "Nueva  CSM", "rol": "csm"})
         self.assertEqual(r.status_code, 201, r.get_json())
-        self.assertEqual(r.get_json()["data"]["nombre"], "Nueva CSM")
-        self.como("nuevo.csm")  # recibe código y entra
-        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
-                                     {"usuario": "nuevo.csm", "nombre": "Otra", "correo": "o@ejemplo.test", "rol": "csm"}).status_code, 409)
-        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
-                                     {"usuario": "otro.csm", "nombre": "Nueva CSM", "correo": "o@ejemplo.test", "rol": "csm"}).status_code, 409)
-        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
-                                     {"usuario": "x y", "nombre": "Equis", "correo": "x@ejemplo.test", "rol": "csm"}).status_code, 400)
-        self.assertEqual(self.llamar("jefe.demo", "POST", "/api/v1/usuarios",
-                                     {"usuario": "xy", "nombre": "Equis", "correo": "sin-arroba", "rol": "csm"}).status_code, 400)
+        d = r.get_json()["data"]
+        self.assertEqual((d["usuario"], d["correo"], d["nombre"]), ("nueva.csm@interlan.com.co", "nueva.csm@interlan.com.co", "Nueva CSM"))
+        self.como("nueva.csm@interlan.com.co")  # recibe el código en ese correo y entra
+        self.assertEqual(self.correo.enviados[-1].para, "nueva.csm@interlan.com.co")
+        crear = lambda u, n: self.llamar("jefe.demo", "POST", "/api/v1/usuarios", {"usuario": u, "nombre": n, "rol": "csm"})
+        self.assertEqual(crear("nueva.csm@interlan.com.co", "Otra").status_code, 409)
+        self.assertEqual(crear("otra.csm@interlan.com.co", "Nueva CSM").status_code, 409)
+
+    def test_solo_correos_del_dominio_corporativo(self):
+        crear = lambda u: self.llamar("jefe.demo", "POST", "/api/v1/usuarios", {"usuario": u, "nombre": "Equis Ye", "rol": "csm"})
+        for malo in ("x y", "sin-arroba", "persona@gmail.com", "persona@interlan.com.co.ataque.com", "persona@sub.interlan.com.co"):
+            r = crear(malo)
+            self.assertEqual(r.status_code, 400, malo)
+        self.assertIn("@interlan.com.co", crear("persona@gmail.com").get_json()["error"]["mensaje"])
+
+    def test_el_correo_no_se_cambia(self):
+        r = self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{self.uid('carla.csm')}", {"correo": "otra@interlan.com.co"})
+        self.assertEqual(r.status_code, 400)
 
     def test_renombrar_actualiza_la_vista_control(self):
         c, t = self.como("ana.analista")
@@ -126,11 +134,11 @@ class Usuarios(Base):
         self.como("carla.csm")  # vuelve a entrar
 
     def test_cambios_en_la_bitacora(self):
-        self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{self.uid('carla.csm')}", {"correo": "carla2@ejemplo.test"})
+        self.llamar("jefe.demo", "PATCH", f"/api/v1/usuarios/{self.uid('carla.csm')}", {"nombre": "Carla CSM Gómez"})
         b = [x for x in self.bitacora() if x["accion"] == "usuario.editado"][-1]
         d = json.loads(b["detalle"])
-        self.assertEqual(d["antes"]["correo"], "carla.csm@ejemplo.test")
-        self.assertEqual(d["despues"]["correo"], "carla2@ejemplo.test")
+        self.assertEqual(d["antes"]["nombre"], "Carla CSM")
+        self.assertEqual(d["despues"]["nombre"], "Carla CSM Gómez")
 
 
 class AdministradorDeAppAdmins(Base):
@@ -142,10 +150,10 @@ class AdministradorDeAppAdmins(Base):
 
     def test_gestiona_usuarios(self):
         r = self.llamar("admin.app", "POST", "/api/v1/usuarios",
-                        {"usuario": "otro.jefe", "nombre": "Otro Jefe", "correo": "oj@ejemplo.test", "rol": "jefe"})
+                        {"usuario": "otro.jefe@interlan.com.co", "nombre": "Otro Jefe", "rol": "jefe"})
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertEqual(self.llamar("admin.app", "PATCH", f"/api/v1/usuarios/{self.uid('carla.csm')}",
-                                     {"correo": "c@ejemplo.test"}).status_code, 200)
+                                     {"nombre": "Carla CSM Gómez"}).status_code, 200)
         # El Jefe sigue pudiendo
         self.assertEqual(self.llamar("jefe.demo", "GET", "/api/v1/usuarios").status_code, 200)
 
