@@ -57,6 +57,9 @@ def cargar(instance_path: str, extra: dict | None = None) -> dict:
         "CODIGO_KEY": codigo_key,
         "BASE_DATOS": env.get("APPADMINS_BASE_DATOS") or str(Path(instance_path) / "appadmins.db"),
         "CORREO": correo,
+        # Dominios de los usuarios: el usuario es el correo corporativo y ahí llega el código (ADR-0034).
+        "DOMINIOS_USUARIO": [d.strip().lower().lstrip("@") for d in
+                             env.get("APPADMINS_DOMINIOS_USUARIO", "interlan.com.co").split(",") if d.strip()],
         # Origen de los PlanM: carpeta sincronizada con OneDrive o SharePoint con Graph (ADR-0015).
         "FUENTE": fuente,
         "CARPETA_PLANES": env.get("APPADMINS_CARPETA_PLANES", ""),

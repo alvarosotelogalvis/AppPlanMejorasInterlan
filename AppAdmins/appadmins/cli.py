@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 import click
@@ -10,7 +9,6 @@ from flask import Flask
 
 from . import bitacora, db, importar
 
-RE_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 def instalar(app: Flask) -> None:
@@ -21,16 +19,15 @@ def instalar(app: Flask) -> None:
         click.echo(f"Base de datos lista: {app.config['BASE_DATOS']}")
 
     @app.cli.command("crear-usuario")
-    @click.option("--usuario", required=True, help="Usuario para entrar (letras, números, . _ -).")
+    @click.option("--usuario", required=True, help="Correo corporativo de la persona: es su usuario y ahí llega el código.")
     @click.option("--nombre", required=True)
-    @click.option("--correo", required=True)
     @click.option("--rol", required=True, type=click.Choice(sorted(db.ROLES)))
-    def crear_usuario(usuario: str, nombre: str, correo: str, rol: str):
+    def crear_usuario(usuario: str, nombre: str, rol: str):
         """Registra un usuario. Para el primer Jefe o Administrador de AppAdmins; después se gestionan desde la app."""
-        if not re.match(r"^[A-Za-z0-9._-]{1,64}$", usuario):
-            raise click.BadParameter("Solo letras, números, punto, guion y guion bajo (máx. 64).", param_hint="--usuario")
-        if not RE_CORREO.match(correo):
-            raise click.BadParameter("Correo no válido.", param_hint="--correo")
+        try:
+            usuario = db.usuario_corporativo(usuario, app.config["DOMINIOS_USUARIO"])
+        except db.UsuarioInvalido as e:
+            raise click.BadParameter(str(e), param_hint="--usuario") from e
         con = db.obtener()
         db.inicializar(con)
         if con.execute("SELECT 1 FROM usuario WHERE usuario = ?", (usuario,)).fetchone():
@@ -39,7 +36,7 @@ def instalar(app: Flask) -> None:
         uid = db.nuevo_id()
         con.execute(
             "INSERT INTO usuario (id, usuario, nombre, correo, rol, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (uid, usuario, nombre.strip(), correo.strip(), rol, ahora, ahora),
+            (uid, usuario, nombre.strip(), usuario, rol, ahora, ahora),
         )
         bitacora.registrar("usuario.creado", ref=usuario, detalle={"rol": rol, "origen": "cli"},
                            usuario={"id": None, "usuario": "cli"})

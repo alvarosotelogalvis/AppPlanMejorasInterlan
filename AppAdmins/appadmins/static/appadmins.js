@@ -29,7 +29,7 @@
 
   async function pedirCodigo(boton) {
     const usuario = $('#usuario').value.trim();
-    if (!usuario) { aviso('Escribe tu usuario.', true); $('#usuario').focus(); return; }
+    if (!usuario) { aviso('Escribe tu correo.', true); $('#usuario').focus(); return; }
     boton.disabled = true;
     try {
       const res = await api('POST', '/api/v1/codigos-acceso', { usuario });

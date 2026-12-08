@@ -1,6 +1,6 @@
 # AppAdmins
 
-Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Se entra solo con el usuario y un código de un solo uso que llega al correo, enviado con Microsoft Graph: no hay contraseñas (ADR-0008, ADR-0032). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
+Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Se entra con el correo corporativo (@interlan.com.co, que es el usuario) y un código de un solo uso que llega a ese correo, enviado con Microsoft Graph: no hay contraseñas (ADR-0008, ADR-0032, ADR-0034). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
 
 **Estado: v0.5.0, iteraciones 1 a 4 completas.** Falta lo que depende de TI (ver «Producción»).
 
@@ -42,11 +42,11 @@ Desde la raíz del repositorio, con el `.venv`:
 .venv/Scripts/pip install -r AppAdmins/requirements-dev.txt
 cd AppAdmins
 ../.venv/Scripts/python -m flask --app appadmins init-db
-../.venv/Scripts/python -m flask --app appadmins crear-usuario --usuario <usuario> --nombre "<Nombre>" --correo <correo> --rol jefe
+../.venv/Scripts/python -m flask --app appadmins crear-usuario --usuario nombre@interlan.com.co --nombre "Nombre Apellido" --rol jefe
 ../.venv/Scripts/python -m flask --app appadmins cargar-demo   # opcional: cliente y equipo ficticios
 ../.venv/Scripts/python -m flask --app appadmins run
 ```
-Abre `http://127.0.0.1:5000`, escribe el usuario y pulsa **Enviar código**. En desarrollo el código no se envía por correo: aparece en la consola del servidor como `[SOLO DESARROLLO] Código para …`.
+Abre `http://127.0.0.1:5000`, escribe el correo y pulsa **Enviar código**. En desarrollo el código no se envía por correo: aparece en la consola del servidor como `[SOLO DESARROLLO] Código para …`.
 
 Con `cargar-demo` se crea «Cliente Demo» con SES y ESC (los ejemplos de `shared/plantillas/`) y un equipo ficticio: `ana.analista`, `bruno.analista`, `carla.csm`, `andres.admin` y `aura.auditora`. Sirve para ver cómo trabaja cada rol.
 
@@ -91,6 +91,7 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 
 ## Usuarios y bitácora
 - **Usuarios** (`/usuarios`, permiso `usuarios.gestionar`): solo el Jefe y el **Administrador de AppAdmins** (rol que solo gestiona usuarios y no ve clientes, planes ni bitácora, ADR-0032) crean usuarios. crear, cambiar nombre, correo, rol y estado, desbloquear y excepciones a los permisos del rol (conceder o quitar; quitar prevalece).
+  - El usuario es el correo corporativo y no se cambia; solo se aceptan correos de `APPADMINS_DOMINIOS_USUARIO` (por defecto `interlan.com.co`).
   - Cambiar el nombre actualiza las asignaciones y los registros de la persona en la vista Control.
   - Cambiar el rol o desactivar a alguien con plataformas asignadas se bloquea hasta reasignarlas, para que la vista no quede inconsistente.
   - Nadie puede cambiar su propio rol, desactivarse ni quitarse la gestión de usuarios, y siempre queda al menos un Jefe activo.

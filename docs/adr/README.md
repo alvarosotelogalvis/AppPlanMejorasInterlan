@@ -15,7 +15,7 @@
 | [0005](0005-servir-dashboards-originales.md) | Flask sirve los dashboards originales | Reemplazado | 2026-11-25 | Reemplazado por ADR-0011 |
 | [0006](0006-puente-persistencia-dashboards.md) | Puente de persistencia localStorage → API | Obsoleto | 2026-11-25 | — |
 | [0007](0007-modelo-roles-y-permisos.md) | Roles con permisos por defecto (4 roles en servidor) | Reemplazado | 2026-11-25 | Reemplazado por ADR-0016 |
-| [0008](0008-login-usuario-y-codigo-por-correo.md) | Login con usuario + código alfanumérico por correo (AppAdmins) | Aceptado (envío por Graph) | 2026-11-25 | Reemplaza a ADR-0004; envío por SMTP reemplazado por ADR-0032 (Graph) |
+| [0008](0008-login-usuario-y-codigo-por-correo.md) | Login con usuario + código alfanumérico por correo (AppAdmins) | Aceptado (envío por Graph; usuario = correo) | 2026-11-25 | Reemplaza a ADR-0004; envío por SMTP reemplazado por ADR-0032 (Graph); usuario y correo separados reemplazados por ADR-0034 |
 | [0009](0009-git-ramas-y-commits.md) | GitHub Flow, Conventional Commits y SemVer | Aceptado | 2026-11-25 | — |
 | [0010](0010-envio-correo-microsoft-graph.md) | Enviar correos con Microsoft Graph API | Aceptado (secreto en Windows) | 2026-11-25 | Credencial: secreto en el Administrador de credenciales de Windows por ADR-0032 |
 | [0011](0011-dos-aplicaciones-tecnicos-y-admins.md) | Dos aplicaciones: AppTecnicos (SES local) y AppAdmins (Control en servidor) | Aceptado (vista de AppTecnicos y alcance de AppAdmins reemplazados) | 2026-11-25 | Reemplaza a ADR-0005; vista de AppTecnicos reemplazada por ADR-0024; AppAdmins por ADR-0031 |
@@ -41,6 +41,7 @@
 | [0031](0031-appadmins-vista-control-completa-con-edicion.md) | AppAdmins: vista Control completa, con edición y portafolio por cliente | Aceptado (gestión de usuarios ampliada) | 2026-12-07 | Reemplaza partes de ADR-0011, ADR-0013 y ADR-0016; gestión de usuarios por ADR-0032 |
 | [0032](0032-admin-de-appadmins-y-secreto-graph-en-windows.md) | Rol Administrador de AppAdmins, login solo con código por Graph y secreto en el Administrador de credenciales de Windows | Aceptado | 2026-12-07 | Reemplaza partes de ADR-0008, ADR-0010 y ADR-0031 |
 | [0033](0033-servidor-windows-con-waitress.md) | El servidor de AppAdmins es Windows, con Waitress | Aceptado | 2026-12-07 | Completa ADR-0002 |
+| [0034](0034-usuario-es-el-correo-corporativo.md) | El usuario de AppAdmins es el correo corporativo @interlan.com.co | Aceptado | 2026-12-07 | Reemplaza parte de ADR-0008 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control completa y editable, en versión genérica sin datos de clientes, portafolio por cliente desde los `PlanM` y reglas por rol comprobadas en el servidor → ADR-0011, ADR-0024, ADR-0031
@@ -55,7 +56,7 @@
 - **Decisión y Aplicado en consola**: como la vista SES; Pendiente, Aprobado, Diferido o Rechazado, y la casilla "Por aplicar / Aplicado" con fecha solo en planes aprobados → ADR-0025
 - **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
 - **Stack servidor**: Python 3.11 + Flask 3.1; servidor Windows con Waitress detrás de un reverse proxy con TLS, ejecutado con una cuenta de servicio dedicada → ADR-0002, ADR-0033
-- **Login AppAdmins**: solo usuario + código de un solo uso de 6 caracteres enviado al correo con Microsoft Graph; sin contraseñas. Secreto de la aplicación de Entra en el Administrador de credenciales de Windows de la cuenta del servicio → ADR-0008, ADR-0010, ADR-0032
+- **Login AppAdmins**: el usuario es el correo corporativo @interlan.com.co; se escribe el correo y llega ahí un código de un solo uso de 6 caracteres enviado con Microsoft Graph; sin contraseñas. Secreto de la aplicación de Entra en el Administrador de credenciales de Windows de la cuenta del servicio → ADR-0008, ADR-0010, ADR-0032, ADR-0034
 - **Roles AppAdmins**: Jefe de Customer Success (también gestiona usuarios), CSM, Analista (= el técnico del `PlanM`), Administrador de la plataforma (decisión del cliente, sincronización y Verificado), Auditor (solo lectura) y Administrador de AppAdmins (solo gestiona usuarios, no ve clientes); solo Jefe y Administrador de AppAdmins crean usuarios; permisos por rol con excepciones por usuario y alcance por cliente/plataforma → ADR-0016, ADR-0031, ADR-0032
 - **Decisión del cliente en AppAdmins**: llega del `PlanM` y el administrador de la plataforma puede corregirla, con historial y bitácora → ADR-0031
 

@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer, tags `admins-vX.Y.Z` (ADR-0009).
 
+## [0.6.0] - sin publicar
+### Cambiado
+- El usuario es el correo corporativo (@interlan.com.co por defecto, `APPADMINS_DOMINIOS_USUARIO`) y el código llega a ese correo; ya no hay un campo de correo aparte y el correo no se cambia (ADR-0034).
+- La página de entrada pide el correo.
+
 ## [0.5.0] - sin publicar
 ### Agregado
 - Rol **Administrador de AppAdmins**: solo gestiona usuarios y permisos; no ve clientes, planes ni bitácora. El Jefe conserva también la gestión de usuarios (ADR-0032).
