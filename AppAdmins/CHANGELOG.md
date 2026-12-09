@@ -2,6 +2,23 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer, tags `admins-vX.Y.Z` (ADR-0009).
 
+## [0.7.0] - sin publicar
+### Cambiado
+- Dos roles (ADR-0038):
+  - **Administrador**: gestiona usuarios, ve la bitácora, ve y edita todos los clientes, e importa y sincroniza los PlanM.
+  - **CSM**: consulta y exporta los assessments y planes de los clientes que le asigna el Administrador. No modifica nada.
+- Crear un cliente desde la carpeta ya no pide analista, administrador y CSM por solución. Se marcan, si se quiere, las CSM que lo consultan.
+- En **Usuarios**, cada CSM tiene la lista de clientes que consulta (`PUT /api/v1/usuarios/<id>/clientes`).
+- La vista Control ya no tiene el cuadro "Asignaciones por plataforma". Para la CSM no muestra botones de cambio.
+
+### Migración
+- Al iniciar con una base anterior (esquema 1 → 2), el cambio es automático:
+  - Jefe y Administrador de AppAdmins pasan a Administrador.
+  - Analista, Administrador de la plataforma y Auditor quedan desactivados (no se borran).
+  - Cada CSM queda asignada a los clientes donde era la CSM de alguna plataforma.
+  - Todo queda en la bitácora.
+- **Copie la base de datos antes de actualizar.**
+
 ## [0.6.1] - sin publicar
 ### Cambiado
 - La vista Control tiene el botón **Salir** arriba, junto al nombre del cliente; antes solo estaba al final del menú lateral.

@@ -40,8 +40,8 @@ def _cuerpo() -> dict:
 
 
 def _solo_jefe():
-    if g.usuario["rol"] != "jefe":
-        raise Rechazo(403, "prohibido", "Solo la jefatura de Customer Success puede hacer esto.")
+    if g.usuario["rol"] != "administrador":
+        raise Rechazo(403, "prohibido", "Solo el Administrador puede hacer esto.")
 
 
 def _claves_de(con, cid: str) -> set[str]:
@@ -53,11 +53,17 @@ def _planm_del_cliente(con, cid: str) -> list[carpeta.PlanM]:
     return [p for p in fuente().listar() if p.valido and p.clave in claves]
 
 
-def _persona(con, nombre, rol: str) -> str:
-    fila = con.execute("SELECT nombre FROM usuario WHERE nombre = ? AND rol = ? AND activo = 1", (nombre, rol)).fetchone()
-    if not fila:
-        raise Rechazo(400, "datos_invalidos", f"«{nombre}» no es un usuario activo con el rol {db.ROLES[rol]}.")
-    return fila["nombre"]
+def _csms(con, ids) -> list[str]:
+    """CSM que se asignan al cliente al crearlo (opcional, ADR-0038). Devuelve los ids de usuario."""
+    if ids is None:
+        return []
+    if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+        raise Rechazo(400, "datos_invalidos", "La lista de CSM no es válida.")
+    validos = {r["id"] for r in con.execute(
+        "SELECT id FROM usuario WHERE rol = 'csm' AND activo = 1 AND id IN (%s)" % ",".join("?" * len(ids)), ids)} if ids else set()
+    if set(ids) - validos:
+        raise Rechazo(400, "datos_invalidos", "Alguna de las personas elegidas no es una CSM activa.")
+    return sorted(validos)
 
 
 def _rev(con, cid: str) -> None:
@@ -93,9 +99,11 @@ def _importar_plataforma(con, cid: str, p: carpeta.PlanM, analista: str, csm: st
     return n
 
 
-def _equipo(con, datos: dict) -> tuple[str, str, str]:
-    return (_persona(con, datos.get("analyst"), "analista"), _persona(con, datos.get("csm"), "csm"),
-            _persona(con, datos.get("admin"), "admin"))
+def _equipo() -> tuple[str, str, str]:
+    """Responsables internos de la plataforma en la vista Control. Con dos roles (ADR-0038) los gestiona el
+    Administrador que la importa; la CSM no se asigna por plataforma sino por cliente (cliente_csm)."""
+    n = g.usuario["nombre"]
+    return n, n, n
 
 
 def _responder(fn):
@@ -160,10 +168,7 @@ def crear_cliente():
     if not lista:
         raise Rechazo(404, "no_encontrado", "No hay PlanM válidos de ese cliente en la carpeta.")
     ultimos = carpeta.ultimos_por_solucion(lista)
-    equipos = {x.get("solucion"): x for x in d.get("plataformas") or [] if isinstance(x, dict)}
-    faltan = sorted(set(ultimos) - set(equipos))
-    if faltan:
-        raise Rechazo(400, "datos_invalidos", f"Asigna analista, CSM y administrador a: {', '.join(faltan)}.")
+    csms = _csms(con, d.get("csms"))
 
     con.execute("BEGIN IMMEDIATE")
     if con.execute("SELECT 1 FROM cliente_alias WHERE clave = ?", (clave,)).fetchone():
@@ -176,10 +181,11 @@ def crear_cliente():
     con.execute("INSERT INTO cliente_alias (clave, cliente_id) VALUES (?, ?)", (clave, cid))
     total = 0
     for n, (sol, p) in enumerate(sorted(ultimos.items())):
-        a, c, ad = _equipo(con, equipos[sol])
+        a, c, ad = _equipo()
         total += _importar_plataforma(con, cid, p, a, c, ad, importar.COLORES[n % len(importar.COLORES)])
+    con.executemany("INSERT INTO cliente_csm (cliente_id, usuario_id) VALUES (?, ?)", [(cid, u) for u in csms])
     _rev(con, cid)
-    bitacora.registrar("cliente.creado", ref=cid, detalle={"clave": clave, "soluciones": sorted(ultimos), "planes": total})
+    bitacora.registrar("cliente.creado", ref=cid, detalle={"clave": clave, "soluciones": sorted(ultimos), "planes": total, "csms": csms})
     con.execute("COMMIT")
     return ok({"id": cid, "planes": total}, 201)
 
@@ -238,7 +244,7 @@ def importar_solucion(cid: str):
     plats = control.plataformas(con, cid)
     if sol.lower() in plats:
         raise Rechazo(409, "conflicto", "Esa solución ya es una plataforma del cliente: usa la sincronización.")
-    a, c, ad = _equipo(con, d)
+    a, c, ad = _equipo()
     n = _importar_plataforma(con, cid, p, a, c, ad, importar.COLORES[len(plats) % len(importar.COLORES)])
     _rev(con, cid)
     bitacora.registrar("planm.importado", ref=f"{cid}/{sol.lower()}", detalle={"archivo": p.archivo, "planes": n})
@@ -267,7 +273,7 @@ def _contexto_sync(con, cid: str, pid: str):
 def ver_sincronizacion(cid: str, pid: str):
     con = db.obtener()
     plat, ult, planes = _contexto_sync(con, cid, pid)
-    puede = g.usuario["rol"] == "jefe" or (g.usuario["rol"] == "admin" and plat.get("admin") == g.usuario["nombre"])
+    puede = g.usuario["rol"] == "administrador"
     return ok({
         "planm": ult.resumen(), "importado": plat.get("planm"),
         "puedeAplicar": puede and "planes.sincronizar" in g.permisos,
@@ -283,9 +289,9 @@ def aplicar_sincronizacion(cid: str, pid: str):
     d = _cuerpo()
     con.execute("BEGIN IMMEDIATE")
     plat, ult, planes = _contexto_sync(con, cid, pid)
-    es_admin = g.usuario["rol"] == "jefe" or (g.usuario["rol"] == "admin" and plat.get("admin") == g.usuario["nombre"])
+    es_admin = g.usuario["rol"] == "administrador"
     if not es_admin or "planes.sincronizar" not in g.permisos:
-        raise Rechazo(403, "prohibido", "La sincronización con el PlanM la aplica el administrador de la plataforma.")
+        raise Rechazo(403, "prohibido", "La sincronización con el PlanM la aplica el Administrador.")
     if d.get("archivo") != ult.archivo or d.get("hash") != ult.hash_archivo:
         raise Rechazo(409, "conflicto", "Llegó un PlanM más reciente o el archivo cambió. Revisa los cambios de nuevo.")
     ref = (d.get("ref") or "").strip()

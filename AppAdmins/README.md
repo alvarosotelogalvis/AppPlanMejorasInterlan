@@ -1,15 +1,15 @@
 # AppAdmins
 
-Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Se entra con el correo corporativo (@interlan.com.co, que es el usuario) y un código de un solo uso que llega a ese correo, enviado con Microsoft Graph: no hay contraseñas (ADR-0008, ADR-0032, ADR-0034). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
+Control de planes de mejora en el servidor, con dos roles: el **Administrador**, que gestiona usuarios y ve y edita todos los clientes, y las **CSM**, que consultan los clientes que se les asignan (ADR-0031, ADR-0038). Se entra con el correo corporativo (@interlan.com.co, que es el usuario) y un código de un solo uso que llega a ese correo, enviado con Microsoft Graph: no hay contraseñas (ADR-0008, ADR-0032, ADR-0034). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
 
-**Estado: v0.6.1, iteraciones 1 a 4 completas y probadas en el servidor con Microsoft Graph real.** Falta el despliegue definitivo (ver «Producción»).
+**Estado: v0.7.0 (sin publicar; dos roles, ADR-0038). v0.6.1 iteraciones 1 a 4 completas y probadas en el servidor con Microsoft Graph real.** Falta el despliegue definitivo (ver «Producción»).
 
 | Iteración | Contenido | Estado |
 |---|---|---|
 | 1 | Flask, SQLite, usuarios y roles, login con código, sesión, CSRF y bitácora | ✅ |
 | 2 | Vista Control genérica servida por Flask, adaptador `db` contra la API, reglas por rol en el servidor | ✅ |
 | 3 | Portafolio por cliente desde los `PlanM` y sincronización | ✅ |
-| 4 | Gestión de usuarios por el Jefe, bitácora en pantalla, Microsoft Graph (correo y SharePoint) | ✅ (Graph probado en el servidor el 2026-12-09) |
+| 4 | Gestión de usuarios por el Administrador, bitácora en pantalla, Microsoft Graph (correo y SharePoint) | ✅ (Graph probado en el servidor el 2026-12-09) |
 
 ## Estructura
 | Ruta | Contenido |
@@ -22,11 +22,11 @@ Control de planes de mejora en el servidor, para el Jefe de Customer Success, CS
 | `appadmins/correo.py` | Envío del código: interfaz y proveedor de consola (desarrollo) |
 | `appadmins/graph.py` | Microsoft Graph: token de aplicación, reintentos, envío del código y lectura de los PlanM en SharePoint |
 | `appadmins/credenciales_windows.py` | Lectura del secreto de Graph en el Administrador de credenciales de Windows |
-| `appadmins/usuarios.py` | API de gestión de usuarios (Jefe) |
+| `appadmins/usuarios.py` | API de gestión de usuarios y clientes de cada CSM (Administrador) |
 | `appadmins/auditoria.py` | API de consulta y exportación de la bitácora |
 | `appadmins/bitacora.py` | Bitácora de auditoría (solo agregar) |
 | `appadmins/cli.py` | Comandos `init-db`, `crear-usuario`, `guardar-secreto-graph` y `cargar-demo` |
-| `appadmins/control.py` | API de la vista Control por cliente, con alcance por plataforma |
+| `appadmins/control.py` | API de la vista Control por cliente, con alcance por cliente (todos para el Administrador; los asignados para la CSM) |
 | `appadmins/reglas.py` | Reglas por rol de la vista, comprobadas en el servidor |
 | `appadmins/carpeta.py` | Lectura de los `PlanM` de la carpeta: formato (`plan-publicado.schema.json`) e integridad |
 | `appadmins/planm.py` | API de clientes nuevos, estado por solución, importación y sincronización |
@@ -42,13 +42,13 @@ Desde la raíz del repositorio, con el `.venv`:
 .venv/Scripts/pip install -r AppAdmins/requirements-dev.txt
 cd AppAdmins
 ../.venv/Scripts/python -m flask --app appadmins init-db
-../.venv/Scripts/python -m flask --app appadmins crear-usuario --usuario nombre@interlan.com.co --nombre "Nombre Apellido" --rol jefe
+../.venv/Scripts/python -m flask --app appadmins crear-usuario --usuario nombre@interlan.com.co --nombre "Nombre Apellido" --rol administrador
 ../.venv/Scripts/python -m flask --app appadmins cargar-demo   # opcional: cliente y equipo ficticios
 ../.venv/Scripts/python -m flask --app appadmins run
 ```
 Abre `http://127.0.0.1:5000`, escribe tu usuario de correo (lo que va antes de `@interlan.com.co`, que la página completa sola) y pulsa **Enviar código**. En desarrollo el código no se envía por correo: aparece en la consola del servidor como `[SOLO DESARROLLO] Código para …`.
 
-Con `cargar-demo` se crea «Cliente Demo» con SES y ESC (los ejemplos de `shared/plantillas/`) y un equipo ficticio: `ana.analista`, `bruno.analista`, `carla.csm`, `andres.admin` y `aura.auditora`. Sirve para ver cómo trabaja cada rol.
+Con `cargar-demo` se crea «Cliente Demo» con SES y ESC (los ejemplos de `shared/plantillas/`) y un equipo ficticio: `andres.admin` (Administrador), `carla.csm` (CSM asignada al demo) y `diana.csm` (CSM sin clientes). Sirve para ver cómo trabaja cada rol.
 
 La base de datos queda en `AppAdmins/instance/appadmins.db` (fuera de git). Para otra ruta, usa `APPADMINS_BASE_DATOS`.
 
@@ -70,13 +70,13 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 | `GET /api/v1/clientes` | Clientes del alcance del usuario |
 | `GET /api/v1/clientes/<cliente>/control` | Control del cliente: `platforms`, `plans`, `reviews`, `acts`, `audit`, `meta`. Admite `If-None-Match` (ETag) |
 | `PUT /api/v1/clientes/<cliente>/control/<colección>/<id>` | Crea o reemplaza un documento. `403` con el motivo si la regla no lo permite |
-| `DELETE /api/v1/clientes/<cliente>/control/<colección>/<id>` | Elimina un documento (actividades propias; el resto, solo la jefatura; el historial nunca) |
-| `GET /api/v1/carpeta` | Clientes nuevos de la carpeta y archivos con error (Jefe) |
-| `POST /api/v1/clientes` | Crea un cliente desde la carpeta e importa sus soluciones (Jefe) |
+| `DELETE /api/v1/clientes/<cliente>/control/<colección>/<id>` | Elimina un documento (solo el Administrador; el historial nunca) |
+| `GET /api/v1/carpeta` | Clientes nuevos de la carpeta y archivos con error (Administrador) |
+| `POST /api/v1/clientes` | Crea un cliente desde la carpeta, importa sus soluciones y asigna las CSM opcionales (`csms`: ids de usuario) (Administrador) |
 | `GET /api/v1/clientes/<cliente>/planm` | Estado de los `PlanM` por solución |
-| `POST /api/v1/clientes/<cliente>/plataformas` | Importa una solución nueva (Jefe) |
+| `POST /api/v1/clientes/<cliente>/plataformas` | Importa una solución nueva (Administrador) |
 | `GET /api/v1/clientes/<cliente>/plataformas/<p>/sincronizacion` | Cambios del `PlanM` más reciente |
-| `POST /api/v1/clientes/<cliente>/plataformas/<p>/sincronizacion` | Aplica los cambios elegidos (Administrador de la plataforma o Jefe) |
+| `POST /api/v1/clientes/<cliente>/plataformas/<p>/sincronizacion` | Aplica los cambios elegidos (Administrador) |
 | `GET /salud` | Comprobación del servicio y la base de datos |
 
 ## Seguridad implementada (ADR-0008)
@@ -90,37 +90,37 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 - La bitácora no se puede modificar ni borrar (triggers de SQLite) y nunca guarda códigos.
 
 ## Usuarios y bitácora
-- **Usuarios** (`/usuarios`, permiso `usuarios.gestionar`): solo el Jefe y el **Administrador de AppAdmins** (rol que solo gestiona usuarios y no ve clientes, planes ni bitácora, ADR-0032) crean usuarios. crear, cambiar nombre, correo, rol y estado, desbloquear y excepciones a los permisos del rol (conceder o quitar; quitar prevalece).
+- **Usuarios** (`/usuarios`, permiso `usuarios.gestionar`, solo el Administrador): crear, cambiar nombre, rol y estado, desbloquear, excepciones a los permisos del rol (conceder o quitar; quitar prevalece) y **clientes que consulta cada CSM** (`PUT /api/v1/usuarios/<id>/clientes`).
   - El usuario es el correo corporativo y no se cambia; solo se aceptan correos de `APPADMINS_DOMINIOS_USUARIO` (por defecto `interlan.com.co`).
-  - Cambiar el nombre actualiza las asignaciones y los registros de la persona en la vista Control.
-  - Cambiar el rol o desactivar a alguien con plataformas asignadas se bloquea hasta reasignarlas, para que la vista no quede inconsistente.
-  - Nadie puede cambiar su propio rol, desactivarse ni quitarse la gestión de usuarios, y siempre queda al menos un Jefe activo.
-  - El comando `crear-usuario` queda solo para el primer Jefe o Administrador de AppAdmins.
-- **Bitácora** (`/bitacora`, permiso `auditoria.ver`, Jefe y Auditor): filtros por fechas, usuario, acción y referencia; 50 registros por página; detalle con los valores de antes y después; exportación a CSV (hasta 10 000 filas, queda registrada).
+  - Cambiar el nombre actualiza los registros de la persona en la vista Control.
+  - Al pasar una CSM a Administrador se le quitan las asignaciones: el Administrador ve todos los clientes.
+  - Nadie puede cambiar su propio rol, desactivarse ni quitarse la gestión de usuarios, y siempre queda al menos un Administrador activo.
+  - El comando `crear-usuario` queda solo para el primer Administrador.
+- **Bitácora** (`/bitacora`, permiso `auditoria.ver`, Administrador): filtros por fechas, usuario, acción y referencia; 50 registros por página; detalle con los valores de antes y después; exportación a CSV (hasta 10 000 filas, queda registrada).
 
 ## PlanM: portafolio por cliente y sincronización
 AppAdmins lee la carpeta de planes de SharePoint con Microsoft Graph (`APPADMINS_FUENTE=graph` y `APPADMINS_SP_*`, ver «Producción») o, en desarrollo, una carpeta local (`APPADMINS_CARPETA_PLANES`). Solo lee los archivos: nunca los modifica.
 
-- **Inicio del Jefe:** la sección «En la carpeta de planes» se lee cada vez que se abre la página; el botón **Volver a leer la carpeta** la actualiza y muestra la hora de la lectura. Si no hay ningún `PlanM` válido, lo dice.
+- **Inicio del Administrador:** la sección «En la carpeta de planes» se lee cada vez que se abre la página; el botón **Volver a leer la carpeta** la actualiza y muestra la hora de la lectura. Si no hay ningún `PlanM` válido, lo dice.
 
 - **Lectura:** cada `PlanM-*.json` se valida contra `shared/esquemas/plan-publicado.schema.json` y su firma de integridad (la misma de AppTecnicos). Los archivos con error se muestran con el motivo y no se usan.
-- **Clientes:** los `PlanM` se agrupan por el nombre del cliente sin tildes, mayúsculas ni signos (así «Cliente Ñandú» y «CLIENTE ÑANDU» son el mismo). En la página de inicio, el Jefe ve los clientes nuevos de la carpeta, escribe nombre y sigla y asigna analista, administrador y CSM a cada solución (los tres deben existir antes como usuarios). Se sugiere como analista al ingeniero que guardó el `PlanM` si su nombre en el plan es igual al de un usuario con ese rol.
+- **Clientes:** los `PlanM` se agrupan por el nombre del cliente sin tildes, mayúsculas ni signos (así «Cliente Ñandú» y «CLIENTE ÑANDU» son el mismo). En la página de inicio, el Administrador ve los clientes nuevos de la carpeta, escribe nombre y sigla y marca, si quiere, las CSM que lo consultan (también se asignan después en **Usuarios**).
 - **Importación:** cada solución se crea como plataforma con los planes del `PlanM` más reciente. No se importan los planes «No aplica» ni los eliminados. La decisión del cliente y sus fechas se conservan; las observaciones del ingeniero quedan en las notas.
-- **Sincronización:** cuando llega un `PlanM` más reciente, «Datos y equipo» muestra «Hay un PlanM nuevo». El administrador de la plataforma (o el Jefe) revisa los cambios y aplica:
+- **Sincronización:** cuando llega un `PlanM` más reciente, «Datos y equipo» muestra «Hay un PlanM nuevo». El Administrador revisa los cambios y aplica:
   - planes nuevos: se agregan por programar;
   - decisiones del cliente distintas: elige cuáles aplica y escribe la referencia del acta o del correo;
   - textos actualizados por el ingeniero: opcional;
   - aplicados en consola y planes retirados: solo se informan.
 
   Nunca cambia el seguimiento (estados, pasos, fechas, horas, revisiones). Si llega otro `PlanM` mientras revisa, el servidor responde `409` y pide revisar de nuevo.
-- **Soluciones nuevas** de un cliente existente: el Jefe las importa desde «Datos y equipo».
+- **Soluciones nuevas** de un cliente existente: el Administrador las importa desde «Datos y equipo».
 - Cada importación y sincronización queda en el historial de la vista, en la bitácora y en la tabla `planm_importado`.
 
 ## Vista Control
 - Los archivos de `static/control/` son la **fuente**: se generaron una vez desde la vista de referencia (fuera de git) quitando el cliente, las personas, el catálogo, el escenario de demostración y el login, y desde ahora se editan aquí. `pruebas/test_vista_generica.py` falla si aparece un término de la lista local de clientes.
 - `adaptador.js` reemplaza el bloque de datos incrustado y el almacén de la vista: recibe el arranque del servidor y envía cada escritura a la API. Consulta los cambios del equipo cada 15 s y al volver a la pestaña.
-- **El servidor vuelve a comprobar cada regla** de la vista (`reglas.py`): quién registra la decisión del cliente, quién verifica, separación de funciones, etapas y QA por responsable, revisiones, horas propias, ajustes de la jefatura y transiciones de estado. El Auditor es de solo lectura. Si una regla de `app.js` cambia, hay que cambiarla también en `reglas.py`.
-- **Alcance:** Jefe y Auditor ven todo; CSM, Analista y Administrador de la plataforma solo las plataformas donde están asignados. Las personas se identifican por su nombre, que es único.
+- **El servidor vuelve a comprobar cada regla** de la vista (`reglas.py`): quién registra la decisión del cliente, quién verifica, separación de funciones, etapas y QA por responsable, revisiones, horas propias, ajustes y transiciones de estado. La CSM es de solo lectura: el servidor rechaza cualquier cambio suyo. Si una regla de `app.js` cambia, hay que cambiarla también en `reglas.py`.
+- **Alcance:** el Administrador ve todo; la CSM, solo los clientes que tiene asignados. Las personas se identifican por su nombre, que es único. Los campos `analyst`, `csm` y `admin` de cada plataforma siguen en los datos (la vista los usa) y al importar se llenan con el Administrador que importa (ADR-0038).
 - La página de la vista permite estilos en línea (los usa la vista) pero ningún script en línea ni `eval`.
 - **Salir** está arriba, junto al nombre del cliente (que vuelve al inicio), y también al final del menú lateral.
 
@@ -132,7 +132,7 @@ La app no arranca en producción sin claves, con el correo por consola o con Gra
 ### 1. Servidor
 - Python 3.11 para todos los usuarios (en el instalador, `TargetDir` entre comillas si tiene espacios), el repositorio en una carpeta como `C:\Apps\AppPlanMejoras` y su `.venv` con `pip install -r AppAdmins/requirements.txt`.
 - Base de datos fuera del código: `APPADMINS_BASE_DATOS=C:\ProgramData\AppAdmins\appadmins.db`.
-- Primer usuario, desde `AppAdmins`: `python -m flask --app appadmins crear-usuario --usuario nombre@interlan.com.co --nombre "Nombre Apellido" --rol jefe`. Los demás se crean en la página **Usuarios**.
+- Primer usuario, desde `AppAdmins`: `python -m flask --app appadmins crear-usuario --usuario nombre@interlan.com.co --nombre "Nombre Apellido" --rol administrador`. Los demás se crean en la página **Usuarios**.
 - Para actualizar el código sin git: descargar el zip de `main`, descomprimirlo en una carpeta temporal, copiarlo con `robocopy <carpeta>\AppPlanMejoraAssesments-main C:\Apps\AppPlanMejoras /E /XD .venv` y reiniciar `servir.py`.
 
 ### 2. Aplicación de Entra (una sola, para correo y SharePoint)
@@ -194,7 +194,7 @@ Para producción se agregan `APPADMINS_ENTORNO=produccion`, `APPADMINS_SECRET_KE
 Si el código no llega, la pantalla responde igual (no revela si el usuario existe): el motivo queda en la consola del servidor y en la **Bitácora** (`codigo.error_envio`). Errores frecuentes de Graph: `401` o `AADSTS…` (ids o secreto), `403` (falta permiso o consentimiento), `404` o `ErrorInvalidUser` (buzón remitente).
 
 ### 6. Probar sin otras personas
-Cada solución necesita analista, administrador y CSM, y cada usuario tiene un solo rol. Para probar con un solo buzón se usan variantes con `+` (*plus addressing* de Exchange Online, que debe estar activo): `buzon@interlan.com.co`, `buzon+analista@interlan.com.co` y `buzon+csm@interlan.com.co`, con nombres distintos. Todos los códigos llegan al mismo buzón. Cuando lleguen las personas reales: crearlas, reasignarles las plataformas y desactivar los usuarios de prueba.
+Para probar los dos roles con un solo buzón se usan variantes con `+` (*plus addressing* de Exchange Online, que debe estar activo): `buzon@interlan.com.co` (Administrador) y `buzon+csm@interlan.com.co` (CSM), con nombres distintos. Todos los códigos llegan al mismo buzón. Cuando lleguen las personas reales: crearlas, asignar sus clientes a las CSM y desactivar los usuarios de prueba.
 
 ### Pendiente
 1. Arranque automático con Windows con una **cuenta de servicio** dedicada (guardar el secreto con esa cuenta) y configuración fija fuera del código.

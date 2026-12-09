@@ -23,7 +23,7 @@ def instalar(app: Flask) -> None:
     @click.option("--nombre", required=True)
     @click.option("--rol", required=True, type=click.Choice(sorted(db.ROLES)))
     def crear_usuario(usuario: str, nombre: str, rol: str):
-        """Registra un usuario. Para el primer Jefe o Administrador de AppAdmins; después se gestionan desde la app."""
+        """Registra un usuario. Para el primer Administrador; después se gestionan desde la app."""
         try:
             usuario = db.usuario_corporativo(usuario, app.config["DOMINIOS_USUARIO"])
         except db.UsuarioInvalido as e:
@@ -64,9 +64,8 @@ def instalar(app: Flask) -> None:
         con = db.obtener()
         db.inicializar(con)
         ahora = db.iso(db.ahora())
-        equipo = [("ana.analista", "Ana Analista", "analista"), ("bruno.analista", "Bruno Analista", "analista"),
-                  ("carla.csm", "Carla CSM", "csm"), ("andres.admin", "Andrés Administrador", "admin"),
-                  ("aura.auditora", "Aura Auditora", "auditor")]
+        equipo = [("andres.admin", "Andrés Administrador", "administrador"), ("carla.csm", "Carla CSM", "csm"),
+                  ("diana.csm", "Diana CSM", "csm")]
         for u, n, r in equipo:
             con.execute(
                 "INSERT OR IGNORE INTO usuario (id, usuario, nombre, correo, rol, creado, actualizado) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -75,12 +74,14 @@ def instalar(app: Flask) -> None:
         if con.execute("SELECT 1 FROM cliente WHERE id = 'demo'").fetchone():
             raise click.ClickException("El cliente 'demo' ya existe.")
         con.execute("INSERT INTO cliente (id, nombre, corto, creado) VALUES ('demo', 'Cliente Demo', 'DEMO', ?)", (ahora,))
-        asignacion = {"SES": ("Ana Analista", "#0000FF"), "ESC": ("Bruno Analista", "#E4032E")}
+        con.execute("INSERT OR IGNORE INTO cliente_csm (cliente_id, usuario_id) SELECT 'demo', id FROM usuario WHERE usuario = 'carla.csm'")
+        admin = "Andrés Administrador"
+        asignacion = {"SES": (admin, "#0000FF"), "ESC": (admin, "#E4032E")}
         carpeta = Path(__file__).resolve().parents[2] / "shared" / "plantillas"
         total = 0
         for codigo, (analista, color) in asignacion.items():
             src = json.loads((carpeta / f"{codigo}.json").read_text(encoding="utf-8"))
-            p = importar.plataforma(codigo, src["solucion"]["nombre"], analista, "Carla CSM", "Andrés Administrador", color)
+            p = importar.plataforma(codigo, src["solucion"]["nombre"], analista, admin, admin, color)
             importar.guardar_doc(con, "demo", "platforms", p["id"], p, p["id"], "cli")
             grupos = {gr["id"]: gr for gr in src["grupos"]}
             for s in src["planes"]:
@@ -89,5 +90,5 @@ def instalar(app: Flask) -> None:
                 total += 1
         con.execute("UPDATE cliente SET rev = rev + 1 WHERE id = 'demo'")
         bitacora.registrar("cliente.demo_creado", ref="demo", detalle={"planes": total}, usuario={"id": None, "usuario": "cli"})
-        click.echo(f"Cliente Demo creado: 2 plataformas y {total} planes. Equipo ficticio: "
+        click.echo(f"Cliente Demo creado: 2 plataformas y {total} planes. Equipo ficticio (Carla CSM ve el demo; Diana CSM, ninguno): "
                    + ", ".join(f"{u} ({db.ROLES[r]})" for u, _n, r in equipo))

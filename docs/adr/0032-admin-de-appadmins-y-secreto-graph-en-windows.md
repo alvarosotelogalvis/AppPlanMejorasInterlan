@@ -1,6 +1,6 @@
 # ADR-0032 — Rol Administrador de AppAdmins, login solo con código por Graph y secreto en el Administrador de credenciales de Windows
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado (roles reemplazados por [ADR-0038](0038-appadmins-dos-roles-administrador-y-csm.md))
 - **Fecha**: 2026-12-07
 - **Decisores**: Usuario (Alvaro Sotelo)
 - **Reemplaza a**: partes de [ADR-0031](0031-appadmins-vista-control-completa-con-edicion.md) (solo el Jefe gestiona usuarios), de [ADR-0008](0008-login-usuario-y-codigo-por-correo.md) (envío por SMTP) y de [ADR-0010](0010-envio-correo-microsoft-graph.md) (certificado preferido)

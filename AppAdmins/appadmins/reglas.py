@@ -62,7 +62,8 @@ class Contexto:
     # --- roles por plataforma (como en la vista) ---
     @property
     def es_jefe(self) -> bool:
-        return self.rol == "jefe"
+        """Administrador (ADR-0038): hace todo lo que antes hacía la jefatura y cada rol de la plataforma."""
+        return self.rol == "administrador"
 
     def plat(self, pid) -> dict | None:
         return self.plataformas.get(pid)
@@ -72,8 +73,7 @@ class Contexto:
         return self.es_jefe or (self.rol == "csm" and bool(p) and p.get("csm") == self.nombre)
 
     def es_analista_de(self, pid) -> bool:
-        p = self.plat(pid)
-        return self.rol == "analista" and bool(p) and p.get("analyst") == self.nombre
+        return self.es_jefe
 
     def es_admin_de(self, pid) -> bool:
         p = self.plat(pid)
@@ -201,7 +201,7 @@ def w_plat(ctx: Contexto, prev: dict | None, p: dict) -> None:
     if not ctx.puede_trabajar(pid):
         raise Denegado(f"Solo el equipo asignado puede modificar {ctx.nombre_plat(pid)}.")
     if not ctx.es_jefe and cambiados(prev, p, CAMPOS_PLATAFORMA_JEFE):
-        raise Denegado("Los datos y asignaciones de la plataforma los cambia la jefatura.")
+        raise Denegado("Los datos y asignaciones de la plataforma los cambia el Administrador.")
     ea, eb = prev.get("stages") or {}, p.get("stages") or {}
     for k, quien, nombre in ETAPAS:
         a, b = ea.get(k) or {}, eb.get(k) or {}
@@ -259,7 +259,7 @@ def d_act(ctx: Contexto, prev: dict | None) -> None:
 
 def w_meta(ctx: Contexto, _prev, _m) -> None:
     if not ctx.es_jefe:
-        raise Denegado("Solo la jefatura de Customer Success puede hacer este cambio.")
+        raise Denegado("Solo el Administrador puede hacer este cambio.")
 
 
 def w_audit(ctx: Contexto, prev: dict | None, a: dict) -> None:
@@ -274,19 +274,22 @@ def w_audit(ctx: Contexto, prev: dict | None, a: dict) -> None:
 ESCRITURA = {"plans": w_plan, "platforms": w_plat, "reviews": w_rev, "acts": w_act, "meta": w_meta, "audit": w_audit}
 
 
+SOLO_LECTURA = "La CSM consulta los assessments de sus clientes; los cambios los hace el Administrador."
+
+
 def comprobar_escritura(ctx: Contexto, col: str, prev, nuevo) -> None:
-    if ctx.rol == "auditor":
-        raise Denegado("El rol Auditor es de solo lectura.")
+    if not ctx.es_jefe:
+        raise Denegado(SOLO_LECTURA)
     ESCRITURA[col](ctx, prev, nuevo)
 
 
 def comprobar_borrado(ctx: Contexto, col: str, prev) -> None:
-    if ctx.rol == "auditor":
-        raise Denegado("El rol Auditor es de solo lectura.")
+    if not ctx.es_jefe:
+        raise Denegado(SOLO_LECTURA)
     if col == "audit":
         raise Denegado("El historial de cambios no se borra.")
     if col == "acts":
         d_act(ctx, prev)
         return
     if not ctx.es_jefe:
-        raise Denegado("Solo la jefatura puede eliminar estos registros.")
+        raise Denegado("Solo el Administrador puede eliminar estos registros.")

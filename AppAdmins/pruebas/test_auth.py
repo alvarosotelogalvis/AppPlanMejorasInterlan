@@ -101,7 +101,7 @@ class Entrar(PruebaApp):
         r = self.post("/api/v1/sesiones", {"usuario": "jefe.prueba", "codigo": codigo[:3] + " " + codigo[3:]}, token)
         self.assertEqual(r.status_code, 200, r.get_json())
         d = r.get_json()["data"]
-        self.assertEqual(d["rol"], "jefe")
+        self.assertEqual(d["rol"], "administrador")
         self.assertIn("usuarios.gestionar", d["permisos"])
         self.assertEqual(self.cli.get("/api/v1/sesiones/actual").status_code, 200)
 

@@ -1,6 +1,6 @@
 # ADR-0016 — Roles de AppAdmins (Administrador, CSM, Auditor) en modo verificación
 
-- **Estado**: Aceptado
+- **Estado**: Reemplazado (roles) por [ADR-0038](0038-appadmins-dos-roles-administrador-y-csm.md)
 - **Fecha**: 2026-11-25
 - **Decisores**: Usuario (Alvaro Sotelo); matriz propuesta por agente de IA
 - **Reemplaza a**: [ADR-0007](0007-modelo-roles-y-permisos.md)

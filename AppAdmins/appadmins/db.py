@@ -10,7 +10,7 @@ from pathlib import Path
 
 from flask import current_app, g
 
-ESQUEMA_VERSION = 1
+ESQUEMA_VERSION = 2  # 2: dos roles (Administrador y CSM) y CSM asignadas por cliente (ADR-0038)
 
 # Forma general del usuario al entrar (sin distinguir mayúsculas).
 RX_USUARIO = re.compile(r"^[A-Za-z0-9._@+-]{1,120}$")
@@ -30,14 +30,14 @@ def usuario_corporativo(valor: str, dominios: list[str]) -> str:
         raise UsuarioInvalido("El correo debe ser del dominio " + " o ".join("@" + d for d in dominios) + ".")
     return correo
 
+# Dos roles (ADR-0038): el Administrador gestiona usuarios y ve y edita todos los assessments;
+# la CSM solo consulta los clientes que tiene asignados.
 ROLES = {
-    "jefe": "Jefe de Customer Success",
+    "administrador": "Administrador",
     "csm": "Customer Success Manager",
-    "analista": "Analista de ciberseguridad",
-    "admin": "Administrador de la plataforma",
-    "auditor": "Auditor",
-    "admin_app": "Administrador de AppAdmins",
 }
+# Roles anteriores a ADR-0038 → rol nuevo; None: el usuario queda desactivado como CSM.
+ROLES_ANTERIORES = {"jefe": "administrador", "admin_app": "administrador", "analista": None, "admin": None, "auditor": None}
 
 PERMISOS = {
     "planes.listar": "Ver los clientes y planes de su alcance",
@@ -49,13 +49,8 @@ PERMISOS = {
 }
 
 ROL_PERMISOS = {
-    "jefe": set(PERMISOS),
+    "administrador": set(PERMISOS),
     "csm": {"planes.listar", "planes.cargar", "datos.exportar"},
-    "analista": {"planes.listar", "planes.cargar", "datos.exportar"},
-    "admin": {"planes.listar", "planes.cargar", "planes.sincronizar", "datos.exportar"},
-    "auditor": {"planes.listar", "planes.cargar", "datos.exportar", "auditoria.ver"},
-    # Solo gestiona usuarios y permisos; no ve clientes ni planes (ADR-0032).
-    "admin_app": {"usuarios.gestionar"},
 }
 
 
@@ -112,12 +107,49 @@ def inicializar(con: sqlite3.Connection) -> None:
             "INSERT INTO rol_permiso (rol, permiso) VALUES (?, ?)",
             [(r, p) for r, ps in ROL_PERMISOS.items() for p in sorted(ps)],
         )
-        if con.execute("SELECT COUNT(*) FROM esquema_version").fetchone()[0] == 0:
+        fila = con.execute("SELECT version FROM esquema_version").fetchone()
+        if fila is None:
             con.execute("INSERT INTO esquema_version (version) VALUES (?)", (ESQUEMA_VERSION,))
+        elif fila[0] < 2:
+            _migrar_a_dos_roles(con)
+            con.execute("UPDATE esquema_version SET version = ?", (ESQUEMA_VERSION,))
+        con.execute("DELETE FROM rol WHERE clave NOT IN (%s)" % ",".join("?" * len(ROLES)), list(ROLES))
         con.execute("COMMIT")
     except Exception:
         con.execute("ROLLBACK")
         raise
+
+
+def _migrar_a_dos_roles(con: sqlite3.Connection) -> None:
+    """ADR-0038: Jefe y Administrador de AppAdmins → Administrador; Analista, Administrador de la plataforma y
+    Auditor quedan desactivados (como CSM, para poder reactivarlos). Cada CSM queda asignada a los clientes
+    donde figuraba como CSM de alguna plataforma. Cada cambio queda en la bitácora."""
+    import json
+    ts = iso(datetime.now(timezone.utc))
+
+    def bitacora(u, accion, detalle):
+        con.execute("INSERT INTO bitacora (ts, usuario_id, usuario, accion, ref, detalle, ip) VALUES (?, ?, NULL, ?, ?, ?, 'local')",
+                    (ts, None, accion, u["id"], json.dumps(detalle, ensure_ascii=False, sort_keys=True)))
+
+    for u in con.execute("SELECT id, nombre, rol, activo FROM usuario").fetchall():
+        if u["rol"] not in ROLES_ANTERIORES:
+            continue
+        nuevo = ROLES_ANTERIORES[u["rol"]]
+        if nuevo:
+            con.execute("UPDATE usuario SET rol = ?, actualizado = ? WHERE id = ?", (nuevo, ts, u["id"]))
+            bitacora(u, "usuario.migrado", {"rolAnterior": u["rol"], "rol": nuevo})
+        else:
+            con.execute("UPDATE usuario SET rol = 'csm', activo = 0, actualizado = ? WHERE id = ?", (ts, u["id"]))
+            bitacora(u, "usuario.migrado", {"rolAnterior": u["rol"], "rol": "csm", "activo": False})
+    csm = {r["nombre"].casefold(): r["id"] for r in con.execute("SELECT id, nombre FROM usuario WHERE rol = 'csm' AND activo = 1")}
+    for r in con.execute("SELECT cliente_id, datos FROM control_doc WHERE coleccion = 'platforms'").fetchall():
+        nombre = (json.loads(r["datos"]).get("csm") or "").casefold()
+        if nombre in csm:
+            con.execute("INSERT OR IGNORE INTO cliente_csm (cliente_id, usuario_id) VALUES (?, ?)", (r["cliente_id"], csm[nombre]))
+
+
+def clientes_de_csm(con: sqlite3.Connection, usuario_id: str) -> list[str]:
+    return [r[0] for r in con.execute("SELECT cliente_id FROM cliente_csm WHERE usuario_id = ? ORDER BY cliente_id", (usuario_id,))]
 
 
 def permisos_de(con: sqlite3.Connection, usuario_id: str, rol: str) -> set[str]:

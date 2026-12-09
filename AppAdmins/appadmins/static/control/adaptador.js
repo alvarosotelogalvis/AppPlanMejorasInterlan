@@ -114,11 +114,15 @@
   setInterval(() => { if (!document.hidden) consultar().catch(() => {}); }, INTERVALO_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) consultar().catch(() => {}); });
 
+  // Dos roles (ADR-0038): la vista trata al Administrador como la antigua jefatura y a la CSM como consulta.
+  const ROL_VISTA = { administrador: 'jefe', csm: 'consulta' };
+  const rolVista = r => ROL_VISTA[r] || 'consulta';
+
   window.APPADMINS = {
     cliente: arranque.cliente,
     usuario: {
       u: arranque.usuario.usuario, name: arranque.usuario.nombre,
-      role: arranque.usuario.rol, roleL: arranque.usuario.rolNombre,
+      role: rolVista(arranque.usuario.rol), roleL: arranque.usuario.rolNombre,
     },
     db,
     async salir() { await pedir('DELETE', '/api/v1/sesiones/actual'); },
@@ -139,7 +143,7 @@
   window.DATA = {
     CLIENT: arranque.cliente.nombre,
     CLIENT_S: arranque.cliente.corto,
-    USERS: arranque.usuarios.map(u => ({ u: u.usuario, name: u.nombre, role: u.rol, roleL: u.rolNombre })),
+    USERS: arranque.usuarios.map(u => ({ u: u.usuario, name: u.nombre, role: rolVista(u.rol), roleL: u.rolNombre })),
     CATALOG: [],
   };
 })();

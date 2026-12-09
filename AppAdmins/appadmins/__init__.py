@@ -1,4 +1,4 @@
-"""AppAdmins: control de planes de mejora para Jefe, CSM, analistas, administradores y auditores (ADR-0031)."""
+"""AppAdmins: control de planes de mejora para el Administrador y las CSM (ADR-0031, ADR-0038)."""
 from __future__ import annotations
 
 import logging

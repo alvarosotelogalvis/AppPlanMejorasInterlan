@@ -5,8 +5,8 @@ GET    /api/v1/clientes/<cliente>/control                 todo el control del cl
 PUT    /api/v1/clientes/<cliente>/control/<col>/<doc>     crea o reemplaza un documento
 DELETE /api/v1/clientes/<cliente>/control/<col>/<doc>     elimina un documento
 
-El alcance: Jefe y Auditor ven todos los clientes y plataformas; CSM, Analista y
-Administrador de la plataforma solo las plataformas donde están asignados.
+El alcance (ADR-0038): el Administrador ve y edita todos los clientes; la CSM solo consulta
+los clientes que tiene asignados (tabla cliente_csm), con todas sus plataformas.
 """
 from __future__ import annotations
 
@@ -32,11 +32,10 @@ def alcance(con, usuario: dict, cid: str):
     """TODOS, el conjunto de plataformas asignadas, o None si el cliente no existe o no le corresponde."""
     if not con.execute("SELECT 1 FROM cliente WHERE id = ?", (cid,)).fetchone():
         return None
-    if usuario["rol"] in ("jefe", "auditor"):
+    if usuario["rol"] == "administrador":
         return TODOS
-    n = usuario["nombre"]
-    mias = {pid for pid, p in plataformas(con, cid).items() if n in (p.get("analyst"), p.get("csm"), p.get("admin"))}
-    return mias or None
+    asignado = con.execute("SELECT 1 FROM cliente_csm WHERE cliente_id = ? AND usuario_id = ?", (cid, usuario["id"])).fetchone()
+    return TODOS if asignado else None
 
 
 def _visible(scope, pid) -> bool:
@@ -124,7 +123,7 @@ def guardar(cid: str, col: str, doc_id: str):
             conocidas.setdefault(doc_id, doc)
         reglas.validar_formato(col, doc_id, doc, conocidas)
         pid = _plataforma_de(col, doc_id, doc)
-        if pid is not None and not _visible(scope, pid) and not (col == "platforms" and g.usuario["rol"] == "jefe"):
+        if pid is not None and not _visible(scope, pid) and not (col == "platforms" and g.usuario["rol"] == "administrador"):
             raise reglas.Denegado("No está asignado a esa plataforma.")
         prev = _cargar(con, cid, col, doc_id)
         ctx = reglas.Contexto(nombre=g.usuario["nombre"], rol=g.usuario["rol"], plataformas=plats)

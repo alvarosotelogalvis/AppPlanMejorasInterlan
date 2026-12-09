@@ -1,4 +1,4 @@
--- Esquema de AppAdmins (ADR-0013, ADR-0016, ADR-0031). Versión 1.
+-- Esquema de AppAdmins (ADR-0013, ADR-0016, ADR-0031, ADR-0038). Versión 2.
 -- Fechas en UTC, formato ISO 8601 (AAAA-MM-DDTHH:MM:SSZ).
 
 CREATE TABLE IF NOT EXISTS esquema_version (
@@ -108,6 +108,14 @@ CREATE TABLE IF NOT EXISTS control_doc (
   PRIMARY KEY (cliente_id, coleccion, doc_id)
 );
 CREATE INDEX IF NOT EXISTS ix_control_plataforma ON control_doc (cliente_id, plataforma);
+
+-- Clientes asignados a cada CSM: solo consulta esos clientes (ADR-0038).
+CREATE TABLE IF NOT EXISTS cliente_csm (
+  cliente_id TEXT NOT NULL REFERENCES cliente(id) ON DELETE CASCADE,
+  usuario_id TEXT NOT NULL REFERENCES usuario(id) ON DELETE CASCADE,
+  PRIMARY KEY (cliente_id, usuario_id)
+);
+CREATE INDEX IF NOT EXISTS ix_cliente_csm_usuario ON cliente_csm (usuario_id);
 
 -- Variantes del nombre del cliente en los PlanM (clave sin tildes ni signos) → cliente.
 CREATE TABLE IF NOT EXISTS cliente_alias (

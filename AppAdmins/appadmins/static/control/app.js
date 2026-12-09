@@ -108,7 +108,7 @@ function deny(msg){ toast(msg); throw new SaveError(msg); }
 function needWork(pid){ if(!canWorkOn(pid)) deny(`Solo ${plat(pid)?`${plat(pid).analyst} (analista) o ${plat(pid).csm} (CSM)`:'el equipo asignado'} pueden modificar ${pname(pid)}.`); }
 function needExec(pid){ if(!canExec(pid)) deny(`Los planes de ${pname(pid)} los ejecutan ${plat(pid)?`${plat(pid).analyst} (analista) y ${plat(pid).admin} (administrador)`:'el analista y el administrador'}; la CSM hace seguimiento al assessment.`); }
 function needCSM(pid){ if(!isCSMof(pid)) deny(`Solo la CSM de ${pname(pid)} (${plat(pid)?plat(pid).csm:''}) o la jefatura pueden hacer este cambio.`); }
-function needJefe(){ if(!isJefe()) deny('Solo la jefatura de Customer Success puede hacer este cambio.'); }
+function needJefe(){ if(!isJefe()) deny('Solo el Administrador puede hacer este cambio.'); }
 
 function loadLocal(){
   try{ const raw=localStorage.getItem(APP_KEY); if(raw){ const d=JSON.parse(raw); if(isObj(d)&&isObj(d.plans)&&isObj(d.platforms)){
@@ -259,7 +259,7 @@ function recovery(e){
   $('#main').innerHTML = ph('Recuperación','No se pudo mostrar esta vista','Los datos guardados tienen un formato inesperado.') +
    `<div class="card"><div class="card-b"><p style="margin:0 0 10px">Detalle técnico: <span class="mono">${esc(String(e&&e.message||e).slice(0,200))}</span></p>
    <div class="tools"><button class="btn" id="rvExp">${ic('dl')}Exportar los datos actuales</button><button class="btn" id="rvHome">Ir al portafolio</button></div>
-   ${isJefe()?'':'<p style="font-size:13px;color:var(--muted)">Pida a la jefatura que importe una copia válida.</p>'}</div></div>`;
+   ${isJefe()?'':'<p style="font-size:13px;color:var(--muted)">Pida al Administrador que importe una copia válida.</p>'}</div></div>`;
   $('#rvExp').onclick=exportData; $('#rvHome').onclick=()=>{ ui.view='portafolio'; ui.sel=null; render(); };
 }
 function ph(crumb, title, sub, tools=''){ return `<div class="ph"><div><div class="crumb">${crumb}</div><h2>${title}</h2>${sub?`<div class="sub">${sub}</div>`:''}</div><div class="tools">${tools}</div></div>`; }
@@ -1081,7 +1081,7 @@ function vGerencia(){
     return {n, ps, q:Q.length, verif:Q.filter(q=>q.type==='verif').length, dec:P.filter(p=>ids.includes(p.platform)&&p.decision==='pendiente').length, rev:my.length, open:R.filter(r=>ids.includes(r.platform)&&openRev(r)).length, late:R.filter(r=>ids.includes(r.platform)&&lateRev(r,t)).length, last:my.map(r=>r.date).sort().pop()}; });
   const byAdm = admins().map(n=>{ const ps=platsArr().filter(p=>p.admin===n), ids=ps.map(p=>p.id), L=P.filter(p=>ids.includes(p.platform));
     return {n, ps, pend:L.filter(p=>p.decision==='pendiente').length, crit:L.filter(p=>p.decision==='pendiente'&&(p.sev==='crit'||p.sev==='high')).length, ap:L.filter(C.inScope).length, verif:L.filter(p=>C.inScope(p)&&p.state==='aplic').length, ok:L.filter(p=>p.state==='verif').length, last:L.map(p=>p.decDate).filter(Boolean).sort().pop()}; }).filter(a=>a.ps.length);
-  return ph('Dirección · Informe de jefatura','Informe de jefatura',`Supervisión de ${esc((USERS.find(u=>u.role==='jefe')||{name:'la jefatura'}).name)} al ${fdy(t)}: assessments, planes de mejora, revisión de las CSM y trabajo de los analistas.`,
+  return ph('Dirección · Informe de jefatura','Informe de jefatura',`Supervisión de ${esc((USERS.find(u=>u.role==='jefe')||{name:'el Administrador'}).name)} al ${fdy(t)}: assessments, planes de mejora, revisión de las CSM y trabajo de los analistas.`,
     `<button class="btn" data-act="copyexec">${ic('copy')}Copiar resumen</button>`) +
   `<section class="exec-h"><div><small>Portafolio de ${CLIENT_S} · ${plural(platsArr().length,'plataforma')}</small><h3>${pf.scope?`Avance ganado <b>${nf(pf.ev,1)} %</b> frente a <b>${nf(pf.pv,1)} %</b> programado`:`<b>${pf.byDec.pendiente}</b> planes esperan la autorización del cliente`}</h3><p>${esc(x.lines[0])} ${esc(x.lines[3])}</p></div>
     <div class="sem"><div><i style="background:var(--il-green)"></i>Plataformas en control<b>${sem.g}</b></div><div><i style="background:var(--il-yellow)"></i>Requieren seguimiento<b>${sem.y}</b></div><div><i style="background:var(--il-red)"></i>Requieren acción<b>${sem.r}</b></div><div><i style="background:#9A9DB2"></i>Por iniciar<b>${sem.n}</b></div></div></section>
@@ -1120,11 +1120,7 @@ function vDatos(){
       <div class="tools"><button class="btn" data-act="export">${ic('dl')}Exportar copia (JSON)</button><button class="btn" data-act="exportcsv">${ic('dl')}Planes (CSV)</button>${isJefe()?`<label class="btn" for="fImp">${ic('up')}Importar copia</label><input type="file" id="fImp" accept=".json,application/json" hidden>`:''}</div>
       </div></div>
   </div>
-  ${isJefe()?`<div class="card mt"><div class="card-h"><h3>Asignaciones por plataforma</h3><span class="hint">Analista que hace el assessment, administrador que autoriza y aprueba con el cliente, y CSM que hace seguimiento</span></div><div class="card-b"><form id="asF"><div class="tw"><table class="tbl"><thead><tr><th>Plataforma</th><th>Analista</th><th>Administrador</th><th>CSM</th></tr></thead><tbody>
-      ${platsArr().map(p=>`<tr><td><b>${esc(p.name)}</b></td><td><select class="sel" data-asa="${esc(p.id)}" aria-label="Analista de ${esc(p.short)}">${analysts().map(n=>opt(n,p.analyst,n)).join('')}</select></td><td><select class="sel" data-asm="${esc(p.id)}" aria-label="Administrador de ${esc(p.short)}">${admins().map(n=>opt(n,p.admin,n)).join('')}</select></td><td><select class="sel" data-asc="${esc(p.id)}" aria-label="CSM de ${esc(p.short)}">${csms().map(n=>opt(n,p.csm,n)).join('')}</select></td></tr>`).join('')}
-    </tbody></table></div><label class="chk" style="margin-top:10px;display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="asR" checked> Reasignar al nuevo analista los planes abiertos del analista anterior</label>
-    <button class="btn pri" type="submit" style="margin-top:10px">${ic('check')}Guardar asignaciones</button></form></div></div>
-  <div class="card mt"><div class="card-h"><h3>Dedicación asignada y fecha de corte</h3><span class="hint">Porcentaje de una jornada de ${C.DAY_CAP} h dedicado a ${CLIENT_S}</span></div><div class="card-b"><form id="alF" class="grid g4">
+  ${isJefe()?`<div class="card mt"><div class="card-h"><h3>Dedicación asignada y fecha de corte</h3><span class="hint">Porcentaje de una jornada de ${C.DAY_CAP} h dedicado a ${CLIENT_S}</span></div><div class="card-b"><form id="alF" class="grid g4">
     ${team().map((n,i)=>`<div class="fld"><label for="al${i}">${esc(n)}</label><input class="in num" type="number" min="5" max="100" step="5" id="al${i}" data-n="${esc(n)}" value="${alloc()[n]}"></div>`).join('')}
     <div class="fld"><label for="cut">Fecha de corte</label><input class="in" type="date" id="cut" value="${esc(S.meta.cutoff||'')}"><small>Vacía = fecha de hoy</small></div>
     <div style="display:flex;align-items:flex-end"><button class="btn pri" type="submit">Guardar</button></div></form></div></div>`:''}
@@ -1224,11 +1220,9 @@ async function previewPlanM(pid){
   };
 }
 function importSolution(sol){
-  const sel=(id,l,ns)=>`<div class="fld"><label for="${id}">${l}</label><select class="sel" id="${id}">${ns.map(n=>opt(n,'',n)).join('')}</select></div>`;
-  modal(`<h3>Importar ${esc(sol)}</h3><p style="margin:0;font-size:13px">Se crea la plataforma con los planes del PlanM más reciente de ${esc(CLIENT)}. Asigne el equipo:</p>
-    ${sel('imA','Analista',analysts())}${sel('imM','Administrador de la plataforma',admins())}${sel('imC','CSM',csms())}
+  modal(`<h3>Importar ${esc(sol)}</h3><p style="margin:0;font-size:13px">Se crea la plataforma con los planes del PlanM más reciente de ${esc(CLIENT)}.</p>
     <div class="err" id="imErr" role="alert"></div><div class="mrow"><button class="btn" data-m="no">Cancelar</button><button class="btn pri" data-m="ok">Importar</button></div>`,
-    async ()=>{ try{ const r=await BOOT.api('POST', `${pmBase()}/plataformas`, {solucion:sol, analyst:$('#imA').value, admin:$('#imM').value, csm:$('#imC').value});
+    async ()=>{ try{ const r=await BOOT.api('POST', `${pmBase()}/plataformas`, {solucion:sol});
       toast(`${sol} importada con ${plural(r.planes,'plan','planes')}`); await BOOT.refrescar(); return true; }
       catch(e){ $('#imErr').textContent=e.message; return false; } });
 }
@@ -1239,7 +1233,7 @@ function validateImport(j){
   if(!Array.isArray(j.platforms) || !j.platforms.length || j.platforms.length>30) return ['Faltan las plataformas o superan el límite.'];
   j.platforms.forEach((p,i)=>{ const w=`Plataforma ${i+1}`; if(!p||!/^[a-z0-9]{2,12}$/.test(p.id||'')) { e.push(w+': identificador no válido'); return; } if(ids.has(p.id)) e.push(w+': repetida'); ids.add(p.id);
     if(typeof p.name!=='string'||typeof p.short!=='string'||!/^#[0-9A-Fa-f]{6}$/.test(p.color||'')) e.push(w+': nombre o color no válido');
-    if(!analysts().includes(p.analyst)||!csms().includes(p.csm)||!admins().includes(p.admin)) e.push(w+': analista, administrador o CSM no pertenece al equipo');
+    if(typeof p.analyst!=='string'||typeof p.csm!=='string'||typeof p.admin!=='string') e.push(w+': responsables no válidos');
     if(!isObj(p.stages) || C.STAGES.some(x=>!isObj(p.stages[x.k]) || !C.STAGE_ST[p.stages[x.k].st] || (p.stages[x.k].val && !C.DICT[p.stages[x.k].val]))) e.push(w+': etapas no válidas');
     if(p.official!=null && (!isObj(p.official) || !(Number.isFinite(p.official.score)&&p.official.score>=0&&p.official.score<=100) || !C.validDate(p.official.date) || typeof p.official.file!=='string' || !Array.isArray(p.official.areas) || p.official.areas.some(a=>!Array.isArray(a)||typeof a[0]!=='string'||!(Number.isFinite(a[1])&&a[1]>=0&&a[1]<=100)))) e.push(w+': resultado oficial no válido');
     if(p.planned!=null && (!isObj(p.planned) || (p.planned.start&&!C.validDate(p.planned.start)) || (p.planned.end&&!C.validDate(p.planned.end)))) e.push(w+': programación no válida');
@@ -1265,6 +1259,7 @@ function vAyuda(){
   return ph('Administración · Guía','Guía y metodología','Cómo se controla cada assessment y cada plan de mejora, quién hace qué y cómo se calcula cada indicador.') +
   `<div class="grid g2"><div class="card"><div class="card-b prose">
     <h4>Roles y separación de funciones</h4>
+    <p><b>Dos roles en AppAdmins</b>: el <b>Administrador</b> gestiona los usuarios, ve todos los clientes y registra todos los cambios; cada <b>CSM</b> consulta y exporta los assessments y planes de los clientes que le asignó el Administrador, sin modificarlos. Las funciones siguientes describen el método de trabajo.</p>
     <p><b>Analista</b> (hace el assessment): completa las etapas de planeación, levantamiento, análisis, planes de mejora y ejecución; programa los planes autorizados, registra el número de cambio del cliente, marca los pasos y los deja en «Aplicado»; responde las observaciones; registra sus horas.</p>
     <p><b>Administrador de la plataforma</b> (aprueba): se reúne con el cliente, registra su autorización por plan (acta con fecha y referencia), puede programar y aplicar los planes, da la <b>aprobación final</b> de cada plan aplicado tras verificarlo en consola y lleva el cierre con el cliente. No necesita a la CSM para autorizar ni aprobar.</p>
     <p><b>CSM</b> (seguimiento al assessment): valida con dictamen cada etapa del analista, lleva el control de calidad, registra la entrega oficial y hace seguimiento con observaciones y fechas de compromiso. No modifica los planes.</p>
@@ -1379,7 +1374,7 @@ async function bootInner(){
   const shared = await connectShared();
   if(!shared){ ui.ready=true; $('#main').innerHTML = ph('Seguimiento','Sin conexión con el servidor','No se pudieron cargar los datos del equipo. Recargue la página.'); return; }
   if(!Object.keys(S.platforms).length){
-    $('#main').innerHTML = ph('Seguimiento','Este cliente aún no tiene plataformas','Las plataformas y los planes se crean al importar los PlanM del cliente.') + `<div class="card"><div class="card-b"><p style="margin:0">${isJefe()?'Importe los PlanM del cliente para comenzar.':'Pida a la jefatura que importe los PlanM del cliente.'}</p></div></div>`;
+    $('#main').innerHTML = ph('Seguimiento','Este cliente aún no tiene plataformas','Las plataformas y los planes se crean al importar los PlanM del cliente.') + `<div class="card"><div class="card-b"><p style="margin:0">${isJefe()?'Importe los PlanM del cliente para comenzar.':'Pida al Administrador que importe los PlanM del cliente.'}</p></div></div>`;
     ui.ready=true; return;
   }
   ui.ready=true;
