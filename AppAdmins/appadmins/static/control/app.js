@@ -219,7 +219,7 @@ function shell(){
   <header class="mast"><div class="mast-in">
     <div class="m-logo"><img class="lg-l" src="${LOGO.il}" alt="Interlan"><img class="lg-d" src="${LOGO.ild}" alt="Interlan"></div>
     <div class="m-title"><div class="m-eb">Customer Success · Assessments y planes de mejora</div><h1>Control de planes de mejora por plataforma <b>${CLIENT.toUpperCase()}</b></h1></div>
-    <div class="m-client"><a class="btn sm ghost" href="/" title="Cambiar de cliente">${esc(CLIENT)}</a><button class="btn sm" id="bSalir" title="Cerrar sesión">${ic('out')}<span>Salir</span></button></div>
+    <div class="m-client"><a class="btn sm" href="/" title="Volver a la lista de clientes">Mis clientes</a><button class="btn sm" id="bSalir" title="Cerrar sesión">${ic('out')}<span>Salir</span></button></div>
   </div></header>
   <div class="shell"><aside class="side" aria-label="Navegación"><div class="who"><span class="av">${initials(me())}</span><div><b>${esc(me())}</b><span>${esc(ui.user.roleL)}${myPlats().length&&!isJefe()?' · '+esc(myPlats().map(pname).join(', ')):''}</span></div></div>
     <nav class="nav" id="nav"></nav>
@@ -389,7 +389,6 @@ function platCard(s){
   const p=s.pl, pf=s.pf;
   return `<button class="pc" style="--pc:${p.color}" data-plat="${esc(p.id)}" aria-label="${esc(p.name)}: ${esc(s.light.l)}">
     <div class="pc-top">${pIcon(p)}<div style="min-width:0"><h3>${esc(p.name)}</h3><small>${esc(p.vendor)} · ${esc(p.kind)}</small></div><span class="tag" style="background:${LIGHTC[s.light.c]};color:${s.light.c==='y'?'#0A0A14':'#fff'}">${s.light.l}</span></div>
-    <div class="pc-ppl"><div>Analista<b>${esc(p.analyst)}</b></div><div>Administrador<b>${esc(p.admin)}</b></div><div>CSM<b>${esc(p.csm)}</b></div></div>
     <div class="pc-body">
       <div><div class="pc-foot" style="margin-bottom:5px"><span><b style="color:var(--ink)">Etapa ${Math.min(s.si.done+1,9)} de 9</b> · ${esc(s.si.curL)}</span><span>${p.official?`Calificación ${nf(p.official.score)} %`:'Sin calificación aún'}</span></div>
         <div class="stg" aria-hidden="true">${C.STAGES.map(x=>{ const v=p.stages[x.k]||{}; return `<i class="${v.st==='hecho'&&v.val==='conforme'?'ok':['observacion','noconforme'].includes(v.val)?'obs':v.st!=='pend'?'cur':''}" title="${esc(x.l)}"></i>`; }).join('')}</div></div>
@@ -1024,7 +1023,7 @@ function vDedicacion(){
   </div>
   <div class="card mt"><div class="card-h"><h3>Por persona y plataforma</h3><span class="hint">La línea es el 100 % de la dedicación asignada</span></div><div class="card-b"><div class="hb">
     ${team().map(n=>{ const L=A.filter(x=>x.by===n), h=C.sumH(L), cap=wd*C.DAY_CAP*alloc()[n]/100, pc=cap?h/cap*100:0, scale=Math.max(cap*1.5,h)||1, bp=C.groupSum(L,x=>x.platform), u=userByName(n);
-      return `<div class="hb-r"><div class="n">${esc(n)}<small>${u.role==='csm'?'CSM':u.role==='admin'?'Administrador':'Analista'} · ${alloc()[n]} % · ${hf(cap)} h</small></div><div class="hb-t stk">${PS.filter(p=>bp[p.id]).map(p=>`<div style="width:${bp[p.id]/scale*100}%;background:${p.color}" title="${esc(p.short)}: ${hf(bp[p.id])} h"></div>`).join('')}<i style="left:${cap/scale*100}%" title="100 % asignado"></i></div><div class="v" style="color:${pc>115?'var(--serious-ink)':'inherit'}">${Math.round(pc)} %</div></div>`; }).join('')}
+      return `<div class="hb-r"><div class="n">${esc(n)}<small>${esc((u&&u.roleL)||'')} · ${alloc()[n]} % · ${hf(cap)} h</small></div><div class="hb-t stk">${PS.filter(p=>bp[p.id]).map(p=>`<div style="width:${bp[p.id]/scale*100}%;background:${p.color}" title="${esc(p.short)}: ${hf(bp[p.id])} h"></div>`).join('')}<i style="left:${cap/scale*100}%" title="100 % asignado"></i></div><div class="v" style="color:${pc>115?'var(--serious-ink)':'inherit'}">${Math.round(pc)} %</div></div>`; }).join('')}
   </div><div class="legend" style="margin-top:12px">${PS.map(p=>`<span><i style="background:${p.color}"></i>${esc(p.short)} ${hf(byPl[p.id]||0)} h</span>`).join('')}</div></div></div>
   <div class="grid g2 mt">
     <div class="card"><div class="card-h"><h3>Horas por día y tipo de tarea</h3></div><div class="card-b">${dayChart(a,b,A)}<div class="legend">${Object.keys(C.ACT_TYPES).map(k=>`<span><i style="background:${TCOL[k]}"></i>${C.ACT_TYPES[k].l}</span>`).join('')}</div></div></div>
@@ -1264,7 +1263,6 @@ function vAyuda(){
     <p><b>Administrador de la plataforma</b> (aprueba): se reúne con el cliente, registra su autorización por plan (acta con fecha y referencia), puede programar y aplicar los planes, da la <b>aprobación final</b> de cada plan aplicado tras verificarlo en consola y lleva el cierre con el cliente. No necesita a la CSM para autorizar ni aprobar.</p>
     <p><b>CSM</b> (seguimiento al assessment): valida con dictamen cada etapa del analista, lleva el control de calidad, registra la entrega oficial y hace seguimiento con observaciones y fechas de compromiso. No modifica los planes.</p>
     <p><b>Jefatura</b>: supervisa todo, cambia asignaciones y dedicación, importa copias y puede actuar en cualquier rol. Quien aplica un cambio no puede darle la aprobación final: si el administrador lo aplicó, lo aprueba la jefatura.</p>
-    <p>Asignación vigente: ${platsArr().map(p=>`${esc(p.short)}: ${esc(p.analyst)} · ${esc(p.admin)} · CSM ${esc(p.csm)}`).join('; ')}.</p>
     <h4>Rutina recomendada</h4><ol>
       <li><b>Analista, a diario</b>: registre las horas en la Bitácora, marque pasos y responda observaciones en «Revisiones y aprobaciones › Mis pendientes».</li>
       <li><b>Administrador, después de cada reunión con el cliente</b>: registre la autorización y apruebe los planes aplicados («Revisiones › Mis pendientes»).</li><li><b>CSM, dos veces por semana</b>: etapas por validar, control de calidad y observaciones por cerrar.</li>
