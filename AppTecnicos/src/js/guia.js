@@ -100,5 +100,46 @@ function mensajeErrores(errores) {
     + '\n\nCorrígelos siguiendo las reglas de la sección 5 del prompt y entrega de nuevo el JSON completo.';
 }
 
-const GUIA = { PROMPT_IA, FORMAS_MANUAL, MAX_MANUALES, CAPTURAS, datosVacios, validarDatos, usaCarpeta, usaAdjunto, armarPrompt, nombreJson, nombrePrompt, mensajeErrores };
+/* ---------- JSON pegado desde el chat de la IA (paso 4) ----------
+   Copilot y otros chats suelen entregar el JSON en pantalla, dentro de un bloque ```json, a veces con texto
+   antes y después o en varias partes. Se extrae el objeto sin que el ingeniero tenga que guardar un archivo. */
+
+/* Quita comas antes de } o ] y comentarios (de línea o de bloque), solo fuera de las cadenas */
+function repararJson(t) {
+  let o = '', enCadena = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (enCadena) { o += c; if (c === '\\') { o += t[++i] || ''; } else if (c === '"') enCadena = false; continue; }
+    if (c === '"') { enCadena = true; o += c; continue; }
+    if (c === '/' && t[i + 1] === '/') { while (i < t.length && t[i] !== '\n') i++; o += '\n'; continue; }
+    if (c === '/' && t[i + 1] === '*') { const f = t.indexOf('*/', i + 2); i = f < 0 ? t.length : f + 1; continue; }
+    if (c === ',') { let k = i + 1; while (k < t.length && /\s/.test(t[k])) k++; if (t[k] === '}' || t[k] === ']') continue; }
+    o += c;
+  }
+  return o;
+}
+function parsear(t) {
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if (i < 0) throw new Error('No se encontró un JSON en el texto pegado: debe empezar por {.');
+  if (j < i) throw new Error('El JSON está incompleto: falta el cierre }. Pídele a la IA que lo entregue completo, sin abreviar.');
+  const cuerpo = t.slice(i, j + 1);
+  try { return { datos: JSON.parse(cuerpo), reparado: false }; } catch (e1) {
+    const r = repararJson(cuerpo);
+    if (r !== cuerpo) { try { return { datos: JSON.parse(r), reparado: true }; } catch (e2) { /* se informa el error original */ } }
+    throw new Error(`El código no es un JSON válido (${e1.message}). Revisa que lo copiaste completo; si la IA lo cortó, pídele que lo entregue completo.`);
+  }
+}
+const esPlan = d => !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.planes);
+/* Devuelve { datos, reparado, partes }. Lanza un error con la causa si no hay un JSON válido. */
+function extraerJson(texto) {
+  const t = String(texto || '').replace(/^﻿/, '').replace(/\r\n?/g, '\n').trim();
+  if (!t) throw new Error('Pega el código que te entregó la IA.');
+  const bloques = [...t.matchAll(/```[\w-]*[ \t]*\n([\s\S]*?)\n?```/g)].map(m => m[1]);
+  if (!bloques.length) return Object.assign(parsear(t.replace(/^```[\w-]*[ \t]*\n/, '').replace(/\n?```$/, '')), { partes: 1 });
+  /* Un bloque con el plan completo; si no, las partes numeradas pegadas una tras otra */
+  for (const b of bloques) { try { const r = parsear(b); if (esPlan(r.datos)) return Object.assign(r, { partes: 1 }); } catch (e) { /* siguiente bloque */ } }
+  return Object.assign(parsear(bloques.join('')), { partes: bloques.length });
+}
+
+const GUIA = { PROMPT_IA, FORMAS_MANUAL, MAX_MANUALES, CAPTURAS, datosVacios, validarDatos, usaCarpeta, usaAdjunto, armarPrompt, nombreJson, nombrePrompt, mensajeErrores, extraerJson, repararJson };
 if (typeof module === 'object' && module.exports) module.exports = GUIA;

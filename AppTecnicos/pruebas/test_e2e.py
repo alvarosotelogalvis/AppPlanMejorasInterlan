@@ -410,6 +410,35 @@ class E2E(unittest.TestCase):
         pg.click("[data-act=copiar-errores]")
         expect(pg.locator("#toast")).to_contain_text("copiado")
 
+    def test_asistente_pegar_codigo_de_copilot(self):
+        pg = self.page
+        pg.click("#main [data-view=asistente]")
+        pg.click("text=Siguiente: datos del assessment")
+        self.llenar_datos_asistente(cliente="Cliente Pegado")
+        pg.click(".asis-pasos [data-paso='4']")
+        codigo = self.plantilla_cliente.read_text(encoding="utf-8")
+        mitad = len(codigo) // 2
+        # Respuesta en dos partes, como la entrega un chat cuando el JSON es largo
+        respuesta = f"Aquí está el plan (parte 1 de 2):\n```json\n{codigo[:mitad]}\n```\nParte 2 de 2:\n```json\n{codigo[mitad:]}\n```\n**Informe**: 2 planes sin dato."
+        pg.fill("#aPegado", respuesta)
+        pg.click("[data-act=asis-usar-pegado]")
+        expect(pg.locator(".page-h h2")).to_have_text("Crear plan de mejora")
+        expect(pg.locator(".pl-box.ok")).to_contain_text("código pegado del chat")
+        expect(pg.locator("#iCli")).to_have_value("Cliente Pegado")
+        expect(pg.locator("#toast")).to_contain_text("unidas 2 partes")
+        pg.fill("#iTec", "José Pérez")
+        pg.click("[data-act=crear]")
+        expect(pg.locator(".ptab").first).to_be_visible()
+
+    def test_asistente_pegar_codigo_cortado_muestra_errores(self):
+        pg = self.page
+        pg.click("#main [data-view=asistente]")
+        pg.click(".asis-pasos [data-paso='4']")
+        pg.fill("#aPegado", '```json\n{"app": "interlan-plan-mejora-plantilla", "planes": [\n```')
+        pg.click("[data-act=asis-usar-pegado]")
+        expect(pg.locator("#modal h3")).to_have_text("El JSON no es válido")
+        expect(pg.locator("#modal [data-act=copiar-errores]")).to_be_visible()
+
     def test_asistente_con_plan_activo_ofrece_respaldo(self):
         self.crear_plan()
         pg = self.page

@@ -417,16 +417,24 @@ function viewAsistente() {
         <li>Adjunta el <b>prompt descargado</b> (.md o .txt, el contenido es el mismo) y <b>todas las capturas</b>${adj.length ? `, además de los manuales: ${adj.map(a => `<span class="fname" style="padding:1px 6px">${esc(a)}</span>`).join(' ')}` : ''}. Si copiaste el prompt, pégalo como primer mensaje junto con las capturas.</li>
         <li>Escribe: <i>"Sigue las instrucciones del archivo adjunto."</i></li>
         <li>Si la IA te avisa que no pudo abrir algún manual, adjúntalo en el chat o dile que continúe sin él.</li>
-        <li>Guarda el JSON que te entrega como <span class="fname" style="padding:1px 6px">${esc(GUIA.nombreJson(d))}</span> en la carpeta del cliente.</li>
+        <li>Si la IA te entrega un archivo, guárdalo como <span class="fname" style="padding:1px 6px">${esc(GUIA.nombreJson(d))}</span> en la carpeta del cliente. Si te muestra el código en el chat (Copilot suele hacerlo), cópialo con el botón de copiar del bloque y pégalo en el paso 4: no necesitas crear el archivo.</li>
         <li>Lee el informe de la IA: planes sin dato, dudas para verificar en la consola y manuales que no consultó.</li>
       </ol>
       <details class="asis-prev"><summary>Ver el prompt</summary><textarea class="input mono" id="aPrompt" readonly rows="14">${esc(GUIA.armarPrompt(d))}</textarea></details>
       ${nav(2, 4, 'Ya tengo el JSON')}</div></div>`;
   } else {
     cuerpo = `<div class="card"><div class="card-h"><h2 class="bar-title">4 · Abre el JSON en la app</h2></div><div class="card-b">
-      <p class="sub" style="margin:0 0 12px">Selecciona el archivo que guardaste${d.codigo && d.cliente ? ` (por ejemplo <span class="fname" style="padding:1px 6px">${esc(GUIA.nombreJson(d))}</span>)` : ''}. La app revisa que cumpla el formato. Si está bien, pasas a <b>Crear plan de mejora</b> con la plantilla ya cargada${d.cliente ? ' y el cliente escrito' : ''}: solo falta tu nombre.</p>
-      <div class="toolbar" style="margin:0 0 14px"><button class="btn primary" data-act="asis-abrir-json">${ICON.doc}Seleccionar JSON</button></div>
-      <div class="pub-st">${ICON.warn}<div><b>Si la app rechaza el JSON</b><br>Te muestra los errores con el botón <b>Copiar errores para la IA</b>. Pégalos en el mismo chat, pídele el JSON corregido y vuelve a seleccionarlo.</div></div>
+      <p class="sub" style="margin:0 0 12px">La app revisa que el JSON cumpla el formato. Si está bien, pasas a <b>Crear plan de mejora</b> con la plantilla ya cargada${d.cliente ? ' y el cliente escrito' : ''}: solo falta tu nombre.</p>
+      <div class="asis-json">
+        <div><h4 class="asis-h">Pegar el código de la IA</h4>
+          <p class="help">Si la IA te mostró el JSON en el chat (por ejemplo, Copilot), pulsa el botón de copiar del bloque de código y pégalo aquí. También puedes pegar la respuesta completa, o todas las partes si lo entregó en varias: la app extrae el JSON.</p>
+          <textarea class="input mono" id="aPegado" rows="9" spellcheck="false" placeholder="Pega aquí (Ctrl+V) el código que te entregó la IA"></textarea>
+          <div class="toolbar" style="margin-top:10px"><button class="btn primary" data-act="asis-usar-pegado">${ICON.ok}Usar este JSON</button></div></div>
+        <div><h4 class="asis-h">O seleccionar el archivo</h4>
+          <p class="help">Si la IA te entregó un archivo descargable${d.codigo && d.cliente ? ` (por ejemplo <span class="fname" style="padding:1px 6px">${esc(GUIA.nombreJson(d))}</span>)` : ''}.</p>
+          <button class="btn" data-act="asis-abrir-json">${ICON.doc}Seleccionar JSON</button></div>
+      </div>
+      <div class="pub-st" style="margin-top:14px">${ICON.warn}<div><b>Si la app rechaza el JSON</b><br>Te muestra los errores con el botón <b>Copiar errores para la IA</b>. Pégalos en el mismo chat, pídele el JSON corregido y vuelve a pegarlo o seleccionarlo.</div></div>
       ${PLAN ? `<p class="help" style="font-size:12px;color:var(--muted);margin-top:12px">Tienes un plan activo (${esc(PLAN.meta.cliente)} · ${esc(PLAN.meta.solucion)}). Antes de reemplazarlo, la app te ofrecerá guardarlo o descargar un respaldo.</p>` : ''}
       ${nav(3, 0)}</div></div>`;
   }
@@ -451,6 +459,7 @@ function accionAsistente(act, a) {
       return true;
     }
     case 'asis-abrir-json': elegirArchivo('asistente'); return true;
+    case 'asis-usar-pegado': usarPegadoUI(); return true;
     case 'asis-reiniciar':
       confirmar({ titulo: 'Empezar otro assessment', texto: 'Se borran los datos del asistente (solución, cliente y manuales). El plan activo no cambia.', si: 'Empezar de nuevo' },
         () => { ui.asis = { paso: 1, datos: GUIA.datosVacios(N.fechaISO()) }; guardarAsis(); render(); });
@@ -472,6 +481,25 @@ function modalErroresJson(nombre, errores) {
   ui.erroresIA = GUIA.mensajeErrores(errores);
   abrirModal(`<h3>El JSON no es válido</h3><p class="mdesc">${esc(nombre)}: la app no lo cargó. Copia los errores y pégaselos a la IA en el mismo chat para que entregue el JSON corregido.</p><ul class="steps-i">${errores.map(e => `<li>${esc(e)}</li>`).join('')}</ul><div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cerrar</button><button class="btn primary" data-act="copiar-errores">${ICON.copiar}Copiar errores para la IA</button></div>`);
 }
+/* Plantilla válida desde el asistente (archivo o código pegado): pasa a "Crear plan" con el cliente escrito */
+async function usarPlantillaAsistente(d, origen, extra) {
+  const nuevo = { plantilla: d, hash: await N.sha256Hex(N.canonico(d)), archivo: origen, cliente: (ui.asis.datos && ui.asis.datos.cliente) || '' };
+  const aplicar = () => {
+    PLAN = null; Almacen.escribir(CLAVE, null); ui.nuevo = nuevo;
+    go('inicio'); toast(`Plantilla ${d.solucion.codigo} v${d.versionPlantilla} cargada${extra && extra.nota ? ' ' + extra.nota : ''}: revisa tu nombre y el cliente, y crea el plan`);
+  };
+  if (PLAN) antesDeReemplazar('Iniciar un plan nuevo', aplicar); else aplicar();
+}
+async function usarPegadoUI() {
+  const caja = $('#aPegado'); if (!caja) return;
+  let r; try { r = GUIA.extraerJson(caja.value); } catch (e) { modalErroresJson('Código pegado', [e.message]); return; }
+  const d = r.datos;
+  if (N.tipoArchivo(d) === 'publicado') { toast('Ese código es un plan guardado: usa "Retomar un plan guardado".'); return; }
+  const err = N.validarPlantilla(d);
+  if (err.length) { modalErroresJson('Código pegado', err); return; }
+  const notas = [r.partes > 1 ? `(unidas ${r.partes} partes)` : '', r.reparado ? '(se corrigieron comas o comentarios sobrantes)' : ''].filter(Boolean).join(' ');
+  await usarPlantillaAsistente(d, 'código pegado del chat', { nota: notas });
+}
 async function alElegirArchivo(file) {
   const modo = ui.modoArchivo; ui.modoArchivo = null;
   const esPlantilla = modo === 'plantilla' || modo === 'asistente';
@@ -481,15 +509,8 @@ async function alElegirArchivo(file) {
     if (tipo === 'publicado') { toast('Ese archivo es un plan guardado: usa "Retomar un plan guardado".'); return; }
     const err = N.validarPlantilla(d);
     if (err.length) { modalErroresJson(file.name, err); return; }
-    const nuevo = { plantilla: d, hash: await N.sha256Hex(N.canonico(d)), archivo: file.name };
-    const msg = `Plantilla ${d.solucion.codigo} v${d.versionPlantilla} cargada`;
-    if (modo === 'plantilla') { ui.nuevo = nuevo; render(); toast(msg); return; }
-    const aplicar = () => {
-      PLAN = null; Almacen.escribir(CLAVE, null);
-      ui.nuevo = Object.assign(nuevo, { cliente: (ui.asis.datos && ui.asis.datos.cliente) || '' });
-      go('inicio'); toast(msg + ': revisa tu nombre y el cliente, y crea el plan');
-    };
-    if (PLAN) antesDeReemplazar('Iniciar un plan nuevo', aplicar); else aplicar();
+    if (modo === 'plantilla') { ui.nuevo = { plantilla: d, hash: await N.sha256Hex(N.canonico(d)), archivo: file.name }; render(); toast(`Plantilla ${d.solucion.codigo} v${d.versionPlantilla} cargada`); return; }
+    await usarPlantillaAsistente(d, file.name);
     return;
   }
   if (modo === 'publicado') {
