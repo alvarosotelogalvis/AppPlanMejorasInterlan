@@ -5,6 +5,7 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
 | Ruta | Contenido |
 |---|---|
 | `prompts/generar-plantilla-desde-capturas.md` | Prompt con el que el ingeniero genera con IA el plan del cliente en JSON, a partir de capturas de la consola y los manuales de mejores prácticas (ADR-0029). La app lo incluye al construirse y lo entrega ya llenado en el menú **Nuevo assessment** (ADR-0037) |
+| `skills/exportar-planm-appadmins/SKILL.md` | Skill para el agente de IA que genera los tableros HTML de assessment: agrega el botón **Exportar plan para AppAdmins**, que descarga el `PlanM-*.json` que lee AppAdmins. Trae el motor (probado con el validador de AppAdmins) y un ejemplo de adaptador |
 | `esquemas/plantilla-plan.schema.json` | Formato del JSON que carga AppTecnicos: la "plantilla del cliente" (ADR-0024, ADR-0026, ADR-0029) |
 | `esquemas/plan-publicado.schema.json` | Formato del archivo que guarda AppTecnicos en SharePoint y lee AppAdmins (ADR-0014) |
 | `plantillas/` | `SES.json` y `ESC.json`: **ejemplos del formato y datos de prueba**, sin datos de clientes. No se distribuyen (ADR-0029) |
