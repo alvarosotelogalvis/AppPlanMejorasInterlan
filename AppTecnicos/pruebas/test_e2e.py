@@ -339,7 +339,80 @@ class E2E(unittest.TestCase):
         mala = Path(self.tmp.name) / "mala.json"
         mala.write_text(json.dumps({"app": "interlan-plan-mejora-plantilla", "schemaVersion": 1, "solucion": {"codigo": "x"}}), encoding="utf-8")
         self.elegir_archivo("[data-act=cargar-plantilla]", mala)
-        expect(self.page.locator("#modal h3")).to_have_text("La plantilla no es válida")
+        expect(self.page.locator("#modal h3")).to_have_text("El JSON no es válido")
+        expect(self.page.locator("#modal [data-act=copiar-errores]")).to_be_visible()
+
+    # ---------- asistente "Nuevo assessment" (ADR-0037) ----------
+    def llenar_datos_asistente(self, cliente="Distribuidora de Bogotá"):
+        pg = self.page
+        pg.fill("#aCod", "ses")
+        expect(pg.locator("#aCod")).to_have_value("SES")
+        pg.fill("#aSol", "Symantec Endpoint Security")
+        pg.fill("#aCli", cliente)
+        pg.fill("#aFec", "2026-12-09")
+        pg.fill("#aMn0", "Best Practices SES")
+        pg.fill("#aMu0", "https://example.com/ses.pdf")
+        pg.click("[data-act=asis-agregar-manual]")
+        pg.fill("#aMn1", "Hardening")
+        pg.select_option("#aMf1", "adjunto")
+        expect(pg.locator("label[for=aMu1]")).to_contain_text("Nombre del PDF")
+        pg.fill("#aMu1", "Hardening-SES.pdf")
+
+    def test_asistente_cuatro_pasos_hasta_crear_el_plan(self):
+        pg = self.page
+        pg.click("#main [data-view=asistente]")
+        expect(pg.locator(".page-h h2")).to_have_text("Nuevo assessment")
+        expect(pg.locator(".asis-check li")).not_to_have_count(0)
+        pg.click("text=Siguiente: datos del assessment")
+        pg.click("text=Siguiente: prompt para la IA")
+        expect(pg.locator("#aErr")).to_contain_text("Escribe el nombre del cliente")
+        self.llenar_datos_asistente()
+        pg.reload()  # el borrador se conserva en el navegador
+        pg.click("#nav [data-view=asistente]")
+        pg.click(".asis-pasos [data-paso='3']")
+        expect(pg.locator(".asis-ol")).to_contain_text("Hardening-SES.pdf")
+        with pg.expect_download() as dl:
+            pg.click("[data-act=asis-descargar]")
+        self.assertEqual(dl.value.suggested_filename, "Prompt-SES-DistribuidoraDeBogota.md")
+        ruta = Path(self.tmp.name) / dl.value.suggested_filename
+        dl.value.save_as(ruta)
+        prompt = ruta.read_text(encoding="utf-8")
+        self.assertIn("**Cliente**: `Distribuidora de Bogotá`", prompt)
+        self.assertIn("`Hardening · Adjunto: Hardening-SES.pdf`", prompt)
+        self.assertIn("# Instrucciones para el agente de IA", prompt)
+        self.assertNotIn("## Cómo usarlo", prompt)
+        pg.click("text=Ya tengo el JSON")
+        self.elegir_archivo("[data-act=asis-abrir-json]", self.plantilla_cliente)
+        expect(pg.locator(".page-h h2")).to_have_text("Crear plan de mejora")
+        expect(pg.locator(".pl-box.ok")).to_be_visible()
+        expect(pg.locator("#iCli")).to_have_value("Distribuidora de Bogotá")
+        pg.fill("#iTec", "José Pérez")
+        pg.click("[data-act=crear]")
+        expect(pg.locator(".ptab").first).to_be_visible()
+        expect(pg.locator("#nav [data-view=asistente]")).to_have_text("Cómo hacer un assessment")
+
+    def test_asistente_json_roto_permite_copiar_errores(self):
+        pg = self.page
+        roto = Path(self.tmp.name) / "roto.json"
+        roto.write_text('{"app": "interlan-plan-mejora-plantilla", ', encoding="utf-8")
+        pg.click("#main [data-view=asistente]")
+        pg.click(".asis-pasos [data-paso='4']")
+        self.elegir_archivo("[data-act=asis-abrir-json]", roto)
+        expect(pg.locator("#modal h3")).to_have_text("El JSON no es válido")
+        expect(pg.locator("#modal")).to_contain_text("no es un JSON válido")
+        pg.click("[data-act=copiar-errores]")
+        expect(pg.locator("#toast")).to_contain_text("copiado")
+
+    def test_asistente_con_plan_activo_ofrece_respaldo(self):
+        self.crear_plan()
+        pg = self.page
+        pg.click("#nav [data-view=asistente]")
+        pg.click(".asis-pasos [data-paso='4']")
+        self.elegir_archivo("[data-act=asis-abrir-json]", self.plantilla_cliente)
+        expect(pg.locator("#modal h3")).to_have_text("Iniciar un plan nuevo")
+        pg.click("#mSi")
+        expect(pg.locator(".page-h h2")).to_have_text("Crear plan de mejora")
+        expect(pg.locator(".pl-box.ok")).to_be_visible()
 
 
 if __name__ == "__main__":

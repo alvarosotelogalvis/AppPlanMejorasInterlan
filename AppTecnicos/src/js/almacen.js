@@ -12,6 +12,7 @@ const CLAVE_RESPALDOS = CLAVE + '-respaldos';
 const CLAVE_TEMA = CLAVE + '-tema';
 const CLAVE_EDICION = CLAVE + '-edicion';
 const CLAVE_UI = CLAVE + '-ui';
+const CLAVE_ASISTENTE = CLAVE + '-asistente';  // borrador del asistente "Nuevo assessment" (ADR-0037)
 const MAX_RESPALDOS = 3;
 
 const Almacen = {

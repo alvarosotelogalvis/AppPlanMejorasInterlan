@@ -3,7 +3,7 @@
 Uso:  python AppTecnicos/build.py
 Salida: AppTecnicos/dist/AppAssessmentsIngenieros_v<VERSION>.html
 
-Solo biblioteca estándar. Incrusta tipografías (woff2), logos (png), CSS y JS para que la app
+Solo biblioteca estándar. Incrusta tipografías (woff2), logos (png), CSS, JS y el prompt para la IA (ADR-0037) para que la app
 funcione sin internet, y verifica el resultado:
   - no quedan marcadores de plantilla (__X__),
   - no hay recursos externos (<link>, src/href http, @import, url(http…)),
@@ -12,6 +12,7 @@ funcione sin internet, y verifica el resultado:
 from __future__ import annotations
 
 import base64
+import json
 import re
 import sys
 from pathlib import Path
@@ -23,7 +24,8 @@ SRC = RAIZ / "src"
 DIST = RAIZ / "dist"
 
 ESTILOS = ["estilos/vista.css", "estilos/apptec.css"]
-SCRIPTS = ["js/nucleo.js", "js/almacen.js", "js/publicar.js", "js/ui.js"]
+SCRIPTS = ["js/nucleo.js", "js/guia.js", "js/almacen.js", "js/publicar.js", "js/ui.js"]
+PROMPT = RAIZ.parent / "shared" / "prompts" / "generar-plantilla-desde-capturas.md"  # asistente (ADR-0037)
 FUENTES = [  # (familia, peso, archivo)
     ("Poppins", "500", "Poppins-500.woff2"),
     ("Poppins", "600", "Poppins-600.woff2"),
@@ -60,6 +62,12 @@ def css_fuentes() -> str:
     return "/* Tipografías incrustadas (SIL OFL 1.1, ver src/fuentes/OFL.txt) */\n" + "\n".join(reglas)
 
 
+def prompt_js() -> str:
+    """El prompt para la IA como literal de JavaScript, seguro dentro de <script>."""
+    texto = PROMPT.read_text(encoding="utf-8").replace("\r\n", "\n")
+    return json.dumps(texto, ensure_ascii=False).replace("</", "<\\/")
+
+
 def leer_version() -> str:
     v = (RAIZ / "VERSION").read_text(encoding="utf-8").strip()
     if not VERSION_RE.match(v):
@@ -86,7 +94,7 @@ def construir(version: str | None = None, destino: Path | None = None) -> Path:
     version = version or leer_version()
     html = leer("index.html")
     css = "\n".join([css_fuentes()] + [leer(r) for r in ESTILOS])
-    js = "\n".join(f"/* ---- {r} ---- */\n{leer(r)}" for r in SCRIPTS)
+    js = "\n".join(f"/* ---- {r} ---- */\n{leer(r)}" for r in SCRIPTS).replace("'__PROMPT_IA__'", prompt_js())
     if "</script" in js.lower():
         raise ErrorConstruccion("Un script contiene '</script', lo que rompería el HTML.")
     if "</style" in css.lower():

@@ -103,3 +103,34 @@ textarea.input{min-height:64px;resize:vertical}
 .modo-cliente #bEdit,.modo-cliente #bPublicar,.modo-cliente #bRespaldo,.modo-cliente #bRetomar,.modo-cliente #bNuevo,.modo-cliente #saveState{display:none}
 .modo-cliente .side-tools{grid-template-columns:1fr}
 @media print{.modo-cliente .side{display:none}}
+
+/* ---------- asistente "Nuevo assessment" (ADR-0037) ---------- */
+.asis-pasos{list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.asis-pasos button{width:100%;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;color:var(--ink-2)}
+.asis-pasos button:hover{border-color:var(--accent-line)}
+.asis-pasos button.on{border-color:var(--il-blue);box-shadow:0 0 0 3px var(--accent-soft);color:var(--ink)}
+.asis-pasos .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px Poppins,sans-serif;background:var(--surface-3);color:var(--ink-2)}
+.asis-pasos .on .n{background:var(--il-blue);color:#fff}
+.asis-pasos .hecho .n{background:rgba(122,201,67,.18);color:#3F8A12}
+.asis-pasos .n svg{width:15px;height:15px}
+.asis-pasos b{display:block;font:700 13px Poppins,sans-serif;color:var(--ink)}
+.asis-pasos small{display:block;font-size:11.5px;color:var(--muted)}
+@media (max-width:900px){.asis-pasos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.asis-check{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13.5px;color:var(--ink-2)}
+.asis-check label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.asis-check input{margin-top:3px}
+.asis-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.asis-h{font:700 14px Poppins,sans-serif;margin:6px 0 4px}
+.asis-man{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr) minmax(0,.7fr) minmax(0,1.6fr) auto;gap:0 10px;align-items:end;border-top:1px solid var(--line);padding-top:10px}
+.asis-man>.btn{margin-bottom:14px}
+@media (max-width:900px){.asis-g,.asis-man{grid-template-columns:1fr}}
+.asis-ol li{margin-bottom:6px}
+.asis-prev{margin-top:14px}
+.asis-prev summary{cursor:pointer;font-weight:800;font-size:13px;color:var(--accent-ink)}
+.asis-prev textarea{margin-top:8px;font:12px/1.5 "JetBrains Mono",ui-monospace,monospace;min-height:260px}
+.asis-nav{justify-content:space-between;margin-top:16px}
+.asis-cta{margin-bottom:0;border-color:var(--accent-line);background:var(--accent-soft)}
+.asis-cta .card-b{display:flex;gap:12px;align-items:flex-start}
+.asis-cta .card-b>div:first-child svg{width:28px;height:28px;color:var(--accent-ink)}
+.asis-cta b{font:700 15px Poppins,sans-serif}
+.asis-cta p{margin:4px 0 10px;font-size:13px;color:var(--ink-2)}

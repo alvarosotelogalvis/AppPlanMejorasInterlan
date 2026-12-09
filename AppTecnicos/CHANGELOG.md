@@ -3,6 +3,11 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer (ADR-0009, ADR-0021).
 
 ## [1.1.0] - sin publicar
+### Agregado
+- Menú **Nuevo assessment**: un asistente de 4 pasos que guía al ingeniero sin tener que saberse el proceso. 1) Qué capturar en la consola. 2) Datos del assessment: solución, cliente, fecha y manuales por URL, carpeta o adjunto. 3) El prompt para la IA ya llenado, para descargar o copiar, con las instrucciones del chat. 4) Abrir el JSON: si es válido, pasa a crear el plan con la plantilla y el cliente ya cargados (ADR-0037). Con un plan activo, está en **Ayuda · Cómo hacer un assessment**.
+- El prompt para la IA viene dentro de la app: ya no hace falta enviarlo aparte.
+- Si el JSON no es válido, el botón **Copiar errores para la IA** copia los errores con la indicación para que la IA lo corrija. Un JSON incompleto muestra también el error exacto.
+
 ### Cambiado
 - La app se llama **AppAssessmentsIngenieros**: el archivo es `AppAssessmentsIngenieros_v<versión>.html` y los planes guardados dicen ese nombre (ADR-0036). Borra `AppPlanesDeMejora_v1.0.0.html`; tus datos y la carpeta elegida se conservan. AppAdmins sigue leyendo los planes guardados con la versión anterior.
 
