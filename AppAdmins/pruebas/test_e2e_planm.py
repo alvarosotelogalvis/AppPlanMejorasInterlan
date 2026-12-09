@@ -46,7 +46,7 @@ class FlujoPlanM(unittest.TestCase):
             ahora = db.iso(db.ahora())
             db.obtener().execute(
                 "INSERT INTO usuario (id, usuario, nombre, correo, rol, creado, actualizado) "
-                "VALUES (?, 'jefe.demo', 'Jefe Demo', 'jefe.demo@ejemplo.test', 'jefe', ?, ?)", (db.nuevo_id(), ahora, ahora))
+                "VALUES (?, 'jefe.demo', 'Jefe Demo', 'jefe.demo@ejemplo.test', 'administrador', ?, ?)", (db.nuevo_id(), ahora, ahora))
         assert cls.app.test_cli_runner().invoke(args=["cargar-demo"]).exit_code == 0
         cls.srv = make_server("127.0.0.1", 0, cls.app, threaded=True)
         cls.base = f"http://127.0.0.1:{cls.srv.server_port}"
@@ -83,15 +83,11 @@ class FlujoPlanM(unittest.TestCase):
             page.screenshot(path=str(Path(os.environ["CAPTURAS"]) / f"{nombre}.png"), full_page=True)
 
     def test_flujo_completo(self):
-        # 1. El Jefe crea el cliente desde la carpeta y asigna el equipo
+        # 1. El Administrador crea el cliente desde la carpeta y le asigna una CSM
         jefe, errores = self.entrar("jefe.demo")
         form = jefe.locator("form.nuevo")
         self.assertEqual(form.count(), 1)
-        for sol, analista in (("SES", "Ana Analista"), ("ESC", "Bruno Analista")):
-            fila = form.locator(f"tr[data-solucion='{sol}']")
-            fila.locator("[name='analyst']").select_option(analista)
-            fila.locator("[name='admin']").select_option("Andrés Administrador")
-            fila.locator("[name='csm']").select_option("Carla CSM")
+        form.locator("label", has_text="Carla CSM").locator("input").check()
         self.captura(jefe, "1-jefe-cliente-nuevo")
         form.locator("button[type=submit]").click()
         jefe.wait_for_url("**/clientes/cliente-de-prueba-nandu**")
@@ -110,7 +106,7 @@ class FlujoPlanM(unittest.TestCase):
         (self.carpeta / "PlanM-SES-ClienteDePruebaNandu-JosePerez-03122026.json").write_text(
             json.dumps(d, ensure_ascii=False), encoding="utf-8")
 
-        # 3. El administrador de la plataforma revisa y aplica
+        # 3. Otro Administrador revisa y aplica
         admin, errores = self.entrar("andres.admin")
         admin.click("a[href='/clientes/cliente-de-prueba-nandu']")  # tiene dos clientes: el demo y este
         admin.wait_for_selector(".nav button[data-v]")
@@ -129,8 +125,8 @@ class FlujoPlanM(unittest.TestCase):
         admin.wait_for_selector("#pmOut >> text=Al día")
         self.assertEqual(errores, [])
 
-        # La analista no ve el botón de aplicar
-        ana, _ = self.entrar("ana.analista")
+        # La CSM asignada consulta el cliente, sin el botón de aplicar
+        ana, _ = self.entrar("carla.csm")
         ana.click("a[href='/clientes/cliente-de-prueba-nandu']")
         ana.wait_for_selector(".nav button[data-v]")
         ana.click(".nav button[data-v='datos']")

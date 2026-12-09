@@ -23,7 +23,7 @@
 | [0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) | Planes en SharePoint (JSON); SQLite solo para gestión de AppAdmins | Aceptado (SQLite también guarda el seguimiento) | 2026-11-25 | Reemplaza a ADR-0003; uso de SQLite ampliado por ADR-0031 |
 | [0014](0014-contrato-archivo-plan-de-mejora.md) | Contrato y nombre del archivo de plan de mejora | Aceptado (nombre y campos reemplazados) | 2026-11-25 | Nombre reemplazado por ADR-0017; campos ampliados por ADR-0023; origen de planes por ADR-0024 |
 | [0015](0015-sincronizacion-con-sharepoint.md) | Carpeta única de SharePoint sincronizada con OneDrive; técnicos solo agregan | Aceptado (prueba superada; falta permiso "solo agregar" con TI) | 2026-11-26 | — |
-| [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Aceptado (roles y modo verificación reemplazados) | 2026-11-25 | Reemplaza a ADR-0007; roles y edición por ADR-0031 |
+| [0016](0016-roles-appadmins-solo-verificacion.md) | Roles de AppAdmins (Admin, CSM, Auditor) en modo verificación | Reemplazado (roles y modo verificación) | 2026-11-25 | Reemplaza a ADR-0007; roles y edición por ADR-0031; roles finales por ADR-0038 |
 | [0017](0017-nombre-archivo-con-anio-de-4-digitos.md) | Nombre del archivo con año de 4 dígitos (`ddmmaaaa`) | Aceptado | 2026-11-26 | Reemplaza la sección de nombre de ADR-0014 |
 | [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado (solución desde plantilla) | 2026-11-26 | Solución desde la plantilla por ADR-0024 |
 | [0019](0019-apptecnicos-construccion-y-distribucion.md) | AppTecnicos: un solo HTML construido y distribución manual | Aceptado (nombre y "original sin modificar" reemplazados) | 2026-11-26 | Nombre reemplazado por ADR-0020 → ADR-0021; vista base por ADR-0022 |
@@ -38,13 +38,14 @@
 | [0028](0028-repositorio-publico-en-github-sin-datos-de-clientes.md) | Repositorio público en GitHub, sin datos de clientes | Aceptado | 2026-11-30 | Reemplaza parte de ADR-0012 |
 | [0029](0029-plan-del-cliente-generado-con-ia-sin-plantillas-base.md) | El ingeniero genera con IA el plan completo del cliente, sin plantillas base | Aceptado | 2026-12-02 | Reemplaza parte de ADR-0024 y ADR-0026 |
 | [0030](0030-vista-para-el-cliente-y-guardar-plan.md) | Vista para el cliente en HTML de solo lectura y botón "Guardar plan" | Aceptado | 2026-12-02 | — |
-| [0031](0031-appadmins-vista-control-completa-con-edicion.md) | AppAdmins: vista Control completa, con edición y portafolio por cliente | Aceptado (gestión de usuarios ampliada) | 2026-12-07 | Reemplaza partes de ADR-0011, ADR-0013 y ADR-0016; gestión de usuarios por ADR-0032 |
-| [0032](0032-admin-de-appadmins-y-secreto-graph-en-windows.md) | Rol Administrador de AppAdmins, login solo con código por Graph y secreto en el Administrador de credenciales de Windows | Aceptado | 2026-12-07 | Reemplaza partes de ADR-0008, ADR-0010 y ADR-0031 |
+| [0031](0031-appadmins-vista-control-completa-con-edicion.md) | AppAdmins: vista Control completa, con edición y portafolio por cliente | Aceptado (roles reemplazados) | 2026-12-07 | Reemplaza partes de ADR-0011, ADR-0013 y ADR-0016; gestión de usuarios por ADR-0032; roles por ADR-0038 |
+| [0032](0032-admin-de-appadmins-y-secreto-graph-en-windows.md) | Rol Administrador de AppAdmins, login solo con código por Graph y secreto en el Administrador de credenciales de Windows | Aceptado (rol Administrador de AppAdmins reemplazado) | 2026-12-07 | Reemplaza partes de ADR-0008, ADR-0010 y ADR-0031; rol por ADR-0038 |
 | [0033](0033-servidor-windows-con-waitress.md) | El servidor de AppAdmins es Windows, con Waitress | Aceptado | 2026-12-07 | Completa ADR-0002 |
 | [0034](0034-usuario-es-el-correo-corporativo.md) | El usuario de AppAdmins es el correo corporativo @interlan.com.co | Aceptado | 2026-12-07 | Reemplaza parte de ADR-0008 |
 | [0035](0035-piloto-appadmins-por-http-en-red-interna.md) | Piloto de AppAdmins por HTTP en la red interna; HTTPS y nombre DNS al final | Aceptado (temporal) | 2026-12-09 | Aplaza el reverse proxy con TLS de ADR-0002/ADR-0033 |
 | [0036](0036-apptecnicos-se-llama-appassessmentsingenieros.md) | La app de los ingenieros se llama AppAssessmentsIngenieros | Aceptado | 2026-12-09 | Reemplaza el nombre de ADR-0021 |
 | [0037](0037-asistente-nuevo-assessment.md) | Asistente "Nuevo assessment" en la app, con el prompt para la IA incluido | Aceptado | 2026-12-09 | — |
+| [0038](0038-appadmins-dos-roles-administrador-y-csm.md) | AppAdmins con dos roles: Administrador y CSM | Aceptado | 2026-12-09 | Reemplaza los roles de ADR-0016, ADR-0031 y ADR-0032 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control completa y editable, en versión genérica sin datos de clientes, portafolio por cliente desde los `PlanM` y reglas por rol comprobadas en el servidor → ADR-0011, ADR-0024, ADR-0031
@@ -60,7 +61,7 @@
 - **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppAssessmentsIngenieros_v<versión>.html`; distribución manual; asistente "Nuevo assessment" con el prompt incluido → ADR-0018, ADR-0019, ADR-0021, ADR-0036, ADR-0037, ADR-0024
 - **Stack servidor**: Python 3.11 + Flask 3.1; servidor Windows con Waitress detrás de un reverse proxy con TLS, ejecutado con una cuenta de servicio dedicada → ADR-0002, ADR-0033. Durante el piloto, Waitress por HTTP en la red interna, con firewall limitado y sesiones cortas; HTTPS y nombre DNS al final → ADR-0035
 - **Login AppAdmins**: el usuario es el correo corporativo @interlan.com.co; se escribe lo que va antes de la arroba (la página completa el dominio) y llega ahí un código de un solo uso de 6 caracteres enviado con Microsoft Graph; sin contraseñas. Secreto de la aplicación de Entra en el Administrador de credenciales de Windows de la cuenta del servicio → ADR-0008, ADR-0010, ADR-0032, ADR-0034
-- **Roles AppAdmins**: Jefe de Customer Success (también gestiona usuarios), CSM, Analista (= el técnico del `PlanM`), Administrador de la plataforma (decisión del cliente, sincronización y Verificado), Auditor (solo lectura) y Administrador de AppAdmins (solo gestiona usuarios, no ve clientes); solo Jefe y Administrador de AppAdmins crean usuarios; permisos por rol con excepciones por usuario y alcance por cliente/plataforma → ADR-0016, ADR-0031, ADR-0032
+- **Roles AppAdmins**: dos roles. Administrador: usuarios, bitácora, todos los clientes y todos los cambios. CSM: consulta y exporta los clientes que le asigna el Administrador. Permisos por rol con excepciones por usuario; migración automática desde los seis roles anteriores → ADR-0038 (antes ADR-0016, ADR-0031, ADR-0032)
 - **Decisión del cliente en AppAdmins**: llega del `PlanM` y el administrador de la plataforma puede corregirla, con historial y bitácora → ADR-0031
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
@@ -91,3 +92,4 @@
 | 2026-12-09 | Piloto de AppAdmins por HTTP en la red interna; el reverse proxy con TLS y el nombre DNS se configuran al final | ADR-0035 | — (aplaza parte de ADR-0002/ADR-0033) |
 | 2026-12-09 | El HTML de los ingenieros pasa de `AppPlanesDeMejora_v<versión>.html` a `AppAssessmentsIngenieros_v<versión>.html` | ADR-0036 | ADR-0021 (solo nombre) |
 | 2026-12-09 | El prompt para la IA va dentro de la app, en el asistente "Nuevo assessment"; ya no se envía aparte | ADR-0037 | — |
+| 2026-12-09 | AppAdmins pasa de seis roles a dos: Administrador y CSM (solo consulta, asignada por cliente) | ADR-0038 | ADR-0016, ADR-0031 y ADR-0032 (solo roles) |

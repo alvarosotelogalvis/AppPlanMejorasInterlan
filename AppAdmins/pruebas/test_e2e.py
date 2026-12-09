@@ -40,7 +40,7 @@ class VistaControl(unittest.TestCase):
             con = db.obtener()
             ahora = db.iso(db.ahora())
             con.execute("INSERT INTO usuario (id, usuario, nombre, correo, rol, creado, actualizado) "
-                        "VALUES (?, 'jefe.demo', 'Jefe Demo', 'jefe.demo@ejemplo.test', 'jefe', ?, ?)",
+                        "VALUES (?, 'jefe.demo', 'Jefe Demo', 'jefe.demo@ejemplo.test', 'administrador', ?, ?)",
                         (db.nuevo_id(), ahora, ahora))
         assert cls.app.test_cli_runner().invoke(args=["cargar-demo"]).exit_code == 0
         cls.srv = make_server("127.0.0.1", 0, cls.app, threaded=True)
@@ -72,7 +72,7 @@ class VistaControl(unittest.TestCase):
         page.wait_for_url(lambda url: "/entrar" not in url)  # el login redirige con JavaScript
         page.wait_for_load_state("networkidle")
         if al_cliente:
-            if "/clientes/" not in page.url:  # Jefe y Auditor ven primero el inicio (usuarios, bitácora)
+            if "/clientes/" not in page.url:  # el Administrador ve primero el inicio (usuarios, bitácora)
                 page.click("a[href='/clientes/demo']")
             page.wait_for_url("**/clientes/demo**")
             page.wait_for_selector(".nav button[data-v]")
@@ -80,7 +80,7 @@ class VistaControl(unittest.TestCase):
         return page, errores
 
     def test_todas_las_vistas_cargan_con_cada_rol(self):
-        for usuario in ("jefe.demo", "ana.analista", "carla.csm", "andres.admin", "aura.auditora"):
+        for usuario in ("jefe.demo", "carla.csm", "andres.admin"):
             with self.subTest(usuario=usuario):
                 page, errores = self.entrar(usuario)
                 for v in [b.get_attribute("data-v") for b in page.query_selector_all(".nav button[data-v]")]:
@@ -88,13 +88,21 @@ class VistaControl(unittest.TestCase):
                     self.assertIsNone(page.query_selector("text=No se pudo mostrar esta vista"), v)
                 self.assertEqual(errores, [])
 
-    def test_el_analista_solo_ve_su_plataforma(self):
-        page, _ = self.entrar("ana.analista")
-        self.assertEqual(page.evaluate("Object.keys(S.platforms).sort()"), ["ses"])
+    def test_la_csm_ve_su_cliente_sin_botones_de_cambio(self):
+        page, errores = self.entrar("carla.csm")
+        self.assertEqual(page.evaluate("Object.keys(S.platforms).sort()"), ["esc", "ses"])
+        page.click(".nav button[data-v='datos']")
+        self.assertEqual(page.locator("#fImp").count(), 0)
+        self.assertGreater(page.locator("[data-act='export']").count(), 0)  # sí exporta
+        self.assertEqual(errores, [])
+
+    def test_csm_sin_clientes_ve_el_aviso(self):
+        page, _ = self.entrar("diana.csm", al_cliente=False)
+        self.assertIn("Pide al Administrador", page.inner_text("main"))
 
     def test_cambio_valido_llega_a_otro_usuario(self):
-        jefe, _ = self.entrar("jefe.demo")
-        ana, _ = self.entrar("ana.analista")
+        jefe, _ = self.entrar("carla.csm")
+        ana, _ = self.entrar("andres.admin")
         ana.evaluate("""async () => { const q = clone(S.plans['ses:PM-02']); q.notes = 'Nota desde la E2E';
                                        await wPlan(q); }""")
         jefe.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
@@ -104,15 +112,15 @@ class VistaControl(unittest.TestCase):
                 break
             jefe.wait_for_timeout(250)
         self.assertEqual(jefe.evaluate("S.plans['ses:PM-02'].notes"), "Nota desde la E2E")
-        self.assertEqual(jefe.evaluate("S.plans['ses:PM-02'].updatedBy"), "Ana Analista")
+        self.assertEqual(jefe.evaluate("S.plans['ses:PM-02'].updatedBy"), "Andrés Administrador")
 
     def test_el_servidor_rechaza_aunque_se_salte_el_navegador(self):
-        ana, _ = self.entrar("ana.analista")
+        ana, _ = self.entrar("carla.csm")
         # put() escribe sin las comprobaciones de wPlan: la regla la aplica el servidor.
         ana.evaluate("""async () => { const q = clone(S.plans['ses:PM-03']); q.decision = 'aprobado';
                                        try { await put('plans', q.key, q); } catch (e) {} }""")
         ana.wait_for_selector("#saveErr:not([hidden])")
-        self.assertIn("administrador de la plataforma", ana.inner_text("#saveErr"))
+        self.assertIn("consulta", ana.inner_text("#saveErr"))
         self.assertEqual(ana.evaluate("S.plans['ses:PM-03'].decision"), "pendiente")
 
     def captura(self, page, nombre):
@@ -120,7 +128,7 @@ class VistaControl(unittest.TestCase):
         if os.environ.get("CAPTURAS"):
             page.screenshot(path=str(Path(os.environ["CAPTURAS"]) / f"{nombre}.png"), full_page=True)
 
-    def test_jefe_crea_un_usuario(self):
+    def test_administrador_crea_un_usuario_y_le_asigna_clientes(self):
         page, errores = self.entrar("jefe.demo", al_cliente=False)
         page.click("a[href='/usuarios']")
         page.wait_for_selector("details.usuario")
@@ -129,19 +137,16 @@ class VistaControl(unittest.TestCase):
         page.select_option("#nRol", "csm")
         page.click("#fNuevo button[type=submit]")
         page.wait_for_selector("details.usuario >> text=Nueva Persona E2E")
-        # Cambiar el rol de alguien con plataformas: el servidor explica por qué no
-        ana = page.locator("details.usuario", has_text="Ana Analista")
-        ana.locator("summary").click()
-        ana.locator("select[name=rol]").select_option("csm")
-        ana.locator("button[type=submit]").click()
-        ana.locator(".aviso.error").wait_for()
-        self.assertIn("Reasigna", ana.locator(".aviso.error").inner_text())
+        nueva = page.locator("details.usuario", has_text="Nueva Persona E2E")
+        nueva.locator("[data-cliente='demo']").check()
+        nueva.locator("button[type=submit]").click()
+        page.locator("details.usuario", has_text="Nueva Persona E2E").locator(".aviso:not(.error)").wait_for()
+        self.assertTrue(page.locator("details.usuario", has_text="Nueva Persona E2E").locator("[data-cliente='demo']").is_checked())
         self.captura(page, "3-usuarios")
         self.assertEqual(errores, [])
 
-    def test_auditor_consulta_la_bitacora(self):
-        page, errores = self.entrar("aura.auditora", al_cliente=False)
-        self.assertEqual(page.locator("a[href='/usuarios']").count(), 0)
+    def test_administrador_consulta_la_bitacora(self):
+        page, errores = self.entrar("jefe.demo", al_cliente=False)
         page.click("a[href='/bitacora']")
         page.wait_for_selector("table.bitacora")
         page.select_option("#bAccion", "sesion.iniciada")

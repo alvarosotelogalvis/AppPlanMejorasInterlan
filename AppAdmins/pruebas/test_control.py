@@ -15,7 +15,7 @@ URL = "/api/v1/clientes/demo/control"
 class Control(PruebaApp):
     def setUp(self):
         super().setUp()
-        self.crear_usuario("jefe.demo", "jefe")
+        self.crear_usuario("jefe.demo", "administrador")
         r = self.app.test_cli_runner().invoke(args=["cargar-demo"])
         self.assertEqual(r.exit_code, 0, r.output)
         self.sesiones = {}
@@ -64,32 +64,28 @@ class Control(PruebaApp):
 
 
 class Lectura(Control):
-    def test_alcance_por_plataforma_asignada(self):
+    def test_alcance_por_cliente_asignado(self):
         self.assertEqual(set(self.leer("jefe.demo")["platforms"]), {"ses", "esc"})
-        self.assertEqual(set(self.leer("aura.auditora")["platforms"]), {"ses", "esc"})
-        self.assertEqual(set(self.leer("carla.csm")["platforms"]), {"ses", "esc"})
-        ana = self.leer("ana.analista")
-        self.assertEqual(set(ana["platforms"]), {"ses"})
-        self.assertTrue(ana["plans"])
-        self.assertTrue(all(p["platform"] == "ses" for p in ana["plans"].values()))
+        carla = self.leer("carla.csm")
+        self.assertEqual(set(carla["platforms"]), {"ses", "esc"})
+        self.assertTrue(carla["plans"])
 
     def test_sin_asignacion_no_ve_el_cliente(self):
-        self.crear_usuario("otra.csm", "csm")
-        c, _ = self.como("otra.csm")
+        c, _ = self.como("diana.csm")
         self.assertEqual(c.get(URL).status_code, 404)
         self.assertEqual(c.get("/api/v1/clientes").get_json()["data"], [])
         self.assertEqual(c.get("/clientes/demo").status_code, 404)
 
     def test_etag_devuelve_304_sin_cambios(self):
-        c, _ = self.como("ana.analista")
+        c, _ = self.como("carla.csm")
         r = c.get(URL)
         etag = r.headers["ETag"]
         self.assertEqual(c.get(URL, headers={"If-None-Match": etag}).status_code, 304)
         self.aprobar()
         self.assertEqual(c.get(URL, headers={"If-None-Match": etag}).status_code, 200)
 
-    def test_pagina_de_la_vista_sin_scripts_en_linea_ni_datos_de_otros(self):
-        c, _ = self.como("ana.analista")
+    def test_pagina_de_la_vista_sin_scripts_en_linea(self):
+        c, _ = self.como("carla.csm")
         r = c.get("/clientes/demo")
         self.assertEqual(r.status_code, 200)
         csp = r.headers["Content-Security-Policy"]
@@ -97,207 +93,119 @@ class Lectura(Control):
         self.assertNotIn("unsafe-inline'; img", csp.split("script-src")[1].split(";")[0])
         html = r.get_data(as_text=True)
         arranque = json.loads(html.split('id="arranque">')[1].split("</script>")[0])
-        self.assertEqual(arranque["usuario"]["nombre"], "Ana Analista")
-        self.assertNotIn("Aura Auditora", [u["nombre"] for u in arranque["usuarios"]])
+        self.assertEqual(arranque["usuario"]["nombre"], "Carla CSM")
+        self.assertEqual(arranque["usuario"]["rol"], "csm")
 
 
-class ReglasPlanes(Control):
-    def test_el_analista_no_registra_la_decision_del_cliente(self):
-        p = self.plan()
-        p["decision"] = "aprobado"
-        r = self.guardar_plan("ana.analista", p)
-        self.assertEqual(r.status_code, 403)
-        self.assertIn("administrador de la plataforma", r.get_json()["error"]["mensaje"])
-
-    def test_la_csm_no_ejecuta_planes(self):
+class LaCsmSoloConsulta(Control):
+    def test_no_escribe_en_ninguna_coleccion(self):
         p = self.plan()
         p["notes"] = "x"
-        self.assertEqual(self.guardar_plan("carla.csm", p).status_code, 403)
-
-    def test_analista_de_otra_plataforma(self):
-        p = self.plan("esc:PM-01")
-        p["notes"] = "x"
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 403)
-
-    def test_programar_exige_fechas_y_responsable(self):
-        p = self.aprobar()
-        p.update(state="prog", planStart=None, planEnd=None)
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 403)
-        p.update(planStart="2026-12-02", planEnd="2026-12-20", owner="Ana Analista")
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 200)
-
-    def test_transicion_no_permitida(self):
-        p = self.aprobar()
-        p["state"] = "aplic"
-        r = self.guardar_plan("ana.analista", p)
+        r = self.guardar_plan("carla.csm", p)
         self.assertEqual(r.status_code, 403)
-        self.assertIn("No se puede pasar", r.get_json()["error"]["mensaje"])
+        self.assertIn("consulta", r.get_json()["error"]["mensaje"])
+        plat = copy.deepcopy(self.leer("jefe.demo")["platforms"]["ses"])
+        plat["stages"]["plan"].update(st="hecho", val="conforme")
+        self.assertEqual(self.put("carla.csm", "platforms", "ses", plat).status_code, 403)
+        rev = {"id": "R1abc", "platform": "ses", "scope": "general", "ref": None, "dict": "observacion",
+               "obs": "Falta evidencia", "date": "2026-12-01", "status": "abierta", "by": "Carla CSM"}
+        self.assertEqual(self.put("carla.csm", "reviews", "R1abc", rev).status_code, 403)
+        act = {"id": "A1abc", "platform": "ses", "plan": None, "date": "2026-12-01", "hours": 2, "type": "reunion",
+               "desc": "Reunión", "by": "Carla CSM"}
+        self.assertEqual(self.put("carla.csm", "acts", "A1abc", act).status_code, 403)
+        self.assertEqual(self.put("carla.csm", "meta", "settings", {"mode": "oficial", "cutoff": "", "alloc": {}}).status_code, 403)
+        self.assertEqual(self.put("andres.admin", "acts", "A1abc", act).status_code, 200)
+        self.assertEqual(self.borrar("carla.csm", "acts", "A1abc").status_code, 403)
 
-    def test_sin_aprobacion_no_se_programa(self):
+    def test_queda_en_la_bitacora_como_denegado(self):
         p = self.plan()
-        p.update(state="prog", planStart="2026-12-02", planEnd="2026-12-20")
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 403)
+        p["notes"] = "x"
+        self.guardar_plan("carla.csm", p)
+        self.assertTrue(any(x["accion"] == "control.denegado" for x in self.bitacora()))
 
-    def _hasta_aplicado(self, quien_aplica):
+
+class ReglasDelAdministrador(Control):
+    def test_registra_la_decision_y_el_servidor_firma(self):
+        p = self.plan()
+        p.update(notes="nota", updatedBy="Otra Persona")
+        r = self.guardar_plan("andres.admin", p)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertEqual(r.get_json()["data"]["doc"]["updatedBy"], "Andrés Administrador")
+        self.assertEqual(self.aprobar()["decision"], "aprobado")
+
+    def _aplicado_por(self, usuario, nombre):
         p = self.aprobar()
-        p.update(state="prog", planStart="2026-12-02", planEnd="2026-12-20", owner="Ana Analista")
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 200)
+        p.update(state="prog", planStart="2026-12-02", planEnd="2026-12-20", owner=nombre)
+        self.assertEqual(self.guardar_plan(usuario, p).status_code, 200)
         p = self.plan()
         p.update(state="ejec", chg="CHG-100")
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 200)
+        self.assertEqual(self.guardar_plan(usuario, p).status_code, 200)
         p = self.plan()
         for s in p["steps"]:
             s.update(done=True, doneDate="2026-12-05")
-        p.update(state="aplic", doneDate="2026-12-05", appliedBy=quien_aplica[1])
-        self.assertEqual(self.guardar_plan(quien_aplica[0], p).status_code, 200)
+        p.update(state="aplic", doneDate="2026-12-05", appliedBy=nombre)
+        self.assertEqual(self.guardar_plan(usuario, p).status_code, 200)
         return self.plan()
 
-    def test_solo_el_administrador_verifica_y_no_quien_aplico(self):
-        p = self._hasta_aplicado(("ana.analista", "Ana Analista"))
-        p.update(state="verif", evidence="Revisado en la consola, captura en el acta.", verifDate="2026-12-06",
-                 verifBy="Ana Analista")
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 403)
-        p["verifBy"] = "Andrés Administrador"
-        self.assertEqual(self.guardar_plan("andres.admin", p).status_code, 200)
-
     def test_separacion_de_funciones(self):
-        p = self._hasta_aplicado(("andres.admin", "Andrés Administrador"))
+        p = self._aplicado_por("andres.admin", "Andrés Administrador")
         p.update(state="verif", evidence="Revisado en la consola, captura en el acta.", verifDate="2026-12-06")
         r = self.guardar_plan("andres.admin", p)
         self.assertEqual(r.status_code, 403)
         self.assertIn("separación de funciones", r.get_json()["error"]["mensaje"])
-
-    def test_verificar_exige_evidencia(self):
-        p = self._hasta_aplicado(("ana.analista", "Ana Analista"))
-        p.update(state="verif", evidence="")
-        self.assertEqual(self.guardar_plan("andres.admin", p).status_code, 403)
-
-    def test_plan_nuevo_solo_desde_el_formulario_y_pendiente(self):
-        p = self.plan()
-        p.update(key="ses:PM-99", code="PM-99", srcKey="ses:PM-99")
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 403)
-        p["custom"] = True
-        p["decision"] = "aprobado"
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 403)
-        p["decision"] = "pendiente"
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 200)
-
-    def test_el_servidor_firma_quien_y_cuando(self):
-        p = self.plan()
-        p.update(notes="nota", updatedBy="Otra Persona")
-        r = self.guardar_plan("ana.analista", p)
-        self.assertEqual(r.get_json()["data"]["doc"]["updatedBy"], "Ana Analista")
+        self.assertEqual(self.guardar_plan("jefe.demo", p).status_code, 200)
 
     def test_formato_invalido(self):
         p = self.plan()
         p["sev"] = "altisima"
-        self.assertEqual(self.guardar_plan("ana.analista", p).status_code, 400)
+        self.assertEqual(self.guardar_plan("andres.admin", p).status_code, 400)
         p = self.plan()
-        self.assertEqual(self.put("ana.analista", "plans", "ses~PM-02", p).status_code, 400)
-        self.assertEqual(self.put("ana.analista", "plans", "ses~PM-01", ["no", "objeto"]).status_code, 400)
-        self.assertEqual(self.put("ana.analista", "otra", "x1", {}).status_code, 404)
+        self.assertEqual(self.put("andres.admin", "plans", "ses~PM-02", p).status_code, 400)
+        self.assertEqual(self.put("andres.admin", "plans", "ses~PM-01", ["no", "objeto"]).status_code, 400)
+        self.assertEqual(self.put("andres.admin", "otra", "x1", {}).status_code, 404)
 
-
-class ReglasPlataformasYRevisiones(Control):
-    def plat(self, pid="ses"):
-        return copy.deepcopy(self.leer("jefe.demo")["platforms"][pid])
-
-    def test_qa_solo_la_csm(self):
-        p = self.plat()
-        p["qa"] = {"inv": {"st": "conforme", "by": "Ana Analista", "date": "2026-12-01", "note": ""}}
-        self.assertEqual(self.put("ana.analista", "platforms", "ses", p).status_code, 403)
-        p["qa"]["inv"]["by"] = "Carla CSM"
-        self.assertEqual(self.put("carla.csm", "platforms", "ses", p).status_code, 200)
-
-    def test_asignaciones_solo_la_jefatura(self):
-        p = self.plat()
-        p["analyst"] = "Bruno Analista"
-        self.assertEqual(self.put("carla.csm", "platforms", "ses", p).status_code, 403)
-        self.assertEqual(self.put("jefe.demo", "platforms", "ses", p).status_code, 200)
-        self.assertEqual(set(self.leer("bruno.analista")["platforms"]), {"ses", "esc"})
-
-    def test_etapas_por_responsable(self):
-        p = self.plat()
-        p["stages"]["ent"]["st"] = "hecho"
-        self.assertEqual(self.put("ana.analista", "platforms", "ses", p).status_code, 403)
-        p = self.plat()
-        p["stages"]["plan"].update(st="hecho", val="conforme")
-        self.assertEqual(self.put("ana.analista", "platforms", "ses", p).status_code, 403)
-        self.assertEqual(self.put("carla.csm", "platforms", "ses", p).status_code, 200)
-
-    def test_solo_la_jefatura_crea_plataformas(self):
-        p = self.plat()
+    def test_crea_plataformas_y_cambia_ajustes(self):
+        p = copy.deepcopy(self.leer("jefe.demo")["platforms"]["ses"])
         p.update(id="nueva", short="NUE")
-        self.assertEqual(self.put("carla.csm", "platforms", "nueva", p).status_code, 403)
         self.assertEqual(self.put("jefe.demo", "platforms", "nueva", p).status_code, 200)
+        m = {"mode": "oficial", "cutoff": "", "alloc": {}}
+        self.assertEqual(self.put("jefe.demo", "meta", "settings", m).status_code, 200)
+        self.assertEqual(self.leer("carla.csm")["meta"]["mode"], "oficial")
 
-    def test_revisiones(self):
+    def test_quien_responde_una_observacion_no_la_cierra(self):
         rev = {"id": "R1abc", "platform": "ses", "scope": "general", "ref": None, "dict": "observacion",
-               "obs": "Falta evidencia", "date": "2026-12-01", "status": "abierta", "by": "Carla CSM"}
-        self.assertEqual(self.put("ana.analista", "reviews", "R1abc", rev).status_code, 403)
-        self.assertEqual(self.put("carla.csm", "reviews", "R1abc", rev).status_code, 200)
-        r2 = dict(rev, obs="cambiada por el analista")
-        self.assertEqual(self.put("ana.analista", "reviews", "R1abc", r2).status_code, 403)
-        r3 = dict(rev, response="Evidencia agregada", respBy="Ana Analista", respDate="2026-12-02")
-        self.assertEqual(self.put("ana.analista", "reviews", "R1abc", r3).status_code, 200)
-        r4 = dict(r3, status="cerrada")
-        self.assertEqual(self.put("carla.csm", "reviews", "R1abc", r4).status_code, 200)
-
-
-class ReglasVarias(Control):
-    def act(self, por="Ana Analista", id_="A1abc"):
-        return {"id": id_, "platform": "ses", "plan": None, "date": "2026-12-01", "hours": 2, "type": "reunion",
-                "desc": "Reunión", "by": por}
-
-    def test_actividades_propias(self):
-        self.assertEqual(self.put("ana.analista", "acts", "A1abc", self.act()).status_code, 200)
-        self.assertEqual(self.put("andres.admin", "acts", "A1abc", self.act()).status_code, 403)
-        self.assertEqual(self.borrar("andres.admin", "acts", "A1abc").status_code, 403)
-        self.assertEqual(self.put("carla.csm", "acts", "A1abc", self.act()).status_code, 200)
-        self.assertEqual(self.borrar("ana.analista", "acts", "A1abc").status_code, 200)
-
-    def test_horas_validas(self):
-        a = self.act()
-        a["hours"] = 13
-        self.assertEqual(self.put("ana.analista", "acts", "A1abc", a).status_code, 400)
+               "obs": "Falta evidencia", "date": "2026-12-01", "status": "abierta", "by": "Andrés Administrador"}
+        self.assertEqual(self.put("andres.admin", "reviews", "R1abc", rev).status_code, 200)
+        r2 = dict(rev, response="Evidencia agregada", respBy="Andrés Administrador", respDate="2026-12-02")
+        self.assertEqual(self.put("andres.admin", "reviews", "R1abc", r2).status_code, 200)
+        r3 = dict(r2, status="cerrada")
+        self.assertEqual(self.put("andres.admin", "reviews", "R1abc", r3).status_code, 403)
+        self.assertEqual(self.put("jefe.demo", "reviews", "R1abc", r3).status_code, 200)
 
     def test_historial_solo_agrega(self):
-        a = {"id": "L1abc", "ts": "2026-12-07T15:00:00Z", "by": "Ana Analista", "what": "x", "ref": None, "platform": "ses"}
-        self.assertEqual(self.put("ana.analista", "audit", "L1abc", dict(a, by="Otra")).status_code, 403)
-        self.assertEqual(self.put("ana.analista", "audit", "L1abc", a).status_code, 200)
-        self.assertEqual(self.put("ana.analista", "audit", "L1abc", a).status_code, 403)
+        a = {"id": "L1abc", "ts": "2026-12-07T15:00:00Z", "by": "Andrés Administrador", "what": "x", "ref": None, "platform": "ses"}
+        self.assertEqual(self.put("andres.admin", "audit", "L1abc", dict(a, by="Otra")).status_code, 403)
+        self.assertEqual(self.put("andres.admin", "audit", "L1abc", a).status_code, 200)
+        self.assertEqual(self.put("andres.admin", "audit", "L1abc", a).status_code, 403)
         self.assertEqual(self.borrar("jefe.demo", "audit", "L1abc").status_code, 403)
 
-    def test_ajustes_solo_la_jefatura(self):
-        m = {"mode": "oficial", "cutoff": "", "alloc": {}}
-        self.assertEqual(self.put("carla.csm", "meta", "settings", m).status_code, 403)
-        self.assertEqual(self.put("jefe.demo", "meta", "settings", m).status_code, 200)
-        self.assertEqual(self.leer("ana.analista")["meta"]["mode"], "oficial")
-
-    def test_el_auditor_es_de_solo_lectura(self):
-        p = self.plan()
-        p["notes"] = "x"
-        r = self.guardar_plan("aura.auditora", p)
-        self.assertEqual(r.status_code, 403)
-        self.assertIn("solo lectura", r.get_json()["error"]["mensaje"])
+    def test_horas_validas(self):
+        a = {"id": "A1abc", "platform": "ses", "plan": None, "date": "2026-12-01", "hours": 13, "type": "reunion",
+             "desc": "Reunión", "by": "Andrés Administrador"}
+        self.assertEqual(self.put("andres.admin", "acts", "A1abc", a).status_code, 400)
 
     def test_csrf_en_escrituras(self):
-        c, _ = self.como("ana.analista")
-        p = self.plan()
-        self.assertEqual(c.put(f"{URL}/plans/ses~PM-01", json=p).status_code, 403)
+        c, _ = self.como("andres.admin")
+        self.assertEqual(c.put(f"{URL}/plans/ses~PM-01", json=self.plan()).status_code, 403)
 
-    def test_bitacora_con_antes_y_despues_y_denegados(self):
+    def test_bitacora_con_antes_y_despues(self):
         p = self.plan()
         p["notes"] = "nota nueva"
-        self.guardar_plan("ana.analista", p)
-        p["decision"] = "aprobado"
-        self.guardar_plan("ana.analista", p)
-        b = self.bitacora()
-        guardado = [x for x in b if x["accion"] == "control.guardado"][-1]
+        self.guardar_plan("andres.admin", p)
+        guardado = [x for x in self.bitacora() if x["accion"] == "control.guardado"][-1]
         d = json.loads(guardado["detalle"])
         self.assertEqual(d["antes"]["notes"], "")
         self.assertEqual(d["despues"]["notes"], "nota nueva")
-        self.assertTrue(any(x["accion"] == "control.denegado" for x in b))
 
     def test_sin_sesion(self):
         self.assertEqual(self.app.test_client().get(URL).status_code, 401)

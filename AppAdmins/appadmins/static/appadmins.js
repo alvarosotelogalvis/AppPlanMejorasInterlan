@@ -72,26 +72,19 @@
     });
   }
 
-  // Clientes nuevos de la carpeta de planes (solo la jefatura)
+  // Clientes nuevos de la carpeta de planes (solo el Administrador)
   document.querySelectorAll('form.nuevo').forEach(f => {
     f.addEventListener('submit', async ev => {
       ev.preventDefault();
       const out = f.querySelector('.aviso');
       const mostrar = (msg, esError) => { out.textContent = msg; out.className = 'aviso' + (esError ? ' error' : ''); out.hidden = !msg; };
-      const plataformas = [...f.querySelectorAll('tr[data-solucion]')].map(tr => ({
-        solucion: tr.dataset.solucion,
-        analyst: tr.querySelector('[name="analyst"]').value,
-        admin: tr.querySelector('[name="admin"]').value,
-        csm: tr.querySelector('[name="csm"]').value,
-      }));
-      const incompleta = plataformas.find(p => !p.analyst || !p.admin || !p.csm);
-      if (incompleta) { mostrar(`Asigna analista, administrador y CSM a ${incompleta.solucion}.`, true); return; }
+      const csms = [...f.querySelectorAll('input[name="csm"]:checked')].map(c => c.value);
       const boton = f.querySelector('button[type="submit"]');
       boton.disabled = true;
       try {
         const res = await api('POST', '/api/v1/clientes', {
           clave: f.dataset.clave, nombre: f.querySelector('[name="nombre"]').value.trim(),
-          corto: f.querySelector('[name="corto"]').value.trim(), plataformas,
+          corto: f.querySelector('[name="corto"]').value.trim(), csms,
         });
         if (res.status === 201) { location.assign('/clientes/' + encodeURIComponent(res.datos.data.id)); return; }
         mostrar(mensaje(res), true);

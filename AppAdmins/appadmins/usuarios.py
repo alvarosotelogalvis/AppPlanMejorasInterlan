@@ -1,15 +1,15 @@
-"""Gestión de usuarios por la jefatura (ADR-0016, ADR-0031, iteración 4).
+"""Gestión de usuarios por el Administrador (ADR-0016, ADR-0031, ADR-0038).
 
-GET   /api/v1/usuarios                     usuarios, roles y permisos
+GET   /api/v1/usuarios                     usuarios, roles, permisos y clientes
 POST  /api/v1/usuarios                     crea un usuario
 PATCH /api/v1/usuarios/<id>                cambia nombre, rol o estado; desbloquea
+PUT   /api/v1/usuarios/<id>/clientes       clientes asignados a una CSM (solo consulta esos clientes)
 
 El usuario es el correo corporativo (ADR-0034): el código llega ahí y no se cambia.
 PUT   /api/v1/usuarios/<id>/permisos       excepciones por usuario: conceder / revocar (revocar prevalece)
 
-La vista Control identifica a las personas por su nombre:
-- cambiar el nombre actualiza las asignaciones y registros de la persona en los datos de Control;
-- cambiar el rol o desactivar a alguien con plataformas asignadas se bloquea hasta reasignarlas.
+La vista Control identifica a las personas por su nombre: cambiar el nombre actualiza los registros
+de la persona en los datos de Control. Dos roles (ADR-0038): Administrador y CSM.
 """
 from __future__ import annotations
 
@@ -25,8 +25,6 @@ bp = Blueprint("usuarios", __name__, url_prefix="/api/v1/usuarios")
 
 # Campos de los documentos de Control que guardan el nombre de una persona.
 CAMPOS_PERSONA = {"analyst", "csm", "admin", "owner", "appliedBy", "verifBy", "by", "respBy", "updatedBy", "valBy"}
-# Campo de la plataforma que corresponde a cada rol.
-CAMPO_ROL = {"analista": "analyst", "csm": "csm", "admin": "admin"}
 
 
 class Rechazo(Exception):
@@ -40,19 +38,10 @@ def _cuerpo() -> dict:
     return d if isinstance(d, dict) else {}
 
 
-def asignaciones(con, nombre: str) -> list[dict]:
-    """Plataformas donde la persona es analista, CSM o administrador."""
-    res = []
-    for r in con.execute(
-        "SELECT d.cliente_id, c.nombre AS cliente, d.doc_id, d.datos FROM control_doc d JOIN cliente c ON c.id = d.cliente_id "
-        "WHERE d.coleccion = 'platforms' ORDER BY c.nombre, d.doc_id"
-    ):
-        p = json.loads(r["datos"])
-        for campo in ("analyst", "csm", "admin"):
-            if p.get(campo) == nombre:
-                res.append({"cliente": r["cliente"], "clienteId": r["cliente_id"], "plataforma": p.get("short") or r["doc_id"],
-                            "campo": campo})
-    return res
+def clientes_asignados(con, uid: str) -> list[dict]:
+    """Clientes que consulta una CSM (ADR-0038)."""
+    return [{"id": r["id"], "nombre": r["nombre"]} for r in con.execute(
+        "SELECT c.id, c.nombre FROM cliente_csm a JOIN cliente c ON c.id = a.cliente_id WHERE a.usuario_id = ? ORDER BY c.nombre", (uid,))]
 
 
 def _renombrar_en(valor, viejo: str, nuevo: str):
@@ -101,12 +90,12 @@ def _vista(con, u) -> dict:
         "bloqueadoHasta": u["bloqueado_hasta"] if u["bloqueado_hasta"] and db.de_iso(u["bloqueado_hasta"]) > db.ahora() else None,
         "excepciones": _excepciones(con, u["id"]),
         "permisos": sorted(db.permisos_de(con, u["id"], u["rol"])),
-        "asignaciones": asignaciones(con, u["nombre"]),
+        "clientes": clientes_asignados(con, u["id"]) if u["rol"] == "csm" else [],
     }
 
 
-def _jefes_activos(con, excepto: str | None = None) -> int:
-    return con.execute("SELECT COUNT(*) FROM usuario WHERE rol = 'jefe' AND activo = 1 AND id != ?", (excepto or "",)).fetchone()[0]
+def _administradores_activos(con, excepto: str | None = None) -> int:
+    return con.execute("SELECT COUNT(*) FROM usuario WHERE rol = 'administrador' AND activo = 1 AND id != ?", (excepto or "",)).fetchone()[0]
 
 
 def _manejar(fn):
@@ -135,6 +124,7 @@ def listar():
         "roles": [{"clave": k, "nombre": v} for k, v in db.ROLES.items()],
         "permisos": [{"clave": k, "descripcion": v} for k, v in db.PERMISOS.items()],
         "rolPermisos": {r: sorted(p) for r, p in db.ROL_PERMISOS.items()},
+        "clientes": [{"id": r["id"], "nombre": r["nombre"]} for r in con.execute("SELECT id, nombre FROM cliente ORDER BY nombre")],
     })
 
 
@@ -201,14 +191,9 @@ def editar(uid: str):
     es_yo = uid == g.usuario["id"]
     if es_yo and ("rol" in cambios or cambios.get("activo") == 0):
         raise Rechazo(409, "No puedes cambiar tu propio rol ni desactivarte.")
-    deja_de_ser_jefe = u["rol"] == "jefe" and u["activo"] and ("rol" in cambios or cambios.get("activo") == 0)
-    if deja_de_ser_jefe and _jefes_activos(con, excepto=uid) == 0:
-        raise Rechazo(409, "Debe quedar al menos un Jefe de Customer Success activo.")
-    if "rol" in cambios or cambios.get("activo") == 0:
-        asig = [a for a in asignaciones(con, u["nombre"]) if a["campo"] == CAMPO_ROL.get(u["rol"])]
-        if asig:
-            lista = ", ".join(f"{a['plataforma']} de {a['cliente']}" for a in asig[:5])
-            raise Rechazo(409, f"{u['nombre']} está asignado a {lista}. Reasigna esas plataformas antes de cambiar su rol o desactivarlo.")
+    deja_de_ser_admin = u["rol"] == "administrador" and u["activo"] and ("rol" in cambios or cambios.get("activo") == 0)
+    if deja_de_ser_admin and _administradores_activos(con, excepto=uid) == 0:
+        raise Rechazo(409, "Debe quedar al menos un Administrador activo.")
     if "nombre" in cambios and con.execute(
             "SELECT 1 FROM usuario WHERE nombre = ? AND id != ?", (cambios["nombre"], uid)).fetchone():
         raise Rechazo(409, f"Ya hay una persona llamada «{cambios['nombre']}».")
@@ -222,6 +207,8 @@ def editar(uid: str):
             renombrados = _propagar_nombre(con, u["nombre"], cambios["nombre"])
         if "rol" in cambios or cambios.get("activo") == 0:
             con.execute("DELETE FROM codigo_acceso WHERE usuario_id = ? AND estado = 'vigente'", (uid,))
+        if cambios.get("rol") == "administrador":
+            con.execute("DELETE FROM cliente_csm WHERE usuario_id = ?", (uid,))  # el Administrador ve todos
     if desbloquear:
         con.execute("UPDATE usuario SET bloqueado_hasta = NULL, fallos_consecutivos = 0 WHERE id = ?", (uid,))
     if cambios or desbloquear:
@@ -231,6 +218,33 @@ def editar(uid: str):
                                     "registrosRenombrados": renombrados})
     con.execute("COMMIT")
     return ok(_vista(con, con.execute("SELECT * FROM usuario WHERE id = ?", (uid,)).fetchone()))
+
+
+@bp.put("/<uid>/clientes")
+@permiso_requerido("usuarios.gestionar")
+@_manejar
+def asignar_clientes(uid: str):
+    ids = _cuerpo().get("clientes")
+    if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+        raise Rechazo(400, "Lista de clientes no válida.")
+    con = db.obtener()
+    con.execute("BEGIN IMMEDIATE")
+    u = con.execute("SELECT * FROM usuario WHERE id = ?", (uid,)).fetchone()
+    if not u:
+        raise Rechazo(404, "Usuario no encontrado.")
+    if u["rol"] != "csm":
+        raise Rechazo(409, "Solo se asignan clientes a las CSM: el Administrador ve todos los clientes.")
+    ids = sorted(set(ids))
+    existentes = {r["id"] for r in con.execute(
+        "SELECT id FROM cliente WHERE id IN (%s)" % ",".join("?" * len(ids)), ids)} if ids else set()
+    if set(ids) - existentes:
+        raise Rechazo(400, "Alguno de los clientes no existe.")
+    antes = [c["id"] for c in clientes_asignados(con, uid)]
+    con.execute("DELETE FROM cliente_csm WHERE usuario_id = ?", (uid,))
+    con.executemany("INSERT INTO cliente_csm (cliente_id, usuario_id) VALUES (?, ?)", [(c, uid) for c in ids])
+    bitacora.registrar("usuario.clientes", ref=u["usuario"], detalle={"antes": antes, "despues": ids})
+    con.execute("COMMIT")
+    return ok(_vista(con, u))
 
 
 @bp.put("/<uid>/permisos")

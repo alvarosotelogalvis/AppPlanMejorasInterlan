@@ -15,7 +15,7 @@ from pathlib import Path
 
 from base import PruebaApp
 
-from appadmins import carpeta, create_app
+from appadmins import carpeta, create_app, db
 from appadmins.correo import MemoriaSender
 
 RAIZ = Path(__file__).resolve().parents[2]
@@ -55,7 +55,7 @@ class PruebaPlanM(PruebaApp):
             "RELOJ": self.reloj, "SESSION_COOKIE_SECURE": False, "CARPETA_PLANES": str(self.carpeta),
         })
         self.cli = self.app.test_client()
-        self.crear_usuario("jefe.demo", "jefe")
+        self.crear_usuario("jefe.demo", "administrador")
         assert self.app.test_cli_runner().invoke(args=["cargar-demo"]).exit_code == 0  # equipo ficticio
         self.sesiones = {}
 
@@ -83,12 +83,13 @@ class PruebaPlanM(PruebaApp):
         f = next(self.carpeta.glob(f"PlanM-{sol}-*.json"))
         return f, json.loads(f.read_text(encoding="utf-8"))
 
-    EQUIPO = {"analyst": "Ana Analista", "csm": "Carla CSM", "admin": "Andrés Administrador"}
+    def id_de(self, usuario):
+        with self.app.app_context():
+            return db.obtener().execute("SELECT id FROM usuario WHERE usuario = ?", (usuario,)).fetchone()[0]
 
-    def crear_cliente(self):
+    def crear_cliente(self, csms=("carla.csm",)):
         r = self.post("jefe.demo", "/api/v1/clientes", {
-            "clave": CLAVE, "nombre": "Cliente de Prueba Ñandú", "corto": "ÑANDÚ",
-            "plataformas": [dict(self.EQUIPO, solucion="SES"), dict(self.EQUIPO, solucion="ESC", analyst="Bruno Analista")],
+            "clave": CLAVE, "nombre": "Cliente de Prueba Ñandú", "corto": "ÑANDÚ", "csms": [self.id_de(u) for u in csms],
         })
         self.assertEqual(r.status_code, 201, r.get_json())
         return r.get_json()["data"]["id"]
@@ -123,9 +124,9 @@ class Carpeta(PruebaPlanM):
         self.assertIn("Leída a las", html)
         self.assertIn("Cliente de Prueba Ñandú", html)
 
-    def test_solo_la_jefatura(self):
+    def test_solo_el_administrador(self):
         self.assertEqual(self.get("carla.csm", "/api/v1/carpeta").status_code, 403)
-        r = self.post("andres.admin", "/api/v1/clientes", {"clave": CLAVE, "nombre": "X", "corto": "XX"})
+        r = self.post("carla.csm", "/api/v1/clientes", {"clave": CLAVE, "nombre": "X", "corto": "XX"})
         self.assertEqual(r.status_code, 403)
 
     def test_archivo_alterado_se_reporta_y_no_se_usa(self):
@@ -148,14 +149,17 @@ class Carpeta(PruebaPlanM):
 
 
 class CrearCliente(PruebaPlanM):
-    def test_exige_equipo_por_solucion_con_el_rol_correcto(self):
+    def test_las_csm_asignadas_deben_ser_csm_activas(self):
         r = self.post("jefe.demo", "/api/v1/clientes", {"clave": CLAVE, "nombre": "Cliente", "corto": "CLI",
-                                                        "plataformas": [dict(self.EQUIPO, solucion="SES")]})
+                                                        "csms": [self.id_de("andres.admin")]})
         self.assertEqual(r.status_code, 400)
-        self.assertIn("ESC", r.get_json()["error"]["mensaje"])
-        r = self.post("jefe.demo", "/api/v1/clientes", {"clave": CLAVE, "nombre": "Cliente", "corto": "CLI", "plataformas": [
-            dict(self.EQUIPO, solucion="SES", analyst="Carla CSM"), dict(self.EQUIPO, solucion="ESC")]})
+        r = self.post("jefe.demo", "/api/v1/clientes", {"clave": CLAVE, "nombre": "Cliente", "corto": "CLI", "csms": ["no-existe"]})
         self.assertEqual(r.status_code, 400)
+
+    def test_solo_la_csm_asignada_ve_el_cliente_nuevo(self):
+        cid = self.crear_cliente()
+        self.assertEqual(set(self.control(cid, "carla.csm")["platforms"]), {"ses", "esc"})
+        self.assertEqual(self.get("diana.csm", f"/api/v1/clientes/{cid}/control").status_code, 404)
 
     def test_crea_plataformas_y_planes_desde_el_planm(self):
         cid = self.crear_cliente()
@@ -163,7 +167,7 @@ class CrearCliente(PruebaPlanM):
         d = self.control(cid)
         self.assertEqual(set(d["platforms"]), {"ses", "esc"})
         ses = d["platforms"]["ses"]
-        self.assertEqual((ses["analyst"], ses["csm"], ses["admin"]), ("Ana Analista", "Carla CSM", "Andrés Administrador"))
+        self.assertEqual((ses["analyst"], ses["csm"], ses["admin"]), ("Persona jefe.demo",) * 3)
         self.assertEqual(ses["planm"]["tecnico"], "José Pérez")
         _f, src = self.muestra("SES")
         aplicables = [p for p in src["planes"] if not p.get("noAplica")]
@@ -183,7 +187,7 @@ class CrearCliente(PruebaPlanM):
         """Lo importado pasa las validaciones de formato del servidor al volver a guardarlo."""
         cid = self.crear_cliente()
         d = self.control(cid)
-        c, t = self.como("ana.analista")
+        c, t = self.como("andres.admin")
         for key, p in list(d["plans"].items())[:5]:
             if p["platform"] != "ses":
                 continue
@@ -225,8 +229,8 @@ class Sincronizacion(PruebaPlanM):
         self.assertEqual(self.estado()["SES"]["estado"], "actualizable")
         self.assertEqual(self.estado()["ESC"]["estado"], "al_dia")
 
-    def test_el_analista_solo_ve_su_solucion(self):
-        self.assertEqual(set(self.estado("ana.analista")), {"SES"})
+    def test_la_csm_asignada_ve_todas_las_soluciones(self):
+        self.assertEqual(set(self.estado("carla.csm")), {"SES", "ESC"})
 
     def test_vista_previa_de_cambios(self):
         self.nuevo_planm(self.cambio_tipico)
@@ -239,20 +243,19 @@ class Sincronizacion(PruebaPlanM):
         self.assertIn(self.codigos[5], [x["code"] for x in c["retirados"]])
         self.assertTrue(self.get("andres.admin", self.url()).get_json()["data"]["puedeAplicar"])
 
-    def test_solo_el_administrador_de_la_plataforma_aplica(self):
+    def test_la_csm_no_aplica(self):
         archivo = self.nuevo_planm(self.cambio_tipico)
         h = self.get("jefe.demo", self.url()).get_json()["data"]["planm"]["hash"]
-        for u in ("ana.analista", "carla.csm", "aura.auditora"):
-            r = self.post(u, self.url(), {"archivo": archivo, "hash": h, "decisiones": [], "textos": True})
-            self.assertEqual(r.status_code, 403, u)
+        r = self.post("carla.csm", self.url(), {"archivo": archivo, "hash": h, "decisiones": [], "textos": True})
+        self.assertEqual(r.status_code, 403)
 
     def test_aplicar_respeta_el_seguimiento(self):
         # Seguimiento previo en un plan aprobado
         d = self.control(self.cid)
         key = "ses~" + self.codigos[4]
         p = d["plans"][key]
-        p.update(notes="Seguimiento del analista", owner="Ana Analista")
-        c, t = self.como("ana.analista")
+        p.update(notes="Seguimiento del analista", owner="Andrés Administrador")
+        c, t = self.como("andres.admin")
         self.assertEqual(c.put(f"/api/v1/clientes/{self.cid}/control/plans/{key}", json=p,
                                headers={"X-CSRF-Token": t}).status_code, 200)
 
@@ -300,11 +303,11 @@ class Sincronizacion(PruebaPlanM):
         self.nuevo_planm(otra_solucion, nombre="PlanM-EDR-ClienteDePruebaNandu-JosePerez-03122026.json")
         self.assertEqual(self.estado()["EDR"]["estado"], "sin_importar")
         url = f"/api/v1/clientes/{self.cid}/plataformas"
-        self.assertEqual(self.post("andres.admin", url, dict(self.EQUIPO, solucion="EDR")).status_code, 403)
-        r = self.post("jefe.demo", url, dict(self.EQUIPO, solucion="EDR"))
+        self.assertEqual(self.post("carla.csm", url, {"solucion": "EDR"}).status_code, 403)
+        r = self.post("andres.admin", url, {"solucion": "EDR"})
         self.assertEqual(r.status_code, 201, r.get_json())
         self.assertIn("edr", self.control(self.cid)["platforms"])
-        self.assertEqual(self.post("jefe.demo", url, dict(self.EQUIPO, solucion="EDR")).status_code, 409)
+        self.assertEqual(self.post("jefe.demo", url, {"solucion": "EDR"}).status_code, 409)
 
 
 if __name__ == "__main__":

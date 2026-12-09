@@ -41,7 +41,7 @@ class PruebaApp(unittest.TestCase):
         self.tmp.cleanup()
 
     # --- ayudas ---
-    def crear_usuario(self, usuario="jefe.prueba", rol="jefe", activo=True) -> str:
+    def crear_usuario(self, usuario="jefe.prueba", rol="administrador", activo=True) -> str:
         with self.app.app_context():
             con = db.obtener()
             uid = db.nuevo_id()

@@ -1,4 +1,4 @@
-/* Gestión de usuarios (jefatura). Las reglas las aplica el servidor. */
+/* Gestión de usuarios (Administrador). Las reglas las aplica el servidor. */
 'use strict';
 (() => {
   const { api, mensaje, esc } = window.AA;
@@ -20,9 +20,11 @@
       return `<label class="perm"><input type="checkbox" data-perm="${p.clave}" data-tipo="${enRol ? 'revocar' : 'conceder'}"${marcado ? ' checked' : ''}>
         ${enRol ? 'Quitar' : 'Conceder'}: ${esc(p.descripcion)}</label>`;
     }).join('');
-    const asig = u.asignaciones.length
-      ? u.asignaciones.map(a => `${esc(a.plataforma)} de ${esc(a.cliente)} (${{ analyst: 'analista', csm: 'CSM', admin: 'administrador' }[a.campo]})`).join(' · ')
-      : 'Sin plataformas asignadas';
+    const suyos = new Set(u.clientes.map(c => c.id));
+    const clientes = u.rol !== 'csm' ? '<p class="nota">El Administrador ve todos los clientes.</p>'
+      : `<fieldset data-clientes><legend>Clientes que consulta</legend>${catalogo.clientes.length
+        ? catalogo.clientes.map(c => `<label class="perm"><input type="checkbox" data-cliente="${esc(c.id)}"${suyos.has(c.id) ? ' checked' : ''}> ${esc(c.nombre)}</label>`).join('')
+        : '<span class="nota">Todavía no hay clientes.</span>'}</fieldset>`;
     return `<details class="usuario${u.activo ? '' : ' inactivo'}" data-id="${esc(u.id)}">
       <summary><b>${esc(u.nombre)}</b> <span>${esc(u.usuario)} · ${esc(u.rolNombre)}${u.activo ? '' : ' · inactivo'}${u.bloqueadoHasta ? ' · bloqueado' : ''}</span></summary>
       <form novalidate>
@@ -33,7 +35,7 @@
           <div><label>Rol<select name="rol">${roles}</select></label></div>
           <div><label class="chk"><input type="checkbox" name="activo"${u.activo ? ' checked' : ''}> Activo</label></div>
         </div>
-        <p class="nota">Asignaciones: ${asig}</p>
+        ${clientes}
         <fieldset><legend>Excepciones a los permisos del rol</legend>${permisos}</fieldset>
         ${u.bloqueadoHasta ? `<p class="nota">Bloqueado por intentos fallidos hasta ${esc(u.bloqueadoHasta.replace('T', ' ').slice(0, 16))} UTC.</p><button type="button" class="secundario" data-desbloquear>Desbloquear</button>` : ''}
         <button type="submit">Guardar cambios</button>
@@ -48,7 +50,7 @@
     catalogo = res.datos.data;
     if (!$('#nRol').options.length) {
       $('#nRol').innerHTML = catalogo.roles.map(r => `<option value="${r.clave}">${esc(r.nombre)}</option>`).join('');
-      $('#nRol').value = 'analista';
+      $('#nRol').value = 'csm';
     }
     $('#lista').innerHTML = catalogo.usuarios.map(tarjeta).join('');
     if (abierto) { const d = document.querySelector(`details[data-id="${CSS.escape(abierto)}"]`); if (d) d.open = true; }
@@ -70,6 +72,12 @@
             revocar: marcados.filter(c => c.dataset.tipo === 'revocar').map(c => c.dataset.perm),
           });
           if (res.status !== 200) { aviso(out, mensaje(res), true); return; }
+          if (f.querySelector('[data-clientes]') && f.rol.value === 'csm') {
+            res = await api('PUT', `/api/v1/usuarios/${encodeURIComponent(id)}/clientes`, {
+              clientes: [...f.querySelectorAll('[data-cliente]:checked')].map(c => c.dataset.cliente),
+            });
+            if (res.status !== 200) { aviso(out, mensaje(res), true); return; }
+          }
           await cargar(id);
           const nuevo = document.querySelector(`details[data-id="${CSS.escape(id)}"] .aviso`);
           if (nuevo) aviso(nuevo, 'Cambios guardados.', false);
@@ -90,7 +98,7 @@
       usuario: f.usuario.value.trim(), nombre: f.nombre.value, rol: f.rol.value,
     });
     if (res.status !== 201) { aviso(out, mensaje(res), true); return; }
-    f.reset(); f.rol.value = 'analista';
+    f.reset(); f.rol.value = 'csm';
     aviso(out, `Usuario creado. Entra con su correo y el código que le llega ahí.`, false);
     await cargar(res.datos.data.id);
   });

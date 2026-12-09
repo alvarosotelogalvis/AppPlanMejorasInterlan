@@ -1,6 +1,6 @@
 # ADR-0031 — AppAdmins: vista Control completa, con edición y portafolio por cliente
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado (roles reemplazados por [ADR-0038](0038-appadmins-dos-roles-administrador-y-csm.md))
 - **Fecha**: 2026-12-07
 - **Decisores**: Usuario (Alvaro Sotelo); integración propuesta por agente de IA
 - **Reemplaza a**: partes de [ADR-0011](0011-dos-aplicaciones-tecnicos-y-admins.md) (AppAdmins en solo lectura, un plan a la vez), [ADR-0013](0013-planes-en-sharepoint-y-sqlite-solo-gestion.md) (SQLite solo para gestión) y [ADR-0016](0016-roles-appadmins-solo-verificacion.md) (roles y modo verificación)

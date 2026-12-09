@@ -34,11 +34,10 @@ def inicio():
                 plats = control.plataformas(con, c["id"])
                 clientes.append({**dict(c), "plataformas": sorted(
                     p.get("short") or pid for pid, p in plats.items() if scope == control.TODOS or pid in scope)})
-    carpeta_info, equipo = None, {}
-    if g.usuario["rol"] == "jefe":
+    carpeta_info, csms = None, []
+    if g.usuario["rol"] == "administrador":
         carpeta_info = planm.clientes_nuevos(con)
-        for r in con.execute("SELECT nombre, rol FROM usuario WHERE activo = 1 ORDER BY nombre"):
-            equipo.setdefault(r["rol"], []).append(r["nombre"])
+        csms = [dict(r) for r in con.execute("SELECT id, nombre FROM usuario WHERE activo = 1 AND rol = 'csm' ORDER BY nombre")]
         for c in carpeta_info["clientesNuevos"]:
             palabras = [w for w in c["nombre"].split() if len(w) > 2] or c["nombre"].split()
             c["sigla"] = "".join(w[0] for w in palabras).upper()[:12] if len(palabras) > 1 else c["nombre"][:12].upper()
@@ -47,7 +46,7 @@ def inicio():
     if len(clientes) == 1 and not hay_pendientes and not tiene_accesos:
         return redirect(url_for("web.cliente", cid=clientes[0]["id"]))
     return render_template("inicio.html", u=g.usuario, rol=db.ROLES.get(g.usuario["rol"]),
-                           clientes=clientes, carpeta=carpeta_info, equipo=equipo, permisos=g.permisos, csrf=token_csrf(),
+                           clientes=clientes, carpeta=carpeta_info, csms=csms, permisos=g.permisos, csrf=token_csrf(),
                            leida=datetime.now().strftime("%H:%M"))
 
 
@@ -60,9 +59,7 @@ def cliente(cid: str):
     c = con.execute("SELECT id, nombre, corto FROM cliente WHERE id = ?", (cid,)).fetchone()
     usuarios = [
         {"usuario": r["usuario"], "nombre": r["nombre"], "rol": r["rol"], "rolNombre": db.ROLES.get(r["rol"], r["rol"])}
-        # El equipo de la vista Control: sin Auditor ni Administrador de AppAdmins (no trabajan en plataformas).
-        for r in con.execute("SELECT usuario, nombre, rol FROM usuario WHERE activo = 1 "
-                             "AND rol NOT IN ('auditor', 'admin_app') ORDER BY nombre")
+        for r in con.execute("SELECT usuario, nombre, rol FROM usuario WHERE activo = 1 ORDER BY nombre")
     ]
     u = g.usuario
     arranque = {
