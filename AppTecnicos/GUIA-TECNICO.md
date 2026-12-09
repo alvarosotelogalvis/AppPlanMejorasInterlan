@@ -10,7 +10,7 @@
 5. **Seguimiento**: en la app registras la decisión del cliente y lo que aplicas en la consola, y **guardas el plan** en SharePoint.
 
 ## Lo que necesitas
-- El archivo **`AppAssessmentsIngenieros_vX.Y.Z.html`** y el prompt **`generar-plantilla-desde-capturas.md`**, que te envía el administrador. Si tenías una versión anterior de la app, bórrala y quédate solo con la nueva. Tus datos y la carpeta elegida se conservan.
+- El archivo **`AppAssessmentsIngenieros_vX.Y.Z.html`**, que te envía el administrador. El prompt para la IA ya viene dentro de la app. Si tenías una versión anterior de la app, bórrala y quédate solo con la nueva. Tus datos y la carpeta elegida se conservan.
 - **Microsoft Edge o Google Chrome**.
 - Los **manuales de mejores prácticas** de tu solución: su URL, la carpeta donde tienes los PDF o los PDF para adjuntar.
 - Acceso a una **IA aprobada por Interlan para datos de clientes**. Las capturas tienen información confidencial: no uses herramientas de IA personales ni gratuitas.
@@ -19,32 +19,31 @@
   2. Pulsa **"⋯" → "Sincronizar"** y acepta abrir OneDrive. No uses "Agregar acceso directo a OneDrive": en esa carpeta falla con "Access is denied".
   3. La carpeta aparece en el Explorador de archivos, bajo el nodo **Interlan** (ícono de edificio).
 
-## 1. Generar el plan con IA
-1. **Toma las capturas** de la consola del cliente: políticas, configuración, cobertura de agentes, cuentas de administración, integraciones… Que el texto se lea completo, sin valores cortados.
-2. **Haz una copia del prompt** y llena la sección **"Datos del assessment"**:
-   - la solución (por ejemplo `SES · Symantec Endpoint Security`);
-   - el cliente y la fecha de las capturas;
-   - **los manuales que la IA debe consultar**, uno por línea, con su nombre, versión y dónde está:
+## 1. Generar el plan con IA: menú **Nuevo assessment**
+Abre la app con doble clic y entra a **Nuevo assessment** (si ya tienes un plan activo, está en **Ayuda · Cómo hacer un assessment**). El asistente tiene 4 pasos:
 
-     | Forma | Cuándo usarla | Ejemplo |
-     |---|---|---|
-     | **URL** | El manual está publicado en internet sin iniciar sesión | `URL: https://techdocs.broadcom.com/…` |
-     | **Carpeta** | Tienes los PDF en tu equipo o en SharePoint sincronizado **y** la IA puede leer tus archivos (agente de escritorio o de VS Code). Un chat en el navegador no puede | `Carpeta: C:\Users\…\Manuales\SES\` |
-     | **Adjunto** | En cualquier otro caso. Es la opción más segura | `Adjunto: Best-Practices-SES.pdf` |
+1. **Capturas**: la lista de lo que debes capturar en la consola del cliente. Que el texto se lea completo, sin valores cortados.
+2. **Datos**: la solución (por ejemplo `SES` · `Symantec Endpoint Security`), el cliente, la fecha de las capturas y **los manuales que la IA debe consultar**. Cada manual se indica de una de estas formas:
 
-3. **Abre un chat con la IA** y adjunta la copia del prompt, las capturas y los manuales que indicaste como **Adjunto**.
-4. **Escribe**: *"Sigue las instrucciones del archivo adjunto."* Antes de generar el plan, la IA comprueba que puede abrir todos los manuales. Si alguno falla, te pide que lo adjuntes en el chat.
-5. **Guarda el JSON** que te entrega como `<SOLUCIÓN>-<Cliente>.json` en la carpeta del cliente. Tiene datos del cliente: no lo compartas fuera de Interlan.
-6. **Lee el informe** que entrega la IA junto con el JSON:
-   - **Planes sin dato**: no había captura. Tómala y pídele a la IA que actualice el JSON, o escribe el Actual directamente en la app.
-   - **Dudas** ("verificar en consola"): confirma el valor en la consola y corrígelo en la app.
-   - **Manuales que no pudo abrir**: adjúntalos en PDF y pídele que revise de nuevo.
+| Forma | Cuándo usarla | Ejemplo |
+|---|---|---|
+| **URL** | El manual está publicado en internet sin iniciar sesión | `URL: https://techdocs.broadcom.com/…` |
+| **Carpeta** | Tienes los PDF en tu equipo o en SharePoint sincronizado **y** la IA puede leer tus archivos (agente de escritorio o de VS Code). Un chat en el navegador no puede | `Carpeta: C:\Users\…\Manuales\SES\` |
+| **Adjunto** | En cualquier otro caso. Es la opción más segura | `Adjunto: Best-Practices-SES.pdf` |
 
-Si la app no carga el archivo, muestra el motivo. Cópialo, pégaselo a la IA en el mismo chat y pídele que corrija el JSON.
+3. **Prompt para la IA**: pulsa **Descargar prompt** (o **Copiar prompt**). Sale ya llenado con tus datos. Abre un chat con una **IA aprobada por Interlan para datos de clientes**, adjunta el prompt, las capturas y los manuales marcados como **Adjunto**, y escribe: *"Sigue las instrucciones del archivo adjunto."* Antes de generar el plan, la IA comprueba que puede abrir todos los manuales. Si alguno falla, te pide que lo adjuntes. Guarda el JSON que te entrega como `<SOLUCIÓN>-<Cliente>.json` en la carpeta del cliente: tiene datos del cliente, no lo compartas fuera de Interlan.
+4. **Abrir el JSON**: pulsa **Seleccionar JSON**. Si es válido, pasas a **Crear plan de mejora** con la plantilla cargada y el cliente escrito. Si no, la app muestra los errores: pulsa **Copiar errores para la IA**, pégalos en el mismo chat y abre el JSON corregido.
+
+Los datos del asistente se guardan en el navegador mientras trabajas. **Empezar otro assessment** los borra.
+
+**Lee el informe** que entrega la IA junto con el JSON:
+- **Planes sin dato**: no había captura. Tómala y pídele a la IA que actualice el JSON, o escribe el Actual directamente en la app.
+- **Dudas** ("verificar en consola"): confirma el valor en la consola y corrígelo en la app.
+- **Manuales que no pudo abrir**: adjúntalos en PDF y pídele que revise de nuevo.
 
 ## 2. Crear el plan en la app
 1. Abre el HTML de la app con doble clic.
-2. Escribe **tu nombre** y el **cliente**, pulsa **Seleccionar plantilla** y elige el JSON que generó la IA.
+2. Si vienes del asistente, la plantilla y el cliente ya están: solo escribe **tu nombre**. Si no, escribe tu nombre y el cliente, pulsa **Seleccionar plantilla** y elige el JSON que generó la IA.
 3. Pulsa **Crear plan** y revisa los planes antes de mostrárselos al cliente.
 
 Solo hay **un plan activo a la vez**. Para pasar a otro cliente, guarda el plan o descarga un respaldo y usa **Nuevo**.

@@ -49,6 +49,12 @@ class Construccion(unittest.TestCase):
         self.assertEqual(len(re.findall(r"<script\b", self.html)), 1)
         self.assertEqual(len(re.findall(r"<style\b", self.html)), 1)
 
+    def test_prompt_de_la_ia_incrustado(self):
+        """El asistente "Nuevo assessment" lleva el prompt de shared/prompts (ADR-0037)."""
+        self.assertNotIn("'__PROMPT_IA__'", self.html)
+        self.assertIn("# Instrucciones para el agente de IA", self.html)
+        self.assertNotIn("</script", self.html.split("<script>", 1)[1].rsplit("</script>", 1)[0].lower())
+
     def test_rechaza_version_invalida(self):
         original = (APP / "VERSION").read_text(encoding="utf-8")
         try:

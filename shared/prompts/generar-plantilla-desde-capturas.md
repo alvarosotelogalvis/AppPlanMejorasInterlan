@@ -6,6 +6,8 @@ La IA ya no genera el HTML con la vista: la vista está en la app. La IA solo pr
 
 ## Cómo usarlo (para el ingeniero)
 
+Lo más fácil es el menú **Nuevo assessment** de la app: te pide los datos y descarga este prompt ya llenado, sin esta sección (ADR-0037). Si lo llenas a mano:
+
 1. Toma las capturas de la consola del cliente: políticas, configuración, cobertura de agentes, cuentas de administración, integraciones, etc. Que el texto se lea completo, sin valores cortados.
 2. Haz una copia de este archivo y **llena la sección "Datos del assessment"** que está justo abajo: solución, cliente y los manuales de mejores prácticas que la IA debe consultar. Cada manual se indica de una de estas tres formas:
    - **URL**: el enlace al manual en internet.

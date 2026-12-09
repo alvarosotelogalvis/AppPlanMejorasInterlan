@@ -24,6 +24,9 @@ const ICON = {
   warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
   bad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
   mas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  guia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.3-2.5 3.9M12 17v.01"/></svg>',
+  copiar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  bajar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>',
   cv: '<svg class="sp-cv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>'
 };
 
@@ -42,7 +45,8 @@ let PLAN = MODO_CLIENTE ? DATOS_CLIENTE.plan : cargarActivo();
 const ui = {
   view: PLAN ? 'plan' : 'inicio', edit: !MODO_CLIENTE, open: {}, q: '',
   f: { grupo: 'all', sev: 'all', phase: 'all', dec: 'all' },
-  nuevo: { plantilla: null, hash: null, archivo: '' }, modoArchivo: null, carpeta: null
+  nuevo: { plantilla: null, hash: null, archivo: '' }, modoArchivo: null, carpeta: null,
+  asis: { paso: 1, datos: null }  // asistente "Nuevo assessment" (ADR-0037)
 };
 
 /* ---------- utilidades de interfaz ---------- */
@@ -94,7 +98,7 @@ function renderMast() {
     document.title = MODO_CLIENTE ? `Plan de mejora ${PLAN.meta.solucion} · ${PLAN.meta.cliente} · Interlan` : `${PLAN.meta.cliente} · ${PLAN.meta.solucion} · AppAssessmentsIngenieros v${N.APP_VERSION}`;
   } else {
     $('#mEyebrow').textContent = 'Interlan · Planes de mejora';
-    $('#mTitulo').innerHTML = 'Plan de mejora <b>APPPLANESDEMEJORA</b>';
+    $('#mTitulo').innerHTML = 'Plan de mejora <b>APPASSESSMENTSINGENIEROS</b>';
     $('#mPlan').innerHTML = `<small>Sin plan activo</small><span>v${esc(N.APP_VERSION)}</span>`;
     document.title = `AppAssessmentsIngenieros v${N.APP_VERSION} · Interlan`;
   }
@@ -107,14 +111,16 @@ function renderNav() {
     : PLAN
     ? [['Plan de acción', [['plan', 'Plan de mejora', ICON.plan, pend || null]]],
        ['SharePoint', [['publicar', 'Guardar plan', ICON.pub]]],
-       ['Plan', [['inicio', 'Plan activo', ICON.doc]]]]
-    : [['Plan', [['inicio', 'Crear o retomar plan', ICON.doc]]]];
+       ['Plan', [['inicio', 'Plan activo', ICON.doc]]],
+       ['Ayuda', [['asistente', 'Cómo hacer un assessment', ICON.guia]]]]
+    : [['Assessment', [['asistente', 'Nuevo assessment', ICON.guia]]],
+       ['Plan', [['inicio', 'Crear o retomar plan', ICON.doc]]]];
   $('#nav').innerHTML = G.map(([g, it], gi) => `<div class="ng"><div class="ng-t"><span>${String(gi + 1).padStart(2, '0')}</span>${g}</div>${it.map(([v, l, ic, c]) => `<button class="${ui.view === v ? 'on' : ''}" data-view="${v}" ${ui.view === v ? 'aria-current="page"' : ''}>${ic}<span class="nl">${l}</span>${c != null ? `<span class="count" title="Decisiones pendientes">${c}</span>` : ''}</button>`).join('')}</div>`).join('');
   ['bPublicar', 'bRespaldo'].forEach(id => { $('#' + id).disabled = !PLAN; });
 }
-const VIEWS = { inicio: () => viewInicio(), plan: () => viewPlan(), publicar: () => viewPublicar() };
+const VIEWS = { inicio: () => viewInicio(), plan: () => viewPlan(), publicar: () => viewPublicar(), asistente: () => viewAsistente() };
 function render() {
-  if (!PLAN && ui.view !== 'inicio') ui.view = 'inicio';
+  if (!PLAN && ui.view !== 'inicio' && ui.view !== 'asistente') ui.view = 'inicio';
   if (MODO_CLIENTE) ui.view = 'plan';
   renderMast(); renderNav();
   $('#main').innerHTML = VIEWS[ui.view]();
@@ -307,7 +313,7 @@ function viewInicio() {
     <div class="ini">
       <div class="card"><div class="card-h"><h2 class="bar-title">Nuevo plan</h2></div><div class="card-b fm">
         <div class="row"><label for="iTec">Nombre del técnico *</label><input class="input" id="iTec" maxlength="80" autocomplete="name" value="${esc(tec)}"><span class="help">Se recuerda en este equipo.</span></div>
-        <div class="row"><label for="iCli">Cliente *</label><input class="input" id="iCli" maxlength="80" value="${esc($('#iCli') ? $('#iCli').value : '')}"></div>
+        <div class="row"><label for="iCli">Cliente *</label><input class="input" id="iCli" maxlength="80" value="${esc($('#iCli') ? $('#iCli').value : (n.cliente || ''))}"></div>
         <div class="row"><label>Plantilla de la solución *</label>
           <div class="pl-box ${n.plantilla ? 'ok' : ''}"><div class="pl-i">${n.plantilla
             ? `<b>${esc(n.plantilla.solucion.codigo)} · ${esc(n.plantilla.solucion.nombre)}</b>Versión ${esc(n.plantilla.versionPlantilla)} · ${n.plantilla.planes.length} planes en ${n.plantilla.grupos.length} grupos · ${esc(n.archivo)}`
@@ -317,7 +323,8 @@ function viewInicio() {
         <p class="err" id="iErr"></p>
         <div class="toolbar"><button class="btn primary" data-act="crear">${ICON.mas}Crear plan</button></div>
       </div></div>
-      <div><div class="card"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-violet)">Retomar un plan guardado</h2></div><div class="card-b">
+      <div>${n.plantilla ? '' : `<div class="card asis-cta"><div class="card-b"><div>${ICON.guia}</div><div><b>¿Aún no tienes el JSON del cliente?</b><p>El asistente te guía paso a paso: qué capturar en la consola, el prompt para la IA ya llenado y cómo abrir el JSON que te entrega.</p><button class="btn primary" data-view="asistente">Nuevo assessment</button></div></div></div>`}
+        <div class="card"${n.plantilla ? '' : ' style="margin-top:16px"'}><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-violet)">Retomar un plan guardado</h2></div><div class="card-b">
           <p class="sub" style="margin:0 0 12px">Abre un archivo <span class="fname" style="padding:1px 6px">PlanM-….json</span> ya guardado en SharePoint para seguir llenándolo, por ejemplo desde otro equipo. Al guardar de nuevo se crea un archivo nuevo; el anterior no se modifica.</p>
           <button class="btn" data-act="retomar">Seleccionar plan guardado</button></div></div>
         <div class="card" style="margin-top:16px"><div class="card-h"><h2 class="bar-title" style="--bt:var(--il-green)">Cómo funciona</h2></div><div class="card-b">
@@ -349,23 +356,136 @@ function antesDeReemplazar(motivo, fn) {
   $('#mSi').onclick = () => { Almacen.respaldar(PLAN, motivo); cerrarModal(); fn(); };
 }
 
+/* =========================================================================
+   ASISTENTE · Nuevo assessment en 4 pasos (ADR-0037)
+   Capturas → datos del assessment → prompt para la IA → abrir el JSON
+   ========================================================================= */
+const PASOS = [['Capturas', 'De la consola del cliente'], ['Datos', 'Solución, cliente y manuales'], ['Prompt para la IA', 'Generar el JSON'], ['Abrir el JSON', 'Crear el plan']];
+function datosAsis() {
+  if (!ui.asis.datos) {
+    const g = Almacen.leer(CLAVE_ASISTENTE, null);
+    ui.asis.datos = g && Array.isArray(g.manuales) ? g : GUIA.datosVacios(N.fechaISO());
+    if (!ui.asis.datos.manuales.length) ui.asis.datos.manuales = GUIA.datosVacios().manuales;
+  }
+  return ui.asis.datos;
+}
+function guardarAsis() { Almacen.escribir(CLAVE_ASISTENTE, ui.asis.datos); }
+function irPaso(n) {
+  const err = n === 3 ? GUIA.validarDatos(datosAsis()) : [];
+  ui.asis.paso = err.length ? 2 : n; render(); window.scrollTo({ top: 0 });
+  if (err.length) { $('#aErr').innerHTML = err.map(esc).join('<br>'); toast('Completa los datos del assessment'); }
+}
+function viewAsistente() {
+  const d = datosAsis(), p = ui.asis.paso;
+  const pasos = `<ol class="asis-pasos">${PASOS.map(([t, s], i) => `<li><button class="${p === i + 1 ? 'on' : p > i + 1 ? 'hecho' : ''}" data-act="asis-paso" data-paso="${i + 1}"${p === i + 1 ? ' aria-current="step"' : ''}><span class="n">${p > i + 1 ? ICON.ok : i + 1}</span><span><b>${t}</b><small>${s}</small></span></button></li>`).join('')}</ol>`;
+  const nav = (ant, sig, sigTxt) => `<div class="toolbar asis-nav">${ant ? `<button class="btn" data-act="asis-paso" data-paso="${ant}">Anterior</button>` : '<span></span>'}${sig ? `<button class="btn primary" data-act="asis-paso" data-paso="${sig}">${sigTxt}</button>` : ''}</div>`;
+  let cuerpo;
+  if (p === 1) {
+    cuerpo = `<div class="card"><div class="card-h"><h2 class="bar-title">1 · Toma las capturas de la consola</h2></div><div class="card-b">
+      <p class="sub" style="margin:0 0 10px">Las capturas son la única fuente del estado actual: la IA no supone nada que no se vea en ellas. Captura, como mínimo:</p>
+      <ul class="asis-check">${GUIA.CAPTURAS.map((c, i) => `<li><label><input type="checkbox" data-asis-ck="${i}"> ${esc(c)}</label></li>`).join('')}</ul>
+      <div class="pub-st warn" style="margin-top:14px">${ICON.warn}<div><b>Para que la IA lea bien las capturas</b><br>Que el texto se lea completo, sin valores cortados ni ventanas encima. Si una lista o una política no cabe en pantalla, toma varias capturas. Guárdalas en la carpeta del cliente: tienen información confidencial y nunca van al repositorio ni a herramientas personales.</div></div>
+      ${nav(0, 2, 'Siguiente: datos del assessment')}</div></div>`;
+  } else if (p === 2) {
+    const fila = (m, i) => `<div class="asis-man" data-i="${i}">
+        <div class="row"><label for="aMn${i}">Manual ${i + 1} *</label><input class="input" id="aMn${i}" data-asis-m="nombre" data-i="${i}" maxlength="200" placeholder="Nombre del manual" value="${esc(m.nombre)}"></div>
+        <div class="row"><label for="aMv${i}">Versión</label><input class="input" id="aMv${i}" data-asis-m="version" data-i="${i}" maxlength="40" placeholder="Ej. 14.3" value="${esc(m.version)}"></div>
+        <div class="row"><label for="aMf${i}">Dónde está</label><select class="input" id="aMf${i}" data-asis-m="forma" data-i="${i}">${Object.entries(GUIA.FORMAS_MANUAL).map(([k, l]) => `<option value="${k}"${m.forma === k ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+        <div class="row"><label for="aMu${i}">${m.forma === 'url' ? 'URL' : m.forma === 'carpeta' ? 'Ruta de la carpeta o del PDF' : 'Nombre del PDF que adjuntarás'} *</label><input class="input" id="aMu${i}" data-asis-m="ubicacion" data-i="${i}" maxlength="500" placeholder="${m.forma === 'url' ? 'https://…' : m.forma === 'carpeta' ? 'C:\\Users\\…\\Manuales\\SES\\' : 'Best-Practices-SES.pdf'}" value="${esc(m.ubicacion)}"></div>
+        ${d.manuales.length > 1 ? `<button class="btn sm ghost" data-act="asis-quitar-manual" data-i="${i}" title="Quitar este manual" aria-label="Quitar el manual ${i + 1}">✕</button>` : '<span></span>'}</div>`;
+    cuerpo = `<div class="card"><div class="card-h"><h2 class="bar-title">2 · Datos del assessment</h2><span class="hint">Se guardan en este navegador mientras trabajas</span></div><div class="card-b fm">
+      <div class="asis-g">
+        <div class="row"><label for="aCod">Código de la solución *</label><input class="input" id="aCod" data-asis="codigo" maxlength="12" placeholder="SES" value="${esc(d.codigo)}"><span class="help">De 2 a 12 letras o números.</span></div>
+        <div class="row"><label for="aSol">Nombre de la solución *</label><input class="input" id="aSol" data-asis="solucion" maxlength="120" placeholder="Symantec Endpoint Security" value="${esc(d.solucion)}"></div>
+        <div class="row"><label for="aCli">Cliente *</label><input class="input" id="aCli" data-asis="cliente" maxlength="80" value="${esc(d.cliente)}"></div>
+        <div class="row"><label for="aFec">Fecha de las capturas *</label><input class="input" id="aFec" type="date" data-asis="fecha" value="${esc(d.fecha)}"></div>
+      </div>
+      <h4 class="asis-h">Manuales de mejores prácticas</h4>
+      <p class="help" style="margin:0 0 10px">La IA compara las capturas con estos manuales. <b>URL</b>: el enlace público al manual. <b>Carpeta</b>: la ruta de los PDF en tu equipo; solo sirve si la IA puede leer tus archivos (un agente de escritorio o de VS Code, no un chat en el navegador). <b>Adjunto</b>: el PDF que adjuntarás en el chat.</p>
+      ${d.manuales.map(fila).join('')}
+      <button class="btn sm" data-act="asis-agregar-manual"${d.manuales.length >= GUIA.MAX_MANUALES ? ' disabled' : ''}>${ICON.mas}Agregar manual</button>
+      <div class="row" style="margin-top:14px"><label for="aNot">Notas para la IA (opcional)</label><textarea class="input" id="aNot" data-asis="notas" maxlength="2000" placeholder="Alcance, grupos o políticas que no aplican, contexto del cliente…">${esc(d.notas)}</textarea></div>
+      <p class="err" id="aErr" role="alert"></p>
+      ${nav(1, 3, 'Siguiente: prompt para la IA')}</div></div>`;
+  } else if (p === 3) {
+    const adj = d.manuales.filter(m => m.forma === 'adjunto' && String(m.ubicacion).trim()).map(m => m.ubicacion.trim());
+    cuerpo = `<div class="card"><div class="card-h"><h2 class="bar-title">3 · Pídele el JSON a la IA</h2></div><div class="card-b">
+      <div class="toolbar" style="margin:0 0 14px"><button class="btn primary" data-act="asis-descargar">${ICON.bajar}Descargar prompt</button><button class="btn" data-act="asis-copiar">${ICON.copiar}Copiar prompt</button><span class="fname" style="padding:4px 8px">${esc(GUIA.nombrePrompt(d))}</span></div>
+      ${GUIA.usaCarpeta(d) ? `<div class="pub-st warn" style="margin-bottom:12px">${ICON.warn}<div><b>Indicaste manuales por carpeta.</b><br>Usa un agente de IA que pueda leer los archivos de tu equipo. Un chat en el navegador no puede abrir carpetas: en ese caso cambia esos manuales a "Adjunto".</div></div>` : ''}
+      <ol class="steps-i asis-ol">
+        <li>Abre un chat con una <b>IA aprobada por Interlan para datos de clientes</b>. No uses herramientas de IA personales ni gratuitas: las capturas son confidenciales.</li>
+        <li>Adjunta el <b>prompt descargado</b> y <b>todas las capturas</b>${adj.length ? `, además de los manuales: ${adj.map(a => `<span class="fname" style="padding:1px 6px">${esc(a)}</span>`).join(' ')}` : ''}. Si copiaste el prompt, pégalo como primer mensaje junto con las capturas.</li>
+        <li>Escribe: <i>"Sigue las instrucciones del archivo adjunto."</i></li>
+        <li>Si la IA te avisa que no pudo abrir algún manual, adjúntalo en el chat o dile que continúe sin él.</li>
+        <li>Guarda el JSON que te entrega como <span class="fname" style="padding:1px 6px">${esc(GUIA.nombreJson(d))}</span> en la carpeta del cliente.</li>
+        <li>Lee el informe de la IA: planes sin dato, dudas para verificar en la consola y manuales que no consultó.</li>
+      </ol>
+      <details class="asis-prev"><summary>Ver el prompt</summary><textarea class="input mono" id="aPrompt" readonly rows="14">${esc(GUIA.armarPrompt(d))}</textarea></details>
+      ${nav(2, 4, 'Ya tengo el JSON')}</div></div>`;
+  } else {
+    cuerpo = `<div class="card"><div class="card-h"><h2 class="bar-title">4 · Abre el JSON en la app</h2></div><div class="card-b">
+      <p class="sub" style="margin:0 0 12px">Selecciona el archivo que guardaste${d.codigo && d.cliente ? ` (por ejemplo <span class="fname" style="padding:1px 6px">${esc(GUIA.nombreJson(d))}</span>)` : ''}. La app revisa que cumpla el formato. Si está bien, pasas a <b>Crear plan de mejora</b> con la plantilla ya cargada${d.cliente ? ' y el cliente escrito' : ''}: solo falta tu nombre.</p>
+      <div class="toolbar" style="margin:0 0 14px"><button class="btn primary" data-act="asis-abrir-json">${ICON.doc}Seleccionar JSON</button></div>
+      <div class="pub-st">${ICON.warn}<div><b>Si la app rechaza el JSON</b><br>Te muestra los errores con el botón <b>Copiar errores para la IA</b>. Pégalos en el mismo chat, pídele el JSON corregido y vuelve a seleccionarlo.</div></div>
+      ${PLAN ? `<p class="help" style="font-size:12px;color:var(--muted);margin-top:12px">Tienes un plan activo (${esc(PLAN.meta.cliente)} · ${esc(PLAN.meta.solucion)}). Antes de reemplazarlo, la app te ofrecerá guardarlo o descargar un respaldo.</p>` : ''}
+      ${nav(3, 0)}</div></div>`;
+  }
+  return `<div class="page-h"><div><div class="crumbs">Assessment</div><h2>Nuevo assessment</h2><div class="sub">Sigue los 4 pasos para obtener el plan de mejora del cliente en JSON y abrirlo en la app.</div></div>
+    <div class="toolbar"><button class="btn ghost" data-act="asis-reiniciar" title="Borrar los datos del asistente y empezar de nuevo">Empezar otro assessment</button></div></div>
+    ${pasos}${cuerpo}`;
+}
+function copiarTexto(t, ok) {
+  const alt = () => { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); let r = false; try { r = document.execCommand('copy'); } catch (e) { r = false; } a.remove(); toast(r ? ok : 'No se pudo copiar: usa el botón de descarga.'); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast(ok), alt); else alt();
+}
+function accionAsistente(act, a) {
+  const d = datosAsis();
+  switch (act) {
+    case 'asis-paso': irPaso(+a.dataset.paso); return true;
+    case 'asis-agregar-manual': if (d.manuales.length < GUIA.MAX_MANUALES) { d.manuales.push({ nombre: '', version: '', forma: 'url', ubicacion: '' }); guardarAsis(); render(); const u = $(`#aMn${d.manuales.length - 1}`); if (u) u.focus(); } return true;
+    case 'asis-quitar-manual': d.manuales.splice(+a.dataset.i, 1); guardarAsis(); render(); return true;
+    case 'asis-copiar': try { copiarTexto(GUIA.armarPrompt(d), 'Prompt copiado'); } catch (e) { toast(e.message); } return true;
+    case 'asis-descargar': try { Publicador.descargar(GUIA.nombrePrompt(d), GUIA.armarPrompt(d), 'text/markdown'); toast('Prompt descargado: adjúntalo en el chat de la IA'); } catch (e) { toast(e.message); } return true;
+    case 'asis-abrir-json': elegirArchivo('asistente'); return true;
+    case 'asis-reiniciar':
+      confirmar({ titulo: 'Empezar otro assessment', texto: 'Se borran los datos del asistente (solución, cliente y manuales). El plan activo no cambia.', si: 'Empezar de nuevo' },
+        () => { ui.asis = { paso: 1, datos: GUIA.datosVacios(N.fechaISO()) }; guardarAsis(); render(); });
+      return true;
+    case 'copiar-errores': copiarTexto(ui.erroresIA || '', 'Errores copiados: pégaselos a la IA'); return true;
+    default: return false;
+  }
+}
+
 /* ---------- archivos: plantilla o plan publicado ---------- */
 function elegirArchivo(modo) { ui.modoArchivo = modo; const f = $('#fileIn'); f.value = ''; f.click(); }
 async function leerArchivo(file) {
   const texto = await file.text();
-  let d; try { d = JSON.parse(texto.replace(/^﻿/, '')); } catch (e) { throw new Error('El archivo no es un JSON válido.'); }
+  let d; try { d = JSON.parse(texto.replace(/^﻿/, '')); } catch (e) { throw new Error(`El archivo no es un JSON válido (${e.message}).`); }
   return d;
+}
+/* JSON rechazado: muestra los errores y deja copiarlos para pegárselos a la IA (ADR-0037) */
+function modalErroresJson(nombre, errores) {
+  ui.erroresIA = GUIA.mensajeErrores(errores);
+  abrirModal(`<h3>El JSON no es válido</h3><p class="mdesc">${esc(nombre)}: la app no lo cargó. Copia los errores y pégaselos a la IA en el mismo chat para que entregue el JSON corregido.</p><ul class="steps-i">${errores.map(e => `<li>${esc(e)}</li>`).join('')}</ul><div class="modal-acts"><button class="btn" data-act="cerrar-modal">Cerrar</button><button class="btn primary" data-act="copiar-errores">${ICON.copiar}Copiar errores para la IA</button></div>`);
 }
 async function alElegirArchivo(file) {
   const modo = ui.modoArchivo; ui.modoArchivo = null;
-  let d; try { d = await leerArchivo(file); } catch (e) { toast(e.message); return; }
+  const esPlantilla = modo === 'plantilla' || modo === 'asistente';
+  let d; try { d = await leerArchivo(file); } catch (e) { if (esPlantilla) modalErroresJson(file.name, [e.message + ' Revisa que esté completo, sin texto antes ni después del JSON.']); else toast(e.message); return; }
   const tipo = N.tipoArchivo(d);
-  if (modo === 'plantilla') {
+  if (esPlantilla) {
     if (tipo === 'publicado') { toast('Ese archivo es un plan guardado: usa "Retomar un plan guardado".'); return; }
     const err = N.validarPlantilla(d);
-    if (err.length) { abrirModal(`<h3>La plantilla no es válida</h3><p class="mdesc">${esc(file.name)}</p><ul class="steps-i">${err.map(e => `<li>${esc(e)}</li>`).join('')}</ul><div class="modal-acts"><button class="btn primary" data-act="cerrar-modal">Entendido</button></div>`); return; }
-    ui.nuevo = { plantilla: d, hash: await N.sha256Hex(N.canonico(d)), archivo: file.name };
-    render(); toast(`Plantilla ${d.solucion.codigo} v${d.versionPlantilla} cargada`);
+    if (err.length) { modalErroresJson(file.name, err); return; }
+    const nuevo = { plantilla: d, hash: await N.sha256Hex(N.canonico(d)), archivo: file.name };
+    const msg = `Plantilla ${d.solucion.codigo} v${d.versionPlantilla} cargada`;
+    if (modo === 'plantilla') { ui.nuevo = nuevo; render(); toast(msg); return; }
+    const aplicar = () => {
+      PLAN = null; Almacen.escribir(CLAVE, null);
+      ui.nuevo = Object.assign(nuevo, { cliente: (ui.asis.datos && ui.asis.datos.cliente) || '' });
+      go('inicio'); toast(msg + ': revisa tu nombre y el cliente, y crea el plan');
+    };
+    if (PLAN) antesDeReemplazar('Iniciar un plan nuevo', aplicar); else aplicar();
     return;
   }
   if (modo === 'publicado') {
@@ -507,6 +627,7 @@ document.addEventListener('click', e => {
   if (a.tagName === 'A') e.preventDefault();
   if (a.dataset.cerrar) cerrarModal();
   const x = id && PLAN ? PLAN.planes.find(p => p.id === id) : null;
+  if (accionAsistente(act, a)) return;
   switch (act) {
     case 'toggle': ui.open[id] = !ui.open[id]; conScroll(render); break;
     case 'expandir': case 'contraer': PLAN.planes.filter(coincide).forEach(p => { ui.open[p.id] = act === 'expandir'; }); conScroll(render); break;
@@ -556,11 +677,14 @@ $('#main').addEventListener('change', e => {
     const p = PLAN.planes.find(x => x.id === s.dataset.app);
     try { N.setAplicado(PLAN, s.dataset.app, s.checked); guardar(); conScroll(render); toast(`${p.code}: ${s.checked ? 'aplicado y ejecutado en la consola' : 'aplicación en consola desmarcada'}`); } catch (err) { toast(err.message); conScroll(render); }
   } else if (s.dataset.filtro) { ui.f[s.dataset.filtro] = s.value; conScroll(render); }
+  else if (s.dataset.asisM === 'forma') conScroll(render);
 });
 $('#main').addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.campo && t.dataset.id) { if (t.classList.contains('ta')) ajustarAltura(t); try { N.setCampo(PLAN, t.dataset.id, t.dataset.campo, t.value); guardarLuego(); if (t.dataset.campo === 'cur') marcarMod(t.dataset.id); } catch (err) { toast(err.message); } }
   else if (t.id === 'iTec' || t.id === 'iCli') { const n = $('#iNombre'); if (n) n.textContent = nombrePrevio(); }
+  else if (t.dataset.asis) { datosAsis()[t.dataset.asis] = t.dataset.asis === 'codigo' ? t.value.toUpperCase() : t.value; if (t.dataset.asis === 'codigo' && t.value !== t.value.toUpperCase()) { const c = t.selectionStart; t.value = t.value.toUpperCase(); t.setSelectionRange(c, c); } guardarAsis(); }
+  else if (t.dataset.asisM) { datosAsis().manuales[+t.dataset.i][t.dataset.asisM] = t.value; guardarAsis(); }
 });
 $('#gSearch').addEventListener('input', e => { ui.q = e.target.value; if (!PLAN) return; if (ui.view !== 'plan') ui.view = 'plan'; render(); const g = $('#gSearch'); g.focus(); });
 $('#fileIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) alElegirArchivo(f); });

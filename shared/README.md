@@ -4,7 +4,7 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
 
 | Ruta | Contenido |
 |---|---|
-| `prompts/generar-plantilla-desde-capturas.md` | Prompt con el que el ingeniero genera con IA el plan del cliente en JSON, a partir de capturas de la consola y los manuales de mejores prácticas (ADR-0029). Se envía a los ingenieros con cada versión de la app |
+| `prompts/generar-plantilla-desde-capturas.md` | Prompt con el que el ingeniero genera con IA el plan del cliente en JSON, a partir de capturas de la consola y los manuales de mejores prácticas (ADR-0029). La app lo incluye al construirse y lo entrega ya llenado en el menú **Nuevo assessment** (ADR-0037) |
 | `esquemas/plantilla-plan.schema.json` | Formato del JSON que carga AppTecnicos: la "plantilla del cliente" (ADR-0024, ADR-0026, ADR-0029) |
 | `esquemas/plan-publicado.schema.json` | Formato del archivo que guarda AppTecnicos en SharePoint y lee AppAdmins (ADR-0014) |
 | `plantillas/` | `SES.json` y `ESC.json`: **ejemplos del formato y datos de prueba**, sin datos de clientes. No se distribuyen (ADR-0029) |
@@ -15,7 +15,7 @@ Contratos y datos comunes a AppTecnicos y AppAdmins (ADR-0012).
 ## Plantilla del cliente (ADR-0029)
 El ingeniero genera con IA el plan completo del cliente: grupos, planes, recomendaciones y el valor **Actual** de cada plan, es decir, cómo está hoy la consola del cliente. No hay plantillas base por solución.
 
-1. Copia el [prompt](prompts/generar-plantilla-desde-capturas.md) y llena "Datos del assessment": solución, cliente y los manuales de mejores prácticas que la IA debe consultar.
+1. En la app, menú **Nuevo assessment**: el ingeniero escribe solución, cliente y los manuales de mejores prácticas, y descarga el [prompt](prompts/generar-plantilla-desde-capturas.md) ya llenado.
 2. Entrega a la IA el prompt, las capturas y los manuales en PDF. Devuelve `<SOLUCIÓN>-<Cliente>.json` y un informe.
 3. El ingeniero carga el JSON en AppAssessmentsIngenieros, donde Actual se ve en rojo. Puede actualizarlo y el archivo guardado conserva el valor original en `curPlantilla` (ADR-0027).
 
