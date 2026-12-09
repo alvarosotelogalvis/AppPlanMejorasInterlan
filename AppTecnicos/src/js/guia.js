@@ -90,7 +90,8 @@ function normalizarNombre(txt) {
     .map(p => p[0].toUpperCase() + p.slice(1)).join('');
 }
 function nombreJson(d) { return `${limpio(d.codigo).toUpperCase()}-${normalizarNombre(d.cliente) || 'Cliente'}.json`; }
-function nombrePrompt(d) { return `Prompt-${limpio(d.codigo).toUpperCase()}-${normalizarNombre(d.cliente) || 'Cliente'}.md`; }
+/* ext: 'md' o 'txt' (el texto es el mismo; .txt para las IA o equipos que no aceptan .md) */
+function nombrePrompt(d, ext = 'md') { return `Prompt-${limpio(d.codigo).toUpperCase()}-${normalizarNombre(d.cliente) || 'Cliente'}.${ext === 'txt' ? 'txt' : 'md'}`; }
 
 /* Texto para pegarle a la IA cuando la app rechaza el JSON (paso 4) */
 function mensajeErrores(errores) {
