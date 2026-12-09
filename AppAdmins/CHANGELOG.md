@@ -10,6 +10,8 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versione
 - Crear un cliente desde la carpeta ya no pide analista, administrador y CSM por solución. Se marcan, si se quiere, las CSM que lo consultan.
 - En **Usuarios**, cada CSM tiene la lista de clientes que consulta (`PUT /api/v1/usuarios/<id>/clientes`).
 - La vista Control ya no tiene el cuadro "Asignaciones por plataforma". Para la CSM no muestra botones de cambio.
+- En la vista Control, el enlace de arriba para volver a la lista de clientes dice **Mis clientes**. Antes mostraba el nombre del cliente.
+- La tarjeta de cada plataforma ya no muestra Analista, Administrador y CSM, y la guía ya no muestra la «Asignación vigente»: con dos roles esos nombres no controlan nada. En la dedicación, cada persona aparece con su rol real.
 
 ### Migración
 - Al iniciar con una base anterior (esquema 1 → 2), el cambio es automático:
