@@ -17,7 +17,7 @@ Para obtener el JSON del cliente, el ingeniero tenía que saberse el proceso de 
 
 ## Decisión
 - Menú **Nuevo assessment** (o **Ayuda · Cómo hacer un assessment** si hay un plan activo) con 4 pasos: capturas, datos del assessment, prompt para la IA y abrir el JSON.
-- `build.py` incrusta `shared/prompts/generar-plantilla-desde-capturas.md` en el HTML. La app arma el prompt quitando la sección "Cómo usarlo" y llenando "Datos del assessment" con lo que escribe el ingeniero. Lo descarga como `Prompt-<SOLUCIÓN>-<Cliente>.md` o lo copia.
+- `build.py` incrusta `shared/prompts/generar-plantilla-desde-capturas.md` en el HTML. La app arma el prompt quitando la sección "Cómo usarlo" y llenando "Datos del assessment" con lo que escribe el ingeniero. Lo descarga como `Prompt-<SOLUCIÓN>-<Cliente>.md` o `.txt` (mismo contenido), o lo copia.
 - La lógica sin interfaz está en `src/js/guia.js`, con pruebas unitarias.
 - Los datos del asistente se guardan solo en el navegador del ingeniero (`localStorage`), como el plan activo.
 - Al abrir un JSON válido, la app pasa a **Crear plan de mejora** con la plantilla y el cliente ya cargados. Si hay un plan activo, ofrece guardarlo o respaldarlo antes. Si el JSON no es válido, muestra los errores y permite copiarlos con una indicación para la IA.

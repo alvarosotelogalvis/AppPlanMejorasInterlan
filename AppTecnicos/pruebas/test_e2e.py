@@ -372,7 +372,7 @@ class E2E(unittest.TestCase):
         pg.click(".asis-pasos [data-paso='3']")
         expect(pg.locator(".asis-ol")).to_contain_text("Hardening-SES.pdf")
         with pg.expect_download() as dl:
-            pg.click("[data-act=asis-descargar]")
+            pg.click("[data-act=asis-descargar][data-ext=md]")
         self.assertEqual(dl.value.suggested_filename, "Prompt-SES-DistribuidoraDeBogota.md")
         ruta = Path(self.tmp.name) / dl.value.suggested_filename
         dl.value.save_as(ruta)
@@ -381,6 +381,13 @@ class E2E(unittest.TestCase):
         self.assertIn("`Hardening · Adjunto: Hardening-SES.pdf`", prompt)
         self.assertIn("# Instrucciones para el agente de IA", prompt)
         self.assertNotIn("## Cómo usarlo", prompt)
+        expect(pg.locator("[data-act=asis-descargar][data-ext=md]")).to_have_text("Descargar prompt .md")
+        with pg.expect_download() as dl_txt:
+            pg.click("[data-act=asis-descargar][data-ext=txt]")
+        self.assertEqual(dl_txt.value.suggested_filename, "Prompt-SES-DistribuidoraDeBogota.txt")
+        ruta_txt = Path(self.tmp.name) / dl_txt.value.suggested_filename
+        dl_txt.value.save_as(ruta_txt)
+        self.assertEqual(ruta_txt.read_text(encoding="utf-8"), prompt)
         pg.click("text=Ya tengo el JSON")
         self.elegir_archivo("[data-act=asis-abrir-json]", self.plantilla_cliente)
         expect(pg.locator(".page-h h2")).to_have_text("Crear plan de mejora")

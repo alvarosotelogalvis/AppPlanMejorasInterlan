@@ -410,11 +410,11 @@ function viewAsistente() {
   } else if (p === 3) {
     const adj = d.manuales.filter(m => m.forma === 'adjunto' && String(m.ubicacion).trim()).map(m => m.ubicacion.trim());
     cuerpo = `<div class="card"><div class="card-h"><h2 class="bar-title">3 · Pídele el JSON a la IA</h2></div><div class="card-b">
-      <div class="toolbar" style="margin:0 0 14px"><button class="btn primary" data-act="asis-descargar">${ICON.bajar}Descargar prompt</button><button class="btn" data-act="asis-copiar">${ICON.copiar}Copiar prompt</button><span class="fname" style="padding:4px 8px">${esc(GUIA.nombrePrompt(d))}</span></div>
+      <div class="toolbar" style="margin:0 0 14px"><button class="btn primary" data-act="asis-descargar" data-ext="md" title="${esc(GUIA.nombrePrompt(d, 'md'))}">${ICON.bajar}Descargar prompt .md</button><button class="btn" data-act="asis-descargar" data-ext="txt" title="${esc(GUIA.nombrePrompt(d, 'txt'))}">${ICON.bajar}Descargar prompt .txt</button><button class="btn" data-act="asis-copiar">${ICON.copiar}Copiar prompt</button></div>
       ${GUIA.usaCarpeta(d) ? `<div class="pub-st warn" style="margin-bottom:12px">${ICON.warn}<div><b>Indicaste manuales por carpeta.</b><br>Usa un agente de IA que pueda leer los archivos de tu equipo. Un chat en el navegador no puede abrir carpetas: en ese caso cambia esos manuales a "Adjunto".</div></div>` : ''}
       <ol class="steps-i asis-ol">
         <li>Abre un chat con una <b>IA aprobada por Interlan para datos de clientes</b>. No uses herramientas de IA personales ni gratuitas: las capturas son confidenciales.</li>
-        <li>Adjunta el <b>prompt descargado</b> y <b>todas las capturas</b>${adj.length ? `, además de los manuales: ${adj.map(a => `<span class="fname" style="padding:1px 6px">${esc(a)}</span>`).join(' ')}` : ''}. Si copiaste el prompt, pégalo como primer mensaje junto con las capturas.</li>
+        <li>Adjunta el <b>prompt descargado</b> (.md o .txt, el contenido es el mismo) y <b>todas las capturas</b>${adj.length ? `, además de los manuales: ${adj.map(a => `<span class="fname" style="padding:1px 6px">${esc(a)}</span>`).join(' ')}` : ''}. Si copiaste el prompt, pégalo como primer mensaje junto con las capturas.</li>
         <li>Escribe: <i>"Sigue las instrucciones del archivo adjunto."</i></li>
         <li>Si la IA te avisa que no pudo abrir algún manual, adjúntalo en el chat o dile que continúe sin él.</li>
         <li>Guarda el JSON que te entrega como <span class="fname" style="padding:1px 6px">${esc(GUIA.nombreJson(d))}</span> en la carpeta del cliente.</li>
@@ -445,7 +445,11 @@ function accionAsistente(act, a) {
     case 'asis-agregar-manual': if (d.manuales.length < GUIA.MAX_MANUALES) { d.manuales.push({ nombre: '', version: '', forma: 'url', ubicacion: '' }); guardarAsis(); render(); const u = $(`#aMn${d.manuales.length - 1}`); if (u) u.focus(); } return true;
     case 'asis-quitar-manual': d.manuales.splice(+a.dataset.i, 1); guardarAsis(); render(); return true;
     case 'asis-copiar': try { copiarTexto(GUIA.armarPrompt(d), 'Prompt copiado'); } catch (e) { toast(e.message); } return true;
-    case 'asis-descargar': try { Publicador.descargar(GUIA.nombrePrompt(d), GUIA.armarPrompt(d), 'text/markdown'); toast('Prompt descargado: adjúntalo en el chat de la IA'); } catch (e) { toast(e.message); } return true;
+    case 'asis-descargar': {
+      const ext = a.dataset.ext === 'txt' ? 'txt' : 'md';
+      try { Publicador.descargar(GUIA.nombrePrompt(d, ext), GUIA.armarPrompt(d), ext === 'txt' ? 'text/plain' : 'text/markdown'); toast(`Prompt .${ext} descargado: adjúntalo en el chat de la IA`); } catch (e) { toast(e.message); }
+      return true;
+    }
     case 'asis-abrir-json': elegirArchivo('asistente'); return true;
     case 'asis-reiniciar':
       confirmar({ titulo: 'Empezar otro assessment', texto: 'Se borran los datos del asistente (solución, cliente y manuales). El plan activo no cambia.', si: 'Empezar de nuevo' },

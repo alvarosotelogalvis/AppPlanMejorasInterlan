@@ -53,6 +53,7 @@ test('armarPrompt: rechaza datos incompletos y un prompt sin las secciones', () 
 test('nombres sugeridos y ayudas', () => {
   assert.equal(G.nombreJson(datos()), 'SES-DistribuidoraDeBogota.json');
   assert.equal(G.nombrePrompt(datos()), 'Prompt-SES-DistribuidoraDeBogota.md');
+  assert.equal(G.nombrePrompt(datos(), 'txt'), 'Prompt-SES-DistribuidoraDeBogota.txt');
   assert.ok(G.usaAdjunto(datos()));
   assert.ok(!G.usaCarpeta(datos()));
   const m = G.mensajeErrores(['Plan 1: falta rec.']);
