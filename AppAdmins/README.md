@@ -125,7 +125,7 @@ AppAdmins lee la carpeta de planes de SharePoint con Microsoft Graph (`APPADMINS
 - **Salir** está arriba, junto al nombre del cliente (que vuelve al inicio), y también al final del menú lateral.
 
 ## Producción
-Estado (2026-12-09): AppAdmins corre en el servidor Windows (ADR-0033) con Microsoft Graph real: el código de acceso llega por correo y los `PlanM` se leen de la carpeta de SharePoint. El primer cliente se importó de punta a punta desde un plan guardado con AppPlanesDeMejora. Por ahora se abre solo desde el propio servidor (`http://127.0.0.1:8080`); el piloto en la red interna va por HTTP (ADR-0035), y el reverse proxy con TLS y el nombre DNS se configuran al final (ADR-0002).
+Estado (2026-12-09): AppAdmins corre en el servidor Windows (ADR-0033) con Microsoft Graph real: el código de acceso llega por correo y los `PlanM` se leen de la carpeta de SharePoint. El primer cliente se importó de punta a punta desde un plan guardado con AppPlanesDeMejora (hoy AppAssessmentsIngenieros). Por ahora se abre solo desde el propio servidor (`http://127.0.0.1:8080`); el piloto en la red interna va por HTTP (ADR-0035), y el reverse proxy con TLS y el nombre DNS se configuran al final (ADR-0002).
 
 La app no arranca en producción sin claves, con el correo por consola o con Graph incompleto. Variables en `.env.example`.
 

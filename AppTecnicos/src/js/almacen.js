@@ -1,5 +1,5 @@
 /* =========================================================================
-   AppPlanesDeMejora · almacenamiento en el navegador
+   AppAssessmentsIngenieros · almacenamiento en el navegador
    - Plan activo, técnico recordado, tema y modo edición: localStorage.
    - Respaldos automáticos: las últimas 3 copias antes de reemplazar el plan (ADR-0018).
    - Carpeta de SharePoint: el "handle" del directorio se guarda en IndexedDB (ADR-0015).

@@ -1,4 +1,4 @@
-# AppTecnicos · AppPlanesDeMejora
+# AppTecnicos · AppAssessmentsIngenieros
 
 App local (un solo archivo HTML, sin servidor ni login) con la que el ingeniero carga el plan del cliente que generó con IA (ADR-0029), genera la vista de solo lectura para el cliente, registra las decisiones y guarda el plan en la carpeta de SharePoint sincronizada con OneDrive.
 
@@ -8,7 +8,7 @@ Decisiones: [ADR-0011](../docs/adr/0011-dos-aplicaciones-tecnicos-y-admins.md), 
 | Ruta | Contenido |
 |---|---|
 | `VERSION` | Versión SemVer: nombre del archivo, texto en la interfaz y `generadoPor.version` |
-| `build.py` | Construye `dist/AppPlanesDeMejora_v<VERSION>.html` (solo biblioteca estándar) |
+| `build.py` | Construye `dist/AppAssessmentsIngenieros_v<VERSION>.html` (solo biblioteca estándar) |
 | `src/index.html` | Estructura de la página (la misma de la vista de referencia) |
 | `src/estilos/vista.css` | CSS de la vista de referencia, **sin cambios** |
 | `src/estilos/apptec.css` | Ajustes propios de la app (columna Observaciones, campos del técnico, pantallas nuevas) |
@@ -46,5 +46,5 @@ node --test AppTecnicos/pruebas/unitarias/
 1. Rama `release/tecnicos-vX.Y.Z`. Actualiza `VERSION` y `CHANGELOG.md`.
 2. Pasa las pruebas automáticas y la prueba manual.
 3. `python AppTecnicos/build.py`, integra a `main` y crea el tag `tecnicos-vX.Y.Z`.
-4. Envía `dist/AppPlanesDeMejora_vX.Y.Z.html` con la nota del CHANGELOG. Indica a los técnicos que borren la versión anterior (ADR-0021).
+4. Envía `dist/AppAssessmentsIngenieros_vX.Y.Z.html` con la nota del CHANGELOG. Indica a los técnicos que borren la versión anterior (ADR-0021).
 5. Envía también `GUIA-TECNICO.md` y el prompt `shared/prompts/generar-plantilla-desde-capturas.md`, con el que el ingeniero genera el plan del cliente con IA.

@@ -1,6 +1,6 @@
 # Prompt: plan de mejora en JSON a partir de capturas y manuales
 
-Este archivo es el prompt que el ingeniero le entrega a un agente de IA, junto con las capturas de la consola del cliente, para que genere el **plan de mejora en JSON** (la "plantilla del cliente") que se carga en **AppPlanesDeMejora**.
+Este archivo es el prompt que el ingeniero le entrega a un agente de IA, junto con las capturas de la consola del cliente, para que genere el **plan de mejora en JSON** (la "plantilla del cliente") que se carga en **AppAssessmentsIngenieros**.
 
 La IA ya no genera el HTML con la vista: la vista está en la app. La IA solo produce los datos.
 
@@ -15,7 +15,7 @@ La IA ya no genera el HTML con la vista: la vista está en la app. La IA solo pr
 4. Adjunta la copia de este archivo, todas las capturas y los manuales que indicaste como **Adjunto**.
 5. Escribe: *"Sigue las instrucciones del archivo adjunto."*
 6. Guarda el JSON que entrega como `<SOLUCIÓN>-<Cliente>.json` (por ejemplo `SES-Cliente.json`) en la carpeta del cliente. **Nunca** en el repositorio: tiene datos del cliente.
-7. Lee el informe que entrega el agente (planes sin dato, dudas, manuales que no pudo consultar) y carga el JSON en AppPlanesDeMejora con **Seleccionar plantilla**. Si tiene un error, la app lo indica y no lo carga; pégale el mensaje al agente para que lo corrija.
+7. Lee el informe que entrega el agente (planes sin dato, dudas, manuales que no pudo consultar) y carga el JSON en AppAssessmentsIngenieros con **Seleccionar plantilla**. Si tiene un error, la app lo indica y no lo carga; pégale el mensaje al agente para que lo corrija.
 
 ---
 
@@ -35,7 +35,7 @@ La IA ya no genera el HTML con la vista: la vista está en la app. La IA solo pr
 
 # Instrucciones para el agente de IA
 
-Eres un ingeniero de seguridad de Interlan. Vas a leer capturas de pantalla de la consola de una solución de seguridad de un cliente, compararlas con los **manuales de mejores prácticas** indicados en "Datos del assessment" y generar el plan de mejora en un archivo JSON que se carga en la app **AppPlanesDeMejora**. En la app, el ingeniero le muestra el plan al cliente y registra sus decisiones.
+Eres un ingeniero de seguridad de Interlan. Vas a leer capturas de pantalla de la consola de una solución de seguridad de un cliente, compararlas con los **manuales de mejores prácticas** indicados en "Datos del assessment" y generar el plan de mejora en un archivo JSON que se carga en la app **AppAssessmentsIngenieros**. En la app, el ingeniero le muestra el plan al cliente y registra sus decisiones.
 
 Tu trabajo es solo producir el JSON y un informe breve. **No generes HTML, CSS ni código de interfaz.**
 

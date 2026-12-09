@@ -28,7 +28,7 @@
 | [0018](0018-apptecnicos-flujo-de-plan-de-mejora.md) | AppTecnicos: un plan por cliente y solución a la vez | Aceptado (solución desde plantilla) | 2026-11-26 | Solución desde la plantilla por ADR-0024 |
 | [0019](0019-apptecnicos-construccion-y-distribucion.md) | AppTecnicos: un solo HTML construido y distribución manual | Aceptado (nombre y "original sin modificar" reemplazados) | 2026-11-26 | Nombre reemplazado por ADR-0020 → ADR-0021; vista base por ADR-0022 |
 | [0020](0020-nombre-html-apptecnicos.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora.html` | Reemplazado | 2026-11-26 | Reemplazado por ADR-0021 |
-| [0021](0021-nombre-html-apptecnicos-con-version.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora_v<versión>.html` | Aceptado | 2026-11-26 | Reemplaza a ADR-0020 |
+| [0021](0021-nombre-html-apptecnicos-con-version.md) | El HTML de AppTecnicos se llama `AppPlanesDeMejora_v<versión>.html` | Aceptado (nombre reemplazado) | 2026-11-26 | Reemplaza a ADR-0020; nombre reemplazado por ADR-0036 |
 | [0022](0022-vista-ses-generica-y-capturador.md) | AppTecnicos: vista SES genérica sin datos de cliente y capturador de políticas | Reemplazado | 2026-11-26 | Reemplaza parte de ADR-0019; reemplazado por ADR-0024 |
 | [0023](0023-columnas-estandar-del-plan-con-observaciones.md) | Columnas estándar de todo plan de mejora, con "Observaciones" | Aceptado | 2026-11-26 | Amplía los campos de ADR-0014 |
 | [0024](0024-plantillas-de-planes-por-solucion.md) | AppTecnicos: el técnico carga una plantilla JSON de planes por solución y la va llenando | Aceptado (Decisión, aplicado y Actual reemplazados) | 2026-11-26 | Reemplaza a ADR-0022 y partes de ADR-0011, ADR-0014, ADR-0018; Decisión y aplicado reemplazados por ADR-0025; Actual por ADR-0026; plantillas base por ADR-0029 |
@@ -43,6 +43,7 @@
 | [0033](0033-servidor-windows-con-waitress.md) | El servidor de AppAdmins es Windows, con Waitress | Aceptado | 2026-12-07 | Completa ADR-0002 |
 | [0034](0034-usuario-es-el-correo-corporativo.md) | El usuario de AppAdmins es el correo corporativo @interlan.com.co | Aceptado | 2026-12-07 | Reemplaza parte de ADR-0008 |
 | [0035](0035-piloto-appadmins-por-http-en-red-interna.md) | Piloto de AppAdmins por HTTP en la red interna; HTTPS y nombre DNS al final | Aceptado (temporal) | 2026-12-09 | Aplaza el reverse proxy con TLS de ADR-0002/ADR-0033 |
+| [0036](0036-apptecnicos-se-llama-appassessmentsingenieros.md) | La app de los ingenieros se llama AppAssessmentsIngenieros | Aceptado | 2026-12-09 | Reemplaza el nombre de ADR-0021 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control completa y editable, en versión genérica sin datos de clientes, portafolio por cliente desde los `PlanM` y reglas por rol comprobadas en el servidor → ADR-0011, ADR-0024, ADR-0031
@@ -55,7 +56,7 @@
 - **Actual**: viene en el JSON del cliente (fuera de git) y se muestra en rojo → ADR-0026, ADR-0029; el técnico puede actualizarlo en cualquier plan, se guarda el valor de la plantilla (`curPlantilla`) y se marca "Actualizado" → ADR-0027
 - **Vista para el cliente**: HTML de solo lectura con el plan, generado desde la app, para que el cliente decida qué se aplica; responde fuera de la app. El botón de SharePoint se llama "Guardar plan" → ADR-0030
 - **Decisión y Aplicado en consola**: como la vista SES; Pendiente, Aprobado, Diferido o Rechazado, y la casilla "Por aplicar / Aplicado" con fecha solo en planes aprobados → ADR-0025
-- **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
+- **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppAssessmentsIngenieros_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0036, ADR-0024
 - **Stack servidor**: Python 3.11 + Flask 3.1; servidor Windows con Waitress detrás de un reverse proxy con TLS, ejecutado con una cuenta de servicio dedicada → ADR-0002, ADR-0033. Durante el piloto, Waitress por HTTP en la red interna, con firewall limitado y sesiones cortas; HTTPS y nombre DNS al final → ADR-0035
 - **Login AppAdmins**: el usuario es el correo corporativo @interlan.com.co; se escribe lo que va antes de la arroba (la página completa el dominio) y llega ahí un código de un solo uso de 6 caracteres enviado con Microsoft Graph; sin contraseñas. Secreto de la aplicación de Entra en el Administrador de credenciales de Windows de la cuenta del servicio → ADR-0008, ADR-0010, ADR-0032, ADR-0034
 - **Roles AppAdmins**: Jefe de Customer Success (también gestiona usuarios), CSM, Analista (= el técnico del `PlanM`), Administrador de la plataforma (decisión del cliente, sincronización y Verificado), Auditor (solo lectura) y Administrador de AppAdmins (solo gestiona usuarios, no ve clientes); solo Jefe y Administrador de AppAdmins crean usuarios; permisos por rol con excepciones por usuario y alcance por cliente/plataforma → ADR-0016, ADR-0031, ADR-0032
@@ -87,3 +88,4 @@
 | 2026-12-02 | Sin plantillas base: el ingeniero genera con IA el plan completo del cliente a partir de capturas y manuales de mejores prácticas | ADR-0029 | ADR-0024 y ADR-0026 (origen de los planes) |
 | 2026-12-02 | Vista para el cliente en HTML de solo lectura; "Publicar" pasa a "Guardar plan" | ADR-0030 | — |
 | 2026-12-09 | Piloto de AppAdmins por HTTP en la red interna; el reverse proxy con TLS y el nombre DNS se configuran al final | ADR-0035 | — (aplaza parte de ADR-0002/ADR-0033) |
+| 2026-12-09 | El HTML de los ingenieros pasa de `AppPlanesDeMejora_v<versión>.html` a `AppAssessmentsIngenieros_v<versión>.html` | ADR-0036 | ADR-0021 (solo nombre) |

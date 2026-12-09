@@ -1,6 +1,6 @@
 # ADR-0021 — El HTML de AppTecnicos se llama `AppPlanesDeMejora_v<versión>.html`
 
-- **Estado**: Aceptado
+- **Estado**: Aceptado (nombre reemplazado por [ADR-0036](0036-apptecnicos-se-llama-appassessmentsingenieros.md))
 - **Fecha**: 2026-11-26
 - **Decisores**: Usuario (Alvaro Sotelo)
 - **Reemplaza a**: [ADR-0020](0020-nombre-html-apptecnicos.md)

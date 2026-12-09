@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://interlan.com.co/esquemas/plan-publicado/v1",
-  "title": "Plan de mejora publicado por AppPlanesDeMejora (ADR-0014, ADR-0017, ADR-0023, ADR-0024)",
+  "title": "Plan de mejora publicado por AppAssessmentsIngenieros (antes AppPlanesDeMejora) (ADR-0014, ADR-0017, ADR-0023, ADR-0024)",
   "description": "Archivo PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>[_n].json que AppTecnicos publica en la carpeta de SharePoint y AppAdmins verifica. integridad.hash = SHA-256 (hex) del JSON canónico del objeto sin 'integridad' (claves ordenadas, sin espacios; en Python: json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(',', ':'))).",
   "type": "object",
   "additionalProperties": false,
@@ -13,7 +13,7 @@
     "generadoPor": {
       "type": "object", "additionalProperties": false, "required": ["app", "version"],
       "properties": {
-        "app": { "const": "AppPlanesDeMejora" },
+        "app": { "enum": ["AppAssessmentsIngenieros", "AppPlanesDeMejora"] },
         "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" }
       }
     },

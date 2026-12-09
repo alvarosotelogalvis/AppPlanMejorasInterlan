@@ -28,11 +28,11 @@ class Construccion(unittest.TestCase):
         cls.tmp.cleanup()
 
     def test_nombre_con_version(self):
-        self.assertEqual(self.salida.name, f"AppPlanesDeMejora_v{self.version}.html")
+        self.assertEqual(self.salida.name, f"AppAssessmentsIngenieros_v{self.version}.html")
         self.assertRegex(self.version, r"^\d+\.\d+\.\d+$")
 
     def test_version_visible_y_en_el_nucleo(self):
-        self.assertIn(f"AppPlanesDeMejora v{self.version}", self.html)
+        self.assertIn(f"AppAssessmentsIngenieros v{self.version}", self.html)
         self.assertIn(f"('{self.version}')", self.html)
 
     def test_sin_marcadores_ni_recursos_externos(self):

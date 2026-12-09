@@ -17,7 +17,7 @@ El ingeniero genera con IA el plan completo del cliente: grupos, planes, recomen
 
 1. Copia el [prompt](prompts/generar-plantilla-desde-capturas.md) y llena "Datos del assessment": solución, cliente y los manuales de mejores prácticas que la IA debe consultar.
 2. Entrega a la IA el prompt, las capturas y los manuales en PDF. Devuelve `<SOLUCIÓN>-<Cliente>.json` y un informe.
-3. El ingeniero carga el JSON en AppPlanesDeMejora, donde Actual se ve en rojo. Puede actualizarlo y el archivo guardado conserva el valor original en `curPlantilla` (ADR-0027).
+3. El ingeniero carga el JSON en AppAssessmentsIngenieros, donde Actual se ve en rojo. Puede actualizarlo y el archivo guardado conserva el valor original en `curPlantilla` (ADR-0027).
 
 El JSON tiene datos del cliente: se guarda **fuera del repositorio**, en la carpeta del cliente.
 
