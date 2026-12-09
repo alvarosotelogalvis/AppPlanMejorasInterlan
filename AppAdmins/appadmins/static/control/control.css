@@ -58,6 +58,7 @@ h1,h2,h3,h4{font-family:var(--f-disp);margin:0;text-wrap:balance}
 .mast-in{max-width:1440px;margin:0 auto;padding-block:18px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"logo title client";gap:32px;align-items:center}
 .m-logo{grid-area:logo;justify-self:start;line-height:0}.m-logo img{height:52px;width:auto}
 .m-client{grid-area:client;justify-self:end;line-height:0}.m-client img{height:48px;width:auto}
+.m-client{display:flex;align-items:center;gap:8px;line-height:normal}
 .m-title{grid-area:title;text-align:center;padding:0 32px;border-left:1px solid var(--line-2);border-right:1px solid var(--line-2);max-width:720px;display:flex;flex-direction:column;align-items:center}
 .m-title::after{content:"";width:56px;height:3px;border-radius:2px;background:var(--il-blue);margin-top:8px}
 .m-eb{font:700 11px var(--f-disp);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}

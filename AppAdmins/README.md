@@ -2,14 +2,14 @@
 
 Control de planes de mejora en el servidor, para el Jefe de Customer Success, CSM, analistas, administradores de plataforma y auditores (ADR-0031). Se entra con el correo corporativo (@interlan.com.co, que es el usuario) y un código de un solo uso que llega a ese correo, enviado con Microsoft Graph: no hay contraseñas (ADR-0008, ADR-0032, ADR-0034). Lee los `PlanM-….json` que guarda AppTecnicos en la carpeta de SharePoint y guarda el seguimiento en SQLite.
 
-**Estado: v0.5.0, iteraciones 1 a 4 completas.** Falta lo que depende de TI (ver «Producción»).
+**Estado: v0.6.1, iteraciones 1 a 4 completas y probadas en el servidor con Microsoft Graph real.** Falta el despliegue definitivo (ver «Producción»).
 
 | Iteración | Contenido | Estado |
 |---|---|---|
 | 1 | Flask, SQLite, usuarios y roles, login con código, sesión, CSRF y bitácora | ✅ |
 | 2 | Vista Control genérica servida por Flask, adaptador `db` contra la API, reglas por rol en el servidor | ✅ |
 | 3 | Portafolio por cliente desde los `PlanM` y sincronización | ✅ |
-| 4 | Gestión de usuarios por el Jefe, bitácora en pantalla, Microsoft Graph (correo y SharePoint) | ✅ (Graph probado sin red; falta probarlo con las credenciales de TI) |
+| 4 | Gestión de usuarios por el Jefe, bitácora en pantalla, Microsoft Graph (correo y SharePoint) | ✅ (Graph probado en el servidor el 2026-12-09) |
 
 ## Estructura
 | Ruta | Contenido |
@@ -25,7 +25,7 @@ Control de planes de mejora en el servidor, para el Jefe de Customer Success, CS
 | `appadmins/usuarios.py` | API de gestión de usuarios (Jefe) |
 | `appadmins/auditoria.py` | API de consulta y exportación de la bitácora |
 | `appadmins/bitacora.py` | Bitácora de auditoría (solo agregar) |
-| `appadmins/cli.py` | Comandos `init-db` y `crear-usuario` |
+| `appadmins/cli.py` | Comandos `init-db`, `crear-usuario`, `guardar-secreto-graph` y `cargar-demo` |
 | `appadmins/control.py` | API de la vista Control por cliente, con alcance por plataforma |
 | `appadmins/reglas.py` | Reglas por rol de la vista, comprobadas en el servidor |
 | `appadmins/carpeta.py` | Lectura de los `PlanM` de la carpeta: formato (`plan-publicado.schema.json`) e integridad |
@@ -46,7 +46,7 @@ cd AppAdmins
 ../.venv/Scripts/python -m flask --app appadmins cargar-demo   # opcional: cliente y equipo ficticios
 ../.venv/Scripts/python -m flask --app appadmins run
 ```
-Abre `http://127.0.0.1:5000`, escribe el correo y pulsa **Enviar código**. En desarrollo el código no se envía por correo: aparece en la consola del servidor como `[SOLO DESARROLLO] Código para …`.
+Abre `http://127.0.0.1:5000`, escribe tu usuario de correo (lo que va antes de `@interlan.com.co`, que la página completa sola) y pulsa **Enviar código**. En desarrollo el código no se envía por correo: aparece en la consola del servidor como `[SOLO DESARROLLO] Código para …`.
 
 Con `cargar-demo` se crea «Cliente Demo» con SES y ESC (los ejemplos de `shared/plantillas/`) y un equipo ficticio: `ana.analista`, `bruno.analista`, `carla.csm`, `andres.admin` y `aura.auditora`. Sirve para ver cómo trabaja cada rol.
 
@@ -85,7 +85,7 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 - Límites de envío: 1 código cada 60 s y 5 por hora por usuario; 20 solicitudes por hora por IP.
 - Mismo mensaje exista o no el usuario.
 - Cookie `HttpOnly`, `SameSite=Lax` y `Secure` en producción; sesión nueva al entrar; vence a los 30 minutos sin uso y a las 10 horas.
-- CSP sin scripts en línea, `X-Frame-Options: DENY`, `nosniff`, `no-store` en la API y HSTS con cookie segura.
+- CSP sin scripts en línea, `X-Frame-Options: DENY`, `nosniff`, HSTS con cookie segura y `Cache-Control: no-store` en todas las páginas y la API (solo los archivos estáticos se guardan en el navegador).
 - Producción no arranca sin `APPADMINS_SECRET_KEY` y `APPADMINS_CODIGO_KEY`, ni con el envío por consola.
 - La bitácora no se puede modificar ni borrar (triggers de SQLite) y nunca guarda códigos.
 
@@ -99,10 +99,12 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 - **Bitácora** (`/bitacora`, permiso `auditoria.ver`, Jefe y Auditor): filtros por fechas, usuario, acción y referencia; 50 registros por página; detalle con los valores de antes y después; exportación a CSV (hasta 10 000 filas, queda registrada).
 
 ## PlanM: portafolio por cliente y sincronización
-Configura `APPADMINS_CARPETA_PLANES` con la ruta de la carpeta de planes sincronizada con OneDrive en el servidor. AppAdmins solo lee los archivos: nunca los modifica.
+AppAdmins lee la carpeta de planes de SharePoint con Microsoft Graph (`APPADMINS_FUENTE=graph` y `APPADMINS_SP_*`, ver «Producción») o, en desarrollo, una carpeta local (`APPADMINS_CARPETA_PLANES`). Solo lee los archivos: nunca los modifica.
+
+- **Inicio del Jefe:** la sección «En la carpeta de planes» se lee cada vez que se abre la página; el botón **Volver a leer la carpeta** la actualiza y muestra la hora de la lectura. Si no hay ningún `PlanM` válido, lo dice.
 
 - **Lectura:** cada `PlanM-*.json` se valida contra `shared/esquemas/plan-publicado.schema.json` y su firma de integridad (la misma de AppTecnicos). Los archivos con error se muestran con el motivo y no se usan.
-- **Clientes:** los `PlanM` se agrupan por el nombre del cliente sin tildes, mayúsculas ni signos (así «Cliente Ñandú» y «CLIENTE ÑANDU» son el mismo). En la página de inicio, el Jefe ve los clientes nuevos de la carpeta, escribe nombre y sigla y asigna analista, administrador y CSM a cada solución. Se sugiere como analista al ingeniero que guardó el `PlanM` si es un usuario con ese rol.
+- **Clientes:** los `PlanM` se agrupan por el nombre del cliente sin tildes, mayúsculas ni signos (así «Cliente Ñandú» y «CLIENTE ÑANDU» son el mismo). En la página de inicio, el Jefe ve los clientes nuevos de la carpeta, escribe nombre y sigla y asigna analista, administrador y CSM a cada solución (los tres deben existir antes como usuarios). Se sugiere como analista al ingeniero que guardó el `PlanM` si su nombre en el plan es igual al de un usuario con ese rol.
 - **Importación:** cada solución se crea como plataforma con los planes del `PlanM` más reciente. No se importan los planes «No aplica» ni los eliminados. La decisión del cliente y sus fechas se conservan; las observaciones del ingeniero quedan en las notas.
 - **Sincronización:** cuando llega un `PlanM` más reciente, «Datos y equipo» muestra «Hay un PlanM nuevo». El administrador de la plataforma (o el Jefe) revisa los cambios y aplica:
   - planes nuevos: se agregan por programar;
@@ -120,22 +122,84 @@ Configura `APPADMINS_CARPETA_PLANES` con la ruta de la carpeta de planes sincron
 - **El servidor vuelve a comprobar cada regla** de la vista (`reglas.py`): quién registra la decisión del cliente, quién verifica, separación de funciones, etapas y QA por responsable, revisiones, horas propias, ajustes de la jefatura y transiciones de estado. El Auditor es de solo lectura. Si una regla de `app.js` cambia, hay que cambiarla también en `reglas.py`.
 - **Alcance:** Jefe y Auditor ven todo; CSM, Analista y Administrador de la plataforma solo las plataformas donde están asignados. Las personas se identifican por su nombre, que es único.
 - La página de la vista permite estilos en línea (los usa la vista) pero ningún script en línea ni `eval`.
+- **Salir** está arriba, junto al nombre del cliente (que vuelve al inicio), y también al final del menú lateral.
 
 ## Producción
-Servidor: `python AppAdmins/servir.py` (Waitress) detrás del reverse proxy con TLS y `APPADMINS_DETRAS_DE_PROXY=1`. Variables en `.env.example`. La app no arranca en producción sin claves, con el correo por consola o con Graph incompleto.
+Estado (2026-12-09): AppAdmins corre en el servidor Windows (ADR-0033) con Microsoft Graph real: el código de acceso llega por correo y los `PlanM` se leen de la carpeta de SharePoint. El primer cliente se importó de punta a punta desde un plan guardado con AppPlanesDeMejora. Por ahora se abre solo desde el propio servidor (`http://127.0.0.1:8080`); el piloto en la red interna va por HTTP (ADR-0035), y el reverse proxy con TLS y el nombre DNS se configuran al final (ADR-0002).
 
-### Qué pedir a TI (una sola solicitud)
-1. **Servidor Windows** (ADR-0033), con una cuenta de servicio dedicada, el reverse proxy con TLS y el registro de Waitress como servicio.
-2. **Registro de la aplicación en Microsoft Entra** (un solo inquilino), con un **secreto de cliente** (y su fecha de vencimiento):
-   - permiso de aplicación `Mail.Send`, **limitado al buzón remitente** con RBAC for Applications de Exchange Online (ADR-0010);
-   - permiso de aplicación `Sites.Selected`, con acceso de **solo lectura** concedido sobre el sitio de la carpeta de planes (ADR-0015).
-3. **Buzón remitente** para los códigos (por ejemplo `no-reply-planes@…`).
-4. **Ids de SharePoint**: sitio (`host,guid,guid`), biblioteca (drive) y ruta de la carpeta de planes.
-5. **Permiso de solo agregar** para el grupo de técnicos en la carpeta (ADR-0015, pendiente desde la prueba de AppTecnicos).
+La app no arranca en producción sin claves, con el correo por consola o con Graph incompleto. Variables en `.env.example`.
 
-Con eso:
-1. Con la **misma cuenta de Windows que ejecuta el servicio**, guarda el secreto: `flask --app appadmins guardar-secreto-graph`. Queda en el Administrador de credenciales como `AppAdmins/Graph`; el comando lo pide oculto y no queda en el historial (no uses `cmdkey /pass:`).
-2. Configura `APPADMINS_CORREO=graph`, `APPADMINS_FUENTE=graph`, `APPADMINS_GRAPH_TENANT_ID`, `APPADMINS_GRAPH_CLIENT_ID`, `APPADMINS_GRAPH_SECRETO_WINCRED=AppAdmins/Graph`, `APPADMINS_CORREO_REMITENTE` y `APPADMINS_SP_*`.
-3. Antes de que venza el secreto en Entra, crea uno nuevo y vuelve a guardarlo con el mismo comando.
+### 1. Servidor
+- Python 3.11 para todos los usuarios (en el instalador, `TargetDir` entre comillas si tiene espacios), el repositorio en una carpeta como `C:\Apps\AppPlanMejoras` y su `.venv` con `pip install -r AppAdmins/requirements.txt`.
+- Base de datos fuera del código: `APPADMINS_BASE_DATOS=C:\ProgramData\AppAdmins\appadmins.db`.
+- Primer usuario, desde `AppAdmins`: `python -m flask --app appadmins crear-usuario --usuario nombre@interlan.com.co --nombre "Nombre Apellido" --rol jefe`. Los demás se crean en la página **Usuarios**.
+- Para actualizar el código sin git: descargar el zip de `main`, descomprimirlo en una carpeta temporal, copiarlo con `robocopy <carpeta>\AppPlanMejoraAssesments-main C:\Apps\AppPlanMejoras /E /XD .venv` y reiniciar `servir.py`.
 
-Si la credencial no existe para esa cuenta, la app no arranca y lo indica. Graph está probado con respuestas simuladas (reintentos, `Retry-After`, paginación, caché por `eTag`); la primera prueba real se hace con esas credenciales.
+### 2. Aplicación de Entra (una sola, para correo y SharePoint)
+1. Registro de la aplicación, de un solo inquilino, con un **secreto de cliente**. Anota la fecha de vencimiento.
+2. **Correo** (ADR-0010): permiso de aplicación `Mail.Send` con consentimiento de administrador o, mejor, *RBAC for Applications* de Exchange Online limitado al buzón remitente. Con RBAC no se concede `Mail.Send` en Entra, porque valdría para todos los buzones.
+3. **SharePoint** (ADR-0015): permiso de aplicación `Sites.Selected` con **consentimiento de administrador**. Por sí solo no da acceso a ningún sitio; un administrador de SharePoint concede la lectura en Graph Explorer:
+   - `GET https://graph.microsoft.com/v1.0/sites/<tenant>.sharepoint.com:/sites/<sitio>` y copiar el `id`;
+   - `POST https://graph.microsoft.com/v1.0/sites/<id>/permissions` con `{"roles": ["read"], "grantedToIdentities": [{"application": {"id": "<client id>", "displayName": "AppAdmins"}}]}`, que responde `201 Created`.
+
+   Si la carpeta está en un **subsitio** (`/sites/<sitio>/<subsitio>`), el permiso se concede sobre el **sitio principal** `/sites/<sitio>` y da lectura a todo ese sitio y sus subsitios.
+
+### 3. Guardar el secreto en el servidor (ADR-0032)
+Con la **misma cuenta de Windows que ejecuta la app**: `python -m flask --app appadmins guardar-secreto-graph`. Queda en el Administrador de credenciales como `AppAdmins/Graph`.
+
+- Se guarda el **Valor** del secreto (unos 40 caracteres, normalmente con `~`), no el **Id. de secreto** (un GUID). El error `AADSTS7000215: Invalid client secret` casi siempre es eso.
+- En la pregunta oculta del comando **no se pega con Ctrl+V**: queda guardado el carácter de control. Pega con clic derecho, o usa este método, que muestra asteriscos:
+  ```powershell
+  $s = Read-Host 'Pega el Valor del secreto' -AsSecureString
+  [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s)) | ..\.venv\Scripts\python -c "import sys; from appadmins import credenciales_windows as c; s=sys.stdin.read().strip(); c.guardar('AppAdmins/Graph','<client id>',s); print('guardado', len(s), 'caracteres')"; Remove-Variable s
+  ```
+- Para comprobar lo guardado sin mostrarlo completo:
+  `python -c "from appadmins import credenciales_windows as c; s=c.leer('AppAdmins/Graph'); print(len(s), repr(s[:4]), '...', repr(s[-4:]))"`
+- Antes de que venza el secreto en Entra, crea uno nuevo y guárdalo de la misma forma.
+
+### 4. Ids de SharePoint
+Con el secreto guardado, este bloque (PowerShell, desde `AppAdmins`, con `APPADMINS_GRAPH_TENANT_ID` y `APPADMINS_GRAPH_CLIENT_ID` definidas) muestra el id del sitio y el de cada biblioteca:
+```powershell
+@'
+import os
+from appadmins import graph
+c = graph.ClienteGraph(graph.ConfigGraph.desde({"GRAPH_TENANT_ID": os.environ["APPADMINS_GRAPH_TENANT_ID"],
+    "GRAPH_CLIENT_ID": os.environ["APPADMINS_GRAPH_CLIENT_ID"], "GRAPH_SECRETO_WINCRED": "AppAdmins/Graph"}))
+sitio = c.pedir("GET", "/sites/<tenant>.sharepoint.com:/sites/<sitio>").json()
+print("SITIO_ID =", sitio["id"])
+for d in c.pedir("GET", "/sites/" + sitio["id"] + "/drives").json()["value"]:
+    print(d["name"], d["webUrl"], "=>", d["id"])
+'@ | ..\.venv\Scripts\python -
+```
+- `APPADMINS_SP_UNIDAD_ID` es el id de la biblioteca (empieza por `b!`). En la dirección del navegador, la biblioteca es lo que sigue al sitio (`.../sites/<sitio>/<Biblioteca>/Forms/AllItems.aspx`).
+- `APPADMINS_SP_CARPETA` es la ruta dentro de la biblioteca, sin su nombre: si en SharePoint ves *Biblioteca › Carpeta › Subcarpeta*, es `Carpeta/Subcarpeta`.
+- Un `403` significa que falta el consentimiento de `Sites.Selected` o el permiso sobre el sitio.
+
+### 5. Arrancar
+```powershell
+$env:APPADMINS_BASE_DATOS = 'C:\ProgramData\AppAdmins\appadmins.db'
+$env:APPADMINS_CORREO = 'graph'
+$env:APPADMINS_FUENTE = 'graph'
+$env:APPADMINS_GRAPH_TENANT_ID = '<tenant id>'
+$env:APPADMINS_GRAPH_CLIENT_ID = '<client id>'
+$env:APPADMINS_GRAPH_SECRETO_WINCRED = 'AppAdmins/Graph'
+$env:APPADMINS_CORREO_REMITENTE = '<buzón remitente>'
+$env:APPADMINS_SP_SITIO_ID = '<id del sitio>'
+$env:APPADMINS_SP_UNIDAD_ID = '<id de la biblioteca>'
+$env:APPADMINS_SP_CARPETA = '<ruta de la carpeta>'
+..\.venv\Scripts\python servir.py
+```
+Para producción se agregan `APPADMINS_ENTORNO=produccion`, `APPADMINS_SECRET_KEY` y `APPADMINS_CODIGO_KEY`. En el piloto por HTTP en la red interna (ADR-0035), también `APPADMINS_HOST=0.0.0.0`, `APPADMINS_COOKIE_SEGURA=0`, sesiones más cortas y una regla de firewall limitada a la red de los equipos.
+
+Si el código no llega, la pantalla responde igual (no revela si el usuario existe): el motivo queda en la consola del servidor y en la **Bitácora** (`codigo.error_envio`). Errores frecuentes de Graph: `401` o `AADSTS…` (ids o secreto), `403` (falta permiso o consentimiento), `404` o `ErrorInvalidUser` (buzón remitente).
+
+### 6. Probar sin otras personas
+Cada solución necesita analista, administrador y CSM, y cada usuario tiene un solo rol. Para probar con un solo buzón se usan variantes con `+` (*plus addressing* de Exchange Online, que debe estar activo): `buzon@interlan.com.co`, `buzon+analista@interlan.com.co` y `buzon+csm@interlan.com.co`, con nombres distintos. Todos los códigos llegan al mismo buzón. Cuando lleguen las personas reales: crearlas, reasignarles las plataformas y desactivar los usuarios de prueba.
+
+### Pendiente
+1. Arranque automático con Windows con una **cuenta de servicio** dedicada (guardar el secreto con esa cuenta) y configuración fija fuera del código.
+2. Acceso desde la red interna por HTTP con firewall limitado (ADR-0035).
+3. Buzón remitente dedicado con RBAC for Applications, en lugar de un buzón de pruebas.
+4. Permiso de **solo agregar** para el grupo de técnicos en la carpeta (ADR-0015).
+5. Al final: nombre DNS, certificado y reverse proxy con TLS (IIS con URL Rewrite y ARR), `APPADMINS_DETRAS_DE_PROXY=1` y cookie segura (ADR-0002, ADR-0033).
+6. `guardar-secreto-graph`: rechazar caracteres de control y valores con forma de Id. de secreto, y comprobar el secreto contra Microsoft al guardarlo.

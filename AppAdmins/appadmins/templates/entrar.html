@@ -2,12 +2,15 @@
 {% block titulo %}Entrar{% endblock %}
 {% block contenido %}
 <h1>Control de planes de mejora</h1>
-<p>Escribe tu correo de Interlan. Te enviamos un código para entrar.</p>
+<p>Escribe tu usuario de correo de Interlan. Te enviamos un código a ese correo para entrar.</p>
 {% if vencida %}<div class="aviso">Tu sesión venció. Entra de nuevo.</div>{% endif %}
 
 <form id="fUsuario" novalidate>
   <label for="usuario">Correo</label>
-  <input id="usuario" name="usuario" type="email" inputmode="email" autocomplete="username" placeholder="nombre@interlan.com.co" autocapitalize="none" spellcheck="false" maxlength="120" required autofocus>
+  <div class="correo-dominio">
+    <input id="usuario" name="usuario" type="text" inputmode="email" autocomplete="username" placeholder="nombre" autocapitalize="none" spellcheck="false" maxlength="120" aria-describedby="dominio" required autofocus>
+    <span id="dominio" title="El dominio se completa solo">@{{ dominio }}</span>
+  </div>
   <button type="submit">Enviar código</button>
 </form>
 

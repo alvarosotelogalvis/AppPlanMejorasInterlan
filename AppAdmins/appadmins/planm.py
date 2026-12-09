@@ -132,7 +132,8 @@ def clientes_nuevos(con) -> dict:
             "soluciones": [p.resumen() for _s, p in sorted(carpeta.ultimos_por_solucion(lista).items())],
         })
     errores = [p.resumen() for p in archivos if not p.valido]
-    return {"configurada": fuente().configurada, "clientesNuevos": res, "errores": errores}
+    return {"configurada": fuente().configurada, "clientesNuevos": res, "errores": errores,
+            "validos": sum(1 for p in archivos if p.valido)}
 
 
 @bp.get("/carpeta")

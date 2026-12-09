@@ -47,7 +47,20 @@ def _cuerpo() -> dict:
 
 
 def _usuario_valido(valor) -> str | None:
-    return valor.strip() if isinstance(valor, str) and RE_USUARIO.match(valor.strip()) else None
+    if not (isinstance(valor, str) and RE_USUARIO.match(valor.strip())):
+        return None
+    return _completar_dominio(valor.strip())
+
+
+def _completar_dominio(usuario: str) -> str:
+    """En la entrada basta escribir lo que va antes de la arroba: se completa con el dominio corporativo
+    (ADR-0034). Si existe un usuario con ese texto exacto (usuarios de prueba sin dominio), se usa tal cual.
+    La respuesta al usuario no cambia en ningún caso."""
+    if "@" in usuario:
+        return usuario
+    if db.obtener().execute("SELECT 1 FROM usuario WHERE usuario = ?", (usuario,)).fetchone():
+        return usuario
+    return f"{usuario}@{current_app.config['DOMINIOS_USUARIO'][0]}"
 
 
 @bp.post("/codigos-acceso")
