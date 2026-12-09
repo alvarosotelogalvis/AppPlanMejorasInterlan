@@ -176,7 +176,7 @@ Organiza los planes en grupos por tipo de control. Usa estos cuando apliquen (as
 
 ## 7. Qué entregas
 
-1. **El archivo JSON**, como archivo descargable `<CÓDIGO>-<Cliente>.json`. Si no puedes adjuntar archivos, entrégalo en un único bloque de código `json`, completo; si es demasiado largo para una respuesta, avisa y entrégalo en partes numeradas que se peguen una tras otra.
+1. **El archivo JSON**, como archivo descargable `<CÓDIGO>-<Cliente>.json`. Si no puedes adjuntar archivos, entrégalo en un único bloque de código `json`, completo: sin comentarios, sin `...` ni planes omitidos, y sin texto dentro del bloque. El ingeniero lo copia con el botón de copiar del bloque y lo pega en la app. Si es demasiado largo para una respuesta, avisa y entrégalo en partes numeradas, cada una en su propio bloque `json`, que unidas una tras otra formen el JSON completo.
 2. **Un informe breve**, fuera del JSON, con:
    - Número de planes, cuántos tienen `cur`, cuántos cumplen y cuántos por prioridad.
    - **Manuales consultados** (indicando si fue por URL, carpeta o adjunto) y los que **no pudiste abrir**, con el motivo.

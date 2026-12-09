@@ -3,6 +3,10 @@
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer (ADR-0009, ADR-0021).
 
 ## [1.1.1] - sin publicar
+### Agregado
+- Paso 4 del asistente: **Pegar el código de la IA**. Cuando la IA muestra el JSON en el chat en lugar de entregar un archivo (Copilot suele hacerlo), el ingeniero copia el bloque o la respuesta completa y lo pega. La app extrae el JSON: quita las marcas ```json y el texto de antes y después, une las partes si vino en varias y corrige comas o comentarios sobrantes. No hace falta crear el archivo.
+- El prompt pide a la IA que, si entrega el JSON en el chat, lo ponga completo en un solo bloque `json`, sin comentarios ni planes omitidos.
+
 ### Cambiado
 - En el paso 3 del asistente, el prompt se puede descargar como **.md** o como **.txt** (mismo contenido), además de copiarlo. Los botones dicen "Descargar prompt .md", "Descargar prompt .txt" y "Copiar prompt".
 

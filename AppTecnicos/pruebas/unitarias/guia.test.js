@@ -60,3 +60,50 @@ test('nombres sugeridos y ayudas', () => {
   assert.match(m, /- Plan 1: falta rec\./);
   assert.match(m, /JSON completo/);
 });
+
+/* ---------- JSON pegado desde el chat (paso 4) ---------- */
+const PLAN_MIN = { app: 'interlan-plan-mejora-plantilla', planes: [{ id: 'ses.pol.a', title: 'Texto con "comillas", llaves {} y // barras' }] };
+const js = JSON.stringify(PLAN_MIN, null, 2);
+
+test('extraerJson: JSON solo, con BOM o con espacios', () => {
+  assert.deepEqual(G.extraerJson(js).datos, PLAN_MIN);
+  assert.deepEqual(G.extraerJson('﻿  ' + js + '\n\n').datos, PLAN_MIN);
+});
+
+test('extraerJson: respuesta completa de Copilot con texto y bloque ```json', () => {
+  const r = G.extraerJson(`Aquí tienes el plan de mejora:\r\n\r\n\`\`\`json\r\n${js}\r\n\`\`\`\r\n\r\n**Informe**\r\n- 1 plan {sin dato}.`);
+  assert.deepEqual(r.datos, PLAN_MIN);
+  assert.equal(r.partes, 1);
+  assert.equal(r.reparado, false);
+});
+
+test('extraerJson: bloque copiado con sus marcas pero sin cierre', () => {
+  assert.deepEqual(G.extraerJson('```json\n' + js).datos, PLAN_MIN);
+});
+
+test('extraerJson: escoge el bloque con el plan cuando hay otros bloques', () => {
+  const t = 'Ejemplo:\n```json\n{"x": 1}\n```\nPlan:\n```json\n' + js + '\n```';
+  assert.deepEqual(G.extraerJson(t).datos, PLAN_MIN);
+});
+
+test('extraerJson: une las partes numeradas en varios bloques', () => {
+  const corte = js.indexOf('"planes"');
+  const t = `Parte 1 de 2:\n\`\`\`json\n${js.slice(0, corte)}\n\`\`\`\nParte 2 de 2:\n\`\`\`json\n${js.slice(corte)}\n\`\`\``;
+  const r = G.extraerJson(t);
+  assert.deepEqual(r.datos, PLAN_MIN);
+  assert.equal(r.partes, 2);
+});
+
+test('extraerJson: corrige comas sobrantes y comentarios sin tocar las cadenas', () => {
+  const t = '{\n  "app": "interlan-plan-mejora-plantilla", // tipo\n  /* lista */ "planes": [ { "id": "ses.pol.a", "title": "Texto con \\"comillas\\", llaves {} y // barras", }, ],\n}';
+  const r = G.extraerJson(t);
+  assert.deepEqual(r.datos, PLAN_MIN);
+  assert.equal(r.reparado, true);
+});
+
+test('extraerJson: errores claros si está vacío, no es JSON o está cortado', () => {
+  assert.throws(() => G.extraerJson('   '), /Pega el código/);
+  assert.throws(() => G.extraerJson('No pude generar el plan.'), /No se encontró un JSON/);
+  assert.throws(() => G.extraerJson('```json\n{"app": "x", "planes": [\n```'), /incompleto|no es un JSON válido/);
+  assert.throws(() => G.extraerJson('{"app": "x" "planes": []}'), /no es un JSON válido/);
+});
