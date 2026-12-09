@@ -1,6 +1,10 @@
-# Cambios de AppPlanesDeMejora
+# Cambios de AppAssessmentsIngenieros
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer (ADR-0009, ADR-0021).
+
+## [1.1.0] - sin publicar
+### Cambiado
+- La app se llama **AppAssessmentsIngenieros**: el archivo es `AppAssessmentsIngenieros_v<versión>.html` y los planes guardados dicen ese nombre (ADR-0036). Borra `AppPlanesDeMejora_v1.0.0.html`; tus datos y la carpeta elegida se conservan. AppAdmins sigue leyendo los planes guardados con la versión anterior.
 
 ## [1.0.0] - 2026-12-07
 ### Agregado

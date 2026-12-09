@@ -1,4 +1,4 @@
-Tipografías incluidas en AppPlanesDeMejora (subconjunto "latin", descargado de Google Fonts):
+Tipografías incluidas en AppAssessmentsIngenieros (subconjunto "latin", descargado de Google Fonts):
 
 - Poppins 500/600/700/800
   Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)

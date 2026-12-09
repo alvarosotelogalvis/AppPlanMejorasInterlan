@@ -1,7 +1,7 @@
-"""Construye AppPlanesDeMejora en un solo archivo HTML (ADR-0019, ADR-0021).
+"""Construye AppAssessmentsIngenieros en un solo archivo HTML (ADR-0019, ADR-0021).
 
 Uso:  python AppTecnicos/build.py
-Salida: AppTecnicos/dist/AppPlanesDeMejora_v<VERSION>.html
+Salida: AppTecnicos/dist/AppAssessmentsIngenieros_v<VERSION>.html
 
 Solo biblioteca estándar. Incrusta tipografías (woff2), logos (png), CSS y JS para que la app
 funcione sin internet, y verifica el resultado:
@@ -99,7 +99,7 @@ def construir(version: str | None = None, destino: Path | None = None) -> Path:
     verificar(html)
     destino = destino or DIST
     destino.mkdir(parents=True, exist_ok=True)
-    salida = destino / f"AppPlanesDeMejora_v{version}.html"
+    salida = destino / f"AppAssessmentsIngenieros_v{version}.html"
     salida.write_text(html, encoding="utf-8", newline="\n")
     return salida
 

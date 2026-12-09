@@ -1,11 +1,11 @@
 /* =========================================================================
-   AppPlanesDeMejora · núcleo (lógica sin interfaz, probada con node:test)
+   AppAssessmentsIngenieros · núcleo (lógica sin interfaz, probada con node:test)
    ADR-0014 (archivo publicado) · ADR-0017 (nombre) · ADR-0018 (flujo)
    ADR-0023 (columnas) · ADR-0024 (plantillas por solución) · ADR-0025 (decisión y aplicado) · ADR-0026 (Actual desde la plantilla) · ADR-0027 (Actual editable)
    ========================================================================= */
 'use strict';
 
-const APP_NOMBRE = 'AppPlanesDeMejora';
+const APP_NOMBRE = 'AppAssessmentsIngenieros';
 /* build.py reemplaza el marcador con AppTecnicos/VERSION; ejecutado desde src/ con Node (pruebas) se lee del archivo */
 const APP_VERSION = (v => (v.startsWith('__') && typeof require === 'function')
   ? require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'VERSION'), 'utf8').trim() : v)('__APP_VERSION__');

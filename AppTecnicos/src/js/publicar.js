@@ -1,5 +1,5 @@
 /* =========================================================================
-   AppPlanesDeMejora · publicación en la carpeta de SharePoint sincronizada (ADR-0015, ADR-0017)
+   AppAssessmentsIngenieros · publicación en la carpeta de SharePoint sincronizada (ADR-0015, ADR-0017)
    Mecanismo validado en la prueba de concepto (AppTecnicos/pruebas/RESULTADOS-prueba-carpeta.md):
    File System Access API desde file://, sin sobrescribir (consecutivo _2, _3…), marcador de carpeta.
    ========================================================================= */

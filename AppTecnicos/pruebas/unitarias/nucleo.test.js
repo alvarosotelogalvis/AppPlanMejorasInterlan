@@ -1,4 +1,4 @@
-/* Pruebas unitarias del núcleo de AppPlanesDeMejora.
+/* Pruebas unitarias del núcleo de AppAssessmentsIngenieros.
    Ejecutar:  node --test AppTecnicos/pruebas/unitarias/ */
 'use strict';
 const test = require('node:test');

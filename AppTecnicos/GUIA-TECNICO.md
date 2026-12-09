@@ -1,16 +1,16 @@
-# Guía rápida · AppPlanesDeMejora
+# Guía rápida · AppAssessmentsIngenieros
 
 **Para**: los técnicos e ingenieros que hacen los assessments y llevan los planes de mejora de los clientes.
 
 ## El proceso
 1. **Capturas**: tomas capturas del estado actual de la consola del cliente.
 2. **Plan con IA**: le das a la IA las capturas, el prompt y los manuales de mejores prácticas de la solución. Te devuelve el plan en JSON.
-3. **App**: cargas el JSON en AppPlanesDeMejora y lo revisas.
+3. **App**: cargas el JSON en AppAssessmentsIngenieros y lo revisas.
 4. **Cliente**: le envías la **vista para el cliente** (un HTML de solo lectura). El cliente te responde, por correo o en reunión, qué se aplica y qué no.
 5. **Seguimiento**: en la app registras la decisión del cliente y lo que aplicas en la consola, y **guardas el plan** en SharePoint.
 
 ## Lo que necesitas
-- El archivo **`AppPlanesDeMejora_vX.Y.Z.html`** y el prompt **`generar-plantilla-desde-capturas.md`**, que te envía el administrador. Si tenías una versión anterior de la app, bórrala y quédate solo con la nueva. Tus datos y la carpeta elegida se conservan.
+- El archivo **`AppAssessmentsIngenieros_vX.Y.Z.html`** y el prompt **`generar-plantilla-desde-capturas.md`**, que te envía el administrador. Si tenías una versión anterior de la app, bórrala y quédate solo con la nueva. Tus datos y la carpeta elegida se conservan.
 - **Microsoft Edge o Google Chrome**.
 - Los **manuales de mejores prácticas** de tu solución: su URL, la carpeta donde tienes los PDF o los PDF para adjuntar.
 - Acceso a una **IA aprobada por Interlan para datos de clientes**. Las capturas tienen información confidencial: no uses herramientas de IA personales ni gratuitas.

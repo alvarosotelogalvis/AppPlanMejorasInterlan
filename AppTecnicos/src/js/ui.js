@@ -1,5 +1,5 @@
 /* =========================================================================
-   AppPlanesDeMejora · interfaz
+   AppAssessmentsIngenieros · interfaz
    Reproduce la estructura y los componentes de la vista de referencia (cabecera, menú lateral,
    tabla de plan de mejora, detalle +, chips de prioridad/impacto/esfuerzo/fase/decisión) y
    agrega las acciones del técnico (ADR-0024).
@@ -91,12 +91,12 @@ function renderMast() {
     $('#mPlan').innerHTML = MODO_CLIENTE
       ? `<small>Plan de mejora</small><b>${esc(PLAN.meta.cliente)}</b><span>${esc(PLAN.meta.solucion)} · Ingeniero: ${esc(PLAN.meta.tecnico)}</span>`
       : `<small>Plan activo</small><b>${esc(PLAN.meta.cliente)}</b><span>${esc(PLAN.meta.solucion)} · ${esc(PLAN.meta.tecnico)}</span>`;
-    document.title = MODO_CLIENTE ? `Plan de mejora ${PLAN.meta.solucion} · ${PLAN.meta.cliente} · Interlan` : `${PLAN.meta.cliente} · ${PLAN.meta.solucion} · AppPlanesDeMejora v${N.APP_VERSION}`;
+    document.title = MODO_CLIENTE ? `Plan de mejora ${PLAN.meta.solucion} · ${PLAN.meta.cliente} · Interlan` : `${PLAN.meta.cliente} · ${PLAN.meta.solucion} · AppAssessmentsIngenieros v${N.APP_VERSION}`;
   } else {
     $('#mEyebrow').textContent = 'Interlan · Planes de mejora';
     $('#mTitulo').innerHTML = 'Plan de mejora <b>APPPLANESDEMEJORA</b>';
     $('#mPlan').innerHTML = `<small>Sin plan activo</small><span>v${esc(N.APP_VERSION)}</span>`;
-    document.title = `AppPlanesDeMejora v${N.APP_VERSION} · Interlan`;
+    document.title = `AppAssessmentsIngenieros v${N.APP_VERSION} · Interlan`;
   }
 }
 function renderNav() {
@@ -298,7 +298,7 @@ function viewInicio() {
           <div><small>Planes</small><b>${R2.aplicables} aplican · ${R2.noAplica} no aplican · ${R2.eliminados} eliminados</b></div>
           <div><small>Último guardado en SharePoint</small><b>${ult ? fmtFechaHora(ult.fecha) : 'Sin guardar'}</b></div>
         </div>
-        ${PLAN.retomadoDe ? `<p class="help" style="font-size:12px;color:var(--muted)">Retomado de un archivo guardado el ${fmtFechaHora(PLAN.retomadoDe.generadoEn)}${PLAN.retomadoDe.version ? ' con AppPlanesDeMejora v' + esc(PLAN.retomadoDe.version) : ''}.</p>` : ''}
+        ${PLAN.retomadoDe ? `<p class="help" style="font-size:12px;color:var(--muted)">Retomado de un archivo guardado el ${fmtFechaHora(PLAN.retomadoDe.generadoEn)}${PLAN.retomadoDe.version ? ' con AppAssessmentsIngenieros v' + esc(PLAN.retomadoDe.version) : ''}.</p>` : ''}
         <div class="toolbar" style="margin-top:6px"><button class="btn" data-act="nuevo">Iniciar un plan nuevo</button><button class="btn" data-act="retomar">Retomar otro plan guardado</button><button class="btn ghost" data-act="respaldo">Descargar respaldo</button></div>
       </div></div>${resp}`;
   }

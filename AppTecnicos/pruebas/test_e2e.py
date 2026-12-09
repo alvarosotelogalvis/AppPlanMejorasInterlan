@@ -1,4 +1,4 @@
-"""Pruebas E2E de AppPlanesDeMejora sobre el HTML construido (ADR-0019).
+"""Pruebas E2E de AppAssessmentsIngenieros sobre el HTML construido (ADR-0019).
 
 Ejecutar:  python -m unittest discover -s AppTecnicos/pruebas -p "test_*.py"
 Requiere Playwright (AppTecnicos/requirements-dev.txt) y Google Chrome o Microsoft Edge instalados.

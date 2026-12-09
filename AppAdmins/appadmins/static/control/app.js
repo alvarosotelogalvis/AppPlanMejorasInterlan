@@ -1112,7 +1112,7 @@ function vDatos(){
   return ph('Administración · Datos','Datos y equipo','Planes de los ingenieros (PlanM), respaldo, asignaciones del equipo y historial de cambios.') +
   `<div class="grid g2">
     <div class="card"><div class="card-h"><h3>Planes de los ingenieros (PlanM)</h3><span class="hint">Carpeta de planes de SharePoint</span></div><div class="card-b">
-      <p style="font-size:13px;color:var(--ink-2);margin:0 0 10px">Cada plataforma se alimenta del PlanM más reciente que guardó el ingeniero con AppPlanesDeMejora. Cuando llega uno nuevo, el administrador de la plataforma revisa los cambios y elige cuáles aplica. El seguimiento (estados, pasos, horas, revisiones) no se modifica.</p>
+      <p style="font-size:13px;color:var(--ink-2);margin:0 0 10px">Cada plataforma se alimenta del PlanM más reciente que guardó el ingeniero con AppAssessmentsIngenieros. Cuando llega uno nuevo, el administrador de la plataforma revisa los cambios y elige cuáles aplica. El seguimiento (estados, pasos, horas, revisiones) no se modifica.</p>
       <div id="pmOut"><div class="empty">Consultando la carpeta…</div></div>
       <div id="syncOut" style="margin-top:12px"></div></div></div>
     <div class="card"><div class="card-h"><h3>Respaldo y conjunto de datos</h3></div><div class="card-b">
@@ -1281,7 +1281,7 @@ function vAyuda(){
       <li>Programar exige responsable y fechas; ejecutar, número de control de cambios; aplicar, todos los pasos; aprobar (verificado), evidencia del administrador.</li>
       <li>Revertir guarda el ciclo anterior: el avance ya reportado no se reescribe y se exige un nuevo cambio.</li>
       <li>El cierre exige todos los aprobados verificados y ninguna observación abierta.</li></ul>
-    <h4>Origen de los datos</h4><p>Las plataformas y los planes de cada cliente vienen de los archivos <span class="mono">PlanM</span> que guardan los ingenieros con AppPlanesDeMejora en la carpeta de SharePoint. El seguimiento (etapas, control de calidad, revisiones, estados, horas) se guarda en el servidor de AppAdmins y lo ve todo el equipo. Cada cambio queda en el historial y en la bitácora del servidor.</p>
+    <h4>Origen de los datos</h4><p>Las plataformas y los planes de cada cliente vienen de los archivos <span class="mono">PlanM</span> que guardan los ingenieros con AppAssessmentsIngenieros en la carpeta de SharePoint. El seguimiento (etapas, control de calidad, revisiones, estados, horas) se guarda en el servidor de AppAdmins y lo ve todo el equipo. Cada cambio queda en el historial y en la bitácora del servidor.</p>
   </div></div>
   <div class="card"><div class="card-h"><h3>Ciclo del assessment</h3></div><div class="card-b"><div class="timeline">${C.STAGES.map((x,i)=>`<div class="tl" style="grid-template-columns:40px minmax(0,1fr)"><span class="tl-n">${i+1}</span><div><b>${x.l}</b><p>${x.d} · ${x.who==='csm'?'CSM':'analista, valida la CSM'}</p></div></div>`).join('')}</div>
     <h4 style="margin:16px 0 8px">Control de calidad CSM</h4><ol style="margin:0;padding-left:18px;font-size:13px;color:var(--ink-2)">${C.QA_ITEMS.map(([,l])=>`<li>${l}</li>`).join('')}</ol></div></div></div>
