@@ -42,6 +42,7 @@
 | [0032](0032-admin-de-appadmins-y-secreto-graph-en-windows.md) | Rol Administrador de AppAdmins, login solo con código por Graph y secreto en el Administrador de credenciales de Windows | Aceptado | 2026-12-07 | Reemplaza partes de ADR-0008, ADR-0010 y ADR-0031 |
 | [0033](0033-servidor-windows-con-waitress.md) | El servidor de AppAdmins es Windows, con Waitress | Aceptado | 2026-12-07 | Completa ADR-0002 |
 | [0034](0034-usuario-es-el-correo-corporativo.md) | El usuario de AppAdmins es el correo corporativo @interlan.com.co | Aceptado | 2026-12-07 | Reemplaza parte de ADR-0008 |
+| [0035](0035-piloto-appadmins-por-http-en-red-interna.md) | Piloto de AppAdmins por HTTP en la red interna; HTTPS y nombre DNS al final | Aceptado (temporal) | 2026-12-09 | Aplaza el reverse proxy con TLS de ADR-0002/ADR-0033 |
 
 ## Decisiones vigentes (resumen)
 - **Aplicaciones**: AppTecnicos = HTML local (editor de planes común a todas las soluciones), sin login; AppAdmins = Flask en servidor con la vista Control completa y editable, en versión genérica sin datos de clientes, portafolio por cliente desde los `PlanM` y reglas por rol comprobadas en el servidor → ADR-0011, ADR-0024, ADR-0031
@@ -49,20 +50,20 @@
 - **Datos**: planes como JSON en SharePoint (fuente del contenido y de lo que registró el técnico); SQLite para usuarios, permisos, bitácora y el seguimiento de AppAdmins (etapas, QA, revisiones, estados de ejecución, horas) → ADR-0013, ADR-0031
 - **Archivo**: `PlanM-<Solucion>-<Cliente>-<Tecnico>-<ddmmaaaa>.json` (ej. `PlanM-SES-ACME-JuanPerez-26112026.json`) con los planes llenados + origen de la plantilla + hash → ADR-0014, ADR-0017, ADR-0024
 - **Columnas del plan** (todas las soluciones): ID, Prioridad, Plan de mejora, Actual → Recomendada, Impacto, Esfuerzo, Fase, Decisión, Aplicado en consola, Observaciones → ADR-0023
-- **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected` → ADR-0015
+- **SharePoint**: carpeta única `PlanesMejora`, sincronizada por los técnicos con OneDrive; técnicos solo agregan; AppAdmins lee con `Sites.Selected`, con la misma aplicación de Entra que envía los códigos → ADR-0015, ADR-0032
 - **Plantilla del cliente**: sin plantillas base; el ingeniero genera con IA el plan completo del cliente en JSON a partir de las capturas de la consola y los manuales de mejores prácticas que indica en el prompt (`shared/prompts/`) → ADR-0029. En la app lo carga y llena Decisión, Aplicado en consola y Observaciones; puede marcar "No aplica", agregar, eliminar y retomar planes → ADR-0024
 - **Actual**: viene en el JSON del cliente (fuera de git) y se muestra en rojo → ADR-0026, ADR-0029; el técnico puede actualizarlo en cualquier plan, se guarda el valor de la plantilla (`curPlantilla`) y se marca "Actualizado" → ADR-0027
 - **Vista para el cliente**: HTML de solo lectura con el plan, generado desde la app, para que el cliente decida qué se aplica; responde fuera de la app. El botón de SharePoint se llama "Guardar plan" → ADR-0030
 - **Decisión y Aplicado en consola**: como la vista SES; Pendiente, Aprobado, Diferido o Rechazado, y la casilla "Por aplicar / Aplicado" con fecha solo en planes aprobados → ADR-0025
 - **AppTecnicos**: el técnico escribe su nombre y el cliente y carga la plantilla (un plan activo a la vez); un solo HTML `AppPlanesDeMejora_v<versión>.html`; distribución manual → ADR-0018, ADR-0019, ADR-0021, ADR-0024
-- **Stack servidor**: Python 3.11 + Flask 3.1; servidor Windows con Waitress detrás de un reverse proxy con TLS, ejecutado con una cuenta de servicio dedicada → ADR-0002, ADR-0033
-- **Login AppAdmins**: el usuario es el correo corporativo @interlan.com.co; se escribe el correo y llega ahí un código de un solo uso de 6 caracteres enviado con Microsoft Graph; sin contraseñas. Secreto de la aplicación de Entra en el Administrador de credenciales de Windows de la cuenta del servicio → ADR-0008, ADR-0010, ADR-0032, ADR-0034
+- **Stack servidor**: Python 3.11 + Flask 3.1; servidor Windows con Waitress detrás de un reverse proxy con TLS, ejecutado con una cuenta de servicio dedicada → ADR-0002, ADR-0033. Durante el piloto, Waitress por HTTP en la red interna, con firewall limitado y sesiones cortas; HTTPS y nombre DNS al final → ADR-0035
+- **Login AppAdmins**: el usuario es el correo corporativo @interlan.com.co; se escribe lo que va antes de la arroba (la página completa el dominio) y llega ahí un código de un solo uso de 6 caracteres enviado con Microsoft Graph; sin contraseñas. Secreto de la aplicación de Entra en el Administrador de credenciales de Windows de la cuenta del servicio → ADR-0008, ADR-0010, ADR-0032, ADR-0034
 - **Roles AppAdmins**: Jefe de Customer Success (también gestiona usuarios), CSM, Analista (= el técnico del `PlanM`), Administrador de la plataforma (decisión del cliente, sincronización y Verificado), Auditor (solo lectura) y Administrador de AppAdmins (solo gestiona usuarios, no ve clientes); solo Jefe y Administrador de AppAdmins crean usuarios; permisos por rol con excepciones por usuario y alcance por cliente/plataforma → ADR-0016, ADR-0031, ADR-0032
 - **Decisión del cliente en AppAdmins**: llega del `PlanM` y el administrador de la plataforma puede corregirla, con historial y bitácora → ADR-0031
 
 ## Decisiones pendientes (🔶 por confirmar con el usuario)
 - Validar con TI la subida con permiso de "solo agregar" en la carpeta definitiva (`12. ASSESMENT INTERLAN`; probada con permiso de edición) → ADR-0015
-- Despliegue de AppAdmins en el servidor Windows: reverse proxy con TLS y registro de Waitress como servicio (con TI) → ADR-0033
+- Despliegue de AppAdmins en el servidor Windows: arranque automático con una cuenta de servicio y acceso por la red interna (piloto, ADR-0035); al final, reverse proxy con TLS y nombre DNS (con TI) → ADR-0033
 - Patrón de arquitectura de AppAdmins (propuesta: monolito modular con blueprints)
 - Metodología de desarrollo (SDLC)
 
@@ -85,3 +86,4 @@
 | 2026-11-30 | Repositorio público en GitHub: historial reescrito sin el nombre del cliente, `Documentacion/` fuera de git y lista de términos de clientes local | ADR-0028 | ADR-0012 (solo `Documentacion/`) |
 | 2026-12-02 | Sin plantillas base: el ingeniero genera con IA el plan completo del cliente a partir de capturas y manuales de mejores prácticas | ADR-0029 | ADR-0024 y ADR-0026 (origen de los planes) |
 | 2026-12-02 | Vista para el cliente en HTML de solo lectura; "Publicar" pasa a "Guardar plan" | ADR-0030 | — |
+| 2026-12-09 | Piloto de AppAdmins por HTTP en la red interna; el reverse proxy con TLS y el nombre DNS se configuran al final | ADR-0035 | — (aplaza parte de ADR-0002/ADR-0033) |
