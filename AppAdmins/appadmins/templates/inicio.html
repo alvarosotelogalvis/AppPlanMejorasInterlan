@@ -23,9 +23,15 @@
 {% endif %}
 
 {% if carpeta is not none %}
-<h2>En la carpeta de planes</h2>
+<div class="titulo-carpeta">
+  <h2>En la carpeta de planes</h2>
+  <span class="nota">Leída a las {{ leida }}</span>
+  <a class="boton" href="{{ url_for('web.inicio') }}">Volver a leer la carpeta</a>
+</div>
 {% if not carpeta.configurada %}
-<div class="aviso error">El servidor no tiene configurada la carpeta de planes (variable <code>APPADMINS_CARPETA_PLANES</code>).</div>
+<div class="aviso error">El servidor no tiene configurada la carpeta de planes (<code>APPADMINS_CARPETA_PLANES</code>, o <code>APPADMINS_SP_SITIO_ID</code> y <code>APPADMINS_SP_UNIDAD_ID</code> con SharePoint).</div>
+{% elif not carpeta.validos %}
+<p class="nota">No hay planes válidos en la carpeta. Cuando un técnico guarde un PlanM, recarga esta página.</p>
 {% elif not carpeta.clientesNuevos %}
 <p class="nota">No hay clientes nuevos: todos los PlanM de la carpeta pertenecen a clientes ya creados.</p>
 {% endif %}

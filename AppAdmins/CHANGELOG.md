@@ -2,6 +2,20 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versiones: SemVer, tags `admins-vX.Y.Z` (ADR-0009).
 
+## [0.6.1] - sin publicar
+### Cambiado
+- La vista Control tiene el botón **Salir** arriba, junto al nombre del cliente; antes solo estaba al final del menú lateral.
+- Al entrar basta escribir lo que va antes de la arroba: la página muestra fijo `@interlan.com.co` (el primer dominio de `APPADMINS_DOMINIOS_USUARIO`) y el servidor completa el correo. Si se escribe el correo completo, también funciona.
+
+### Corregido
+- El inicio tiene el botón «Volver a leer la carpeta» y muestra la hora de la última lectura, para ver los PlanM nuevos sin salir de la app.
+- Ninguna página se guarda en el navegador (`Cache-Control: no-store`), solo los archivos estáticos: al volver a una página se ve la carpeta actualizada.
+- Si la carpeta no tiene ningún PlanM válido, el inicio lo dice en lugar de «todos los PlanM pertenecen a clientes ya creados»; el aviso de carpeta sin configurar menciona también las variables de SharePoint.
+
+### Documentación
+- README: guía de producción con lo probado en el servidor (aplicación de Entra para correo y SharePoint, permiso `Sites.Selected` sobre el sitio, guardar el secreto, ids de SharePoint, arranque y pruebas con un solo buzón) y lo pendiente.
+- ADR-0035: piloto por HTTP en la red interna; HTTPS y nombre DNS al final.
+
 ## [0.6.0] - sin publicar
 ### Cambiado
 - El usuario es el correo corporativo (@interlan.com.co por defecto, `APPADMINS_DOMINIOS_USUARIO`) y el código llega a ese correo; ya no hay un campo de correo aparte y el correo no se cambia (ADR-0034).

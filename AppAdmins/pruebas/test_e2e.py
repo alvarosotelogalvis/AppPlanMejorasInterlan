@@ -155,7 +155,7 @@ class VistaControl(unittest.TestCase):
 
     def test_salir_vuelve_a_la_entrada(self):
         page, _ = self.entrar("carla.csm")
-        page.click("#bOut")
+        page.click("#bSalir")  # Salir visible arriba, junto al cliente
         page.wait_for_url("**/entrar")
 
 

@@ -71,6 +71,20 @@ class PedirCodigo(PruebaApp):
         r = self.post("/api/v1/sesiones", {"usuario": "ana.perez@interlan.com.co", "codigo": self.ultimo_codigo()}, token)
         self.assertEqual(r.status_code, 200, r.get_json())
 
+    def test_basta_escribir_lo_que_va_antes_de_la_arroba(self):
+        self.crear_usuario("ana.perez@interlan.com.co")
+        token = self.csrf()
+        self.assertEqual(self.pedir_codigo(" Ana.Perez ", token).status_code, 202)
+        self.assertEqual(len(self.correo.enviados), 1)  # se encontró el usuario ana.perez@interlan.com.co
+        r = self.post("/api/v1/sesiones", {"usuario": "ana.perez", "codigo": self.ultimo_codigo()}, token)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertEqual(r.get_json()["data"]["usuario"], "ana.perez@interlan.com.co")
+
+    def test_la_entrada_muestra_el_dominio(self):
+        html = self.cli.get("/entrar").get_data(as_text=True)
+        self.assertIn('id="dominio"', html)
+        self.assertIn("@interlan.com.co", html)
+
     def test_usuario_invalido(self):
         self.assertEqual(self.pedir_codigo("con espacio;").status_code, 400)
 
@@ -209,6 +223,15 @@ class Sesion(PruebaApp):
         self.assertTrue(r.headers["X-Correlation-Id"])
         r = self.cli.get("/salud", headers={"X-Correlation-Id": "abc123"})
         self.assertEqual(r.headers["X-Correlation-Id"], "abc123")
+        self.assertEqual(r.headers["Cache-Control"], "no-store")
+        self.assertNotIn("no-store", self.cli.get("/static/control/control.css").headers.get("Cache-Control", ""))
+
+    def test_las_paginas_no_se_guardan_en_el_navegador(self):
+        # Al recargar el inicio se vuelve a leer la carpeta de planes.
+        self.entrar()
+        r = self.cli.get("/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["Cache-Control"], "no-store")
 
     def test_cookie_httponly_y_samesite(self):
         r = self.cli.get("/entrar")

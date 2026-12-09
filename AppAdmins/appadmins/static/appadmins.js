@@ -29,7 +29,7 @@
 
   async function pedirCodigo(boton) {
     const usuario = $('#usuario').value.trim();
-    if (!usuario) { aviso('Escribe tu correo.', true); $('#usuario').focus(); return; }
+    if (!usuario) { aviso('Escribe tu usuario de correo.', true); $('#usuario').focus(); return; }
     boton.disabled = true;
     try {
       const res = await api('POST', '/api/v1/codigos-acceso', { usuario });
@@ -50,6 +50,9 @@
 
   const fU = $('#fUsuario');
   if (fU && $('#fCodigo')) {
+    // El dominio se muestra fijo; si la persona escribe el correo completo, se oculta.
+    const dom = $('#dominio');
+    if (dom) $('#usuario').addEventListener('input', ev => { dom.hidden = ev.target.value.includes('@'); });
     fU.addEventListener('submit', ev => { ev.preventDefault(); pedirCodigo(fU.querySelector('button')); });
     $('#otroCodigo').addEventListener('click', ev => pedirCodigo(ev.currentTarget));
     $('#fCodigo').addEventListener('submit', async ev => {

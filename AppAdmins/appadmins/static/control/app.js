@@ -219,7 +219,7 @@ function shell(){
   <header class="mast"><div class="mast-in">
     <div class="m-logo"><img class="lg-l" src="${LOGO.il}" alt="Interlan"><img class="lg-d" src="${LOGO.ild}" alt="Interlan"></div>
     <div class="m-title"><div class="m-eb">Customer Success · Assessments y planes de mejora</div><h1>Control de planes de mejora por plataforma <b>${CLIENT.toUpperCase()}</b></h1></div>
-    <div class="m-client"><a class="btn sm ghost" href="/" title="Cambiar de cliente">${esc(CLIENT)}</a></div>
+    <div class="m-client"><a class="btn sm ghost" href="/" title="Cambiar de cliente">${esc(CLIENT)}</a><button class="btn sm" id="bSalir" title="Cerrar sesión">${ic('out')}<span>Salir</span></button></div>
   </div></header>
   <div class="shell"><aside class="side" aria-label="Navegación"><div class="who"><span class="av">${initials(me())}</span><div><b>${esc(me())}</b><span>${esc(ui.user.roleL)}${myPlats().length&&!isJefe()?' · '+esc(myPlats().map(pname).join(', ')):''}</span></div></div>
     <nav class="nav" id="nav"></nav>
@@ -227,7 +227,7 @@ function shell(){
       <div style="display:flex;gap:6px"><button class="btn sm ghost" id="bTheme" title="Cambiar tema">${ic('moon')}<span>Tema</span></button><button class="btn sm ghost" id="bOut">${ic('out')}<span>Salir</span></button></div></div>
   </aside><main class="main" id="main"></main></div>
   <footer><div class="foot"><span>Control de planes de mejora · ${CLIENT} · Interlan</span><span id="fstamp"></span></div></footer>`;
-  $('#bOut').onclick = logout;
+  $('#bOut').onclick = logout; $('#bSalir').onclick = logout;
   $('#bTheme').onclick = () => { const r=document.documentElement; const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); r.dataset.theme=cur==='light'?'dark':'light'; try{localStorage.setItem(APP_KEY+'-theme',r.dataset.theme);}catch(e){} };
   $('#nav').addEventListener('click', e=>{ const b=e.target.closest('[data-v]'); if(b) go(b.dataset.v); });
 }

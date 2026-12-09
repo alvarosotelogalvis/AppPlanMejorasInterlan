@@ -112,9 +112,16 @@ class Carpeta(PruebaPlanM):
         r = self.get("jefe.demo", "/api/v1/carpeta")
         d = r.get_json()["data"]
         self.assertTrue(d["configurada"])
+        self.assertGreaterEqual(d["validos"], 2)
         self.assertEqual([c["clave"] for c in d["clientesNuevos"]], [CLAVE])
         self.assertEqual(d["clientesNuevos"][0]["nombre"], "Cliente de Prueba Ñandú")
         self.assertEqual([s["solucion"] for s in d["clientesNuevos"][0]["soluciones"]], ["ESC", "SES"])
+
+    def test_el_inicio_tiene_boton_para_volver_a_leer_la_carpeta(self):
+        html = self.get("jefe.demo", "/").get_data(as_text=True)
+        self.assertIn("Volver a leer la carpeta", html)
+        self.assertIn("Leída a las", html)
+        self.assertIn("Cliente de Prueba Ñandú", html)
 
     def test_solo_la_jefatura(self):
         self.assertEqual(self.get("carla.csm", "/api/v1/carpeta").status_code, 403)

@@ -23,6 +23,11 @@ p{margin:0 0 16px;color:var(--ink-2)}
 label{display:block;font-weight:700;font-size:13px;margin:14px 0 6px}
 input{width:100%;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit}
 input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.correo-dominio{display:flex;align-items:stretch}
+.correo-dominio input{flex:1 1 auto;min-width:0;border-radius:8px 0 0 8px}
+.correo-dominio span{display:flex;align-items:center;padding:0 12px;border:1px solid var(--line-2);border-left:0;border-radius:0 8px 8px 0;background:var(--surface);color:var(--muted);font-weight:600;white-space:nowrap}
+.correo-dominio span[hidden]{display:none}
+.correo-dominio:has(span[hidden]) input{border-radius:8px}
 input.codigo{font:600 20px/1 ui-monospace,Consolas,monospace;letter-spacing:.3em;text-transform:uppercase}
 button{margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:700 15px var(--f-body);cursor:pointer}
 button.secundario{background:transparent;color:var(--accent);border:1px solid var(--line-2)}
@@ -42,6 +47,9 @@ code{font-size:13px}
 h2{font-size:16px;margin:26px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
 h3{font-size:15px;margin:0 0 6px}
 .nota{font-size:13px;color:var(--muted);margin:0 0 10px}
+.titulo-carpeta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:26px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+.titulo-carpeta h2{margin:0;padding:0;border:0;flex:1 1 auto}
+.titulo-carpeta .nota{margin:0}
 form.nuevo{border:1px solid var(--line);border-radius:10px;padding:16px;margin:0 0 14px;background:var(--surface-2)}
 .fila{display:flex;gap:12px;flex-wrap:wrap}.fila>div{flex:1 1 260px}.fila>.corta{flex:0 1 140px}
 table.equipo{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}

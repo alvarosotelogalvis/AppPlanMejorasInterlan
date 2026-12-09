@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 
-from flask import Blueprint, abort, g, redirect, render_template, url_for
+from flask import Blueprint, abort, current_app, g, redirect, render_template, url_for
 from markupsafe import Markup
 
 from . import control, db, planm
@@ -46,7 +47,8 @@ def inicio():
     if len(clientes) == 1 and not hay_pendientes and not tiene_accesos:
         return redirect(url_for("web.cliente", cid=clientes[0]["id"]))
     return render_template("inicio.html", u=g.usuario, rol=db.ROLES.get(g.usuario["rol"]),
-                           clientes=clientes, carpeta=carpeta_info, equipo=equipo, permisos=g.permisos, csrf=token_csrf())
+                           clientes=clientes, carpeta=carpeta_info, equipo=equipo, permisos=g.permisos, csrf=token_csrf(),
+                           leida=datetime.now().strftime("%H:%M"))
 
 
 @bp.get("/clientes/<cid>")
@@ -89,7 +91,8 @@ def bitacora_pagina():
 def entrar():
     if g.get("usuario"):
         return redirect(url_for("web.inicio"))
-    return render_template("entrar.html", csrf=token_csrf(), vencida=g.get("sesion_vencida", False))
+    return render_template("entrar.html", csrf=token_csrf(), vencida=g.get("sesion_vencida", False),
+                           dominio=current_app.config["DOMINIOS_USUARIO"][0])
 
 
 @bp.get("/favicon.ico")

@@ -128,7 +128,9 @@ def instalar(app: Flask) -> None:
             "default-src 'self'; img-src 'self' data:; font-src 'self' data:; "
             "frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
         )
-        if _es_api() or request.path.startswith("/entrar"):
+        # Ninguna página ni respuesta de la API se guarda en el navegador: muestran datos de clientes y deben
+        # reflejar la carpeta de planes al recargar. Solo los archivos estáticos se pueden guardar.
+        if not request.path.startswith("/static/"):
             resp.headers["Cache-Control"] = "no-store"
         if current_app.config["SESSION_COOKIE_SECURE"]:
             resp.headers["Strict-Transport-Security"] = "max-age=31536000"
