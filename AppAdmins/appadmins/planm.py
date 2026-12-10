@@ -191,9 +191,11 @@ def crear_cliente():
 
 
 # ------------------------------------------------------------------ estado por solución
-def _estado(con, cid: str, scope) -> dict:
+def _estado(con, cid: str, scope, archivos: list[carpeta.PlanM] | None = None) -> dict:
+    """Estado de cada solución del cliente frente a la carpeta. `archivos` evita volver a leer la carpeta."""
     plats = control.plataformas(con, cid)
-    todos = [p for p in fuente().listar() if p.clave in _claves_de(con, cid)]
+    claves = _claves_de(con, cid)
+    todos = [p for p in (fuente().listar() if archivos is None else archivos) if p.clave in claves]
     ultimos = carpeta.ultimos_por_solucion(todos)
     filas = []
     for sol in sorted(set(ultimos) | {p.get("short") for p in plats.values() if p.get("planm")}):

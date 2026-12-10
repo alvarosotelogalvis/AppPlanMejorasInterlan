@@ -43,6 +43,22 @@ code{font-size:13px}
 .clientes a{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--surface-2)}
 .clientes a:hover,.clientes a:focus-visible{border-color:var(--accent);outline:none}
 .clientes span{font-size:13px;color:var(--muted)}
+.titulo-clientes{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 10px}
+.titulo-clientes h2{margin:0;padding:0;border:0;font-size:18px}
+#buscar{flex:1 1 260px;max-width:380px;padding:10px 12px;border:1px solid var(--line-2);border-radius:8px;font:inherit;background:var(--surface);color:var(--ink)}
+#buscar:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.clientes li.cliente{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:12px 14px;display:grid;gap:10px}
+.clientes li.cliente>a.cli-nombre{padding:0;border:0;background:none;flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px}
+.clientes li.cliente>a.cli-nombre:hover b{color:var(--accent)}
+.soluciones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.clientes .sol{display:inline-flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--ink);text-decoration:none;min-width:150px}
+.clientes a.sol:hover,.clientes a.sol:focus-visible{border-color:var(--accent);outline:none}
+.clientes .sol b{color:var(--accent)}
+.clientes .sol.pendiente{border-style:dashed;opacity:.85}
+.clientes .sol.pendiente b{color:var(--muted)}
+.clientes .sol .importar{margin-top:4px;padding:4px 10px;font-size:13px;align-self:flex-start}
+.clientes .aviso-sol{font-size:13px;font-weight:700;color:#8a5a00;background:#fff4d6;border:1px solid #f0d58a;border-radius:8px;padding:6px 10px;text-decoration:none}
+.clientes .aviso-sol.gris{font-weight:400;color:var(--muted);background:var(--surface);border-color:var(--line)}
 .tarjeta.ancha{max-width:980px}
 h2{font-size:16px;margin:26px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
 h3{font-size:15px;margin:0 0 6px}

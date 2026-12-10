@@ -96,6 +96,35 @@
     });
   });
 
+  // Mis clientes: buscador y botón Importar de las soluciones nuevas
+  const buscar = $('#buscar');
+  if (buscar) {
+    const sinTildes = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    buscar.addEventListener('input', () => {
+      const q = sinTildes(buscar.value.trim());
+      let visibles = 0;
+      document.querySelectorAll('li.cliente').forEach(li => {
+        const ok = !q || sinTildes(li.dataset.buscar).includes(q);
+        li.hidden = !ok;
+        if (ok) visibles++;
+      });
+      $('#sinResultados').hidden = visibles > 0;
+    });
+  }
+  document.querySelectorAll('button.importar').forEach(b => {
+    b.addEventListener('click', async () => {
+      const out = $('#avisoImportar');
+      b.disabled = true;
+      try {
+        const res = await api('POST', `/api/v1/clientes/${encodeURIComponent(b.dataset.cliente)}/plataformas`, { solucion: b.dataset.solucion });
+        if (res.status === 201) { location.reload(); return; }
+        out.textContent = mensaje(res); out.className = 'aviso error'; out.hidden = false;
+      } catch (e) {
+        out.textContent = 'No hay conexión con el servidor.'; out.className = 'aviso error'; out.hidden = false;
+      } finally { b.disabled = false; }
+    });
+  });
+
   // Ayudas para las páginas de usuarios y bitácora
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   window.AA = { api, mensaje, esc };

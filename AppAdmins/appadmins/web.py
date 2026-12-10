@@ -26,14 +26,7 @@ def _json_seguro(obj) -> Markup:
 @login_requerido
 def inicio():
     con = db.obtener()
-    clientes = []
-    if "planes.listar" in g.permisos:
-        for c in con.execute("SELECT id, nombre, corto FROM cliente ORDER BY nombre"):
-            scope = control.alcance(con, g.usuario, c["id"])
-            if scope is not None:
-                plats = control.plataformas(con, c["id"])
-                clientes.append({**dict(c), "plataformas": sorted(
-                    p.get("short") or pid for pid, p in plats.items() if scope == control.TODOS or pid in scope)})
+    clientes = _mis_clientes(con) if "planes.listar" in g.permisos else []
     carpeta_info, csms = None, []
     if g.usuario["rol"] == "administrador":
         carpeta_info = planm.clientes_nuevos(con)
@@ -48,6 +41,40 @@ def inicio():
     return render_template("inicio.html", u=g.usuario, rol=db.ROLES.get(g.usuario["rol"]),
                            clientes=clientes, carpeta=carpeta_info, csms=csms, permisos=g.permisos, csrf=token_csrf(),
                            leida=datetime.now().strftime("%H:%M"))
+
+
+def _mis_clientes(con) -> list[dict]:
+    """Clientes que ve el usuario, con un botón por solución: planes, aprobados y estado frente a la carpeta."""
+    try:
+        archivos = planm.fuente().listar()
+    except Exception:  # sin carpeta (o Graph caído) la lista igual se muestra, sin los avisos
+        archivos = None
+    res = []
+    for c in con.execute("SELECT id, nombre, corto FROM cliente ORDER BY nombre"):
+        scope = control.alcance(con, g.usuario, c["id"])
+        if scope is None:
+            continue
+        plats = control.plataformas(con, c["id"])
+        cuentas = {r[0]: (r[1], r[2] or 0) for r in con.execute(
+            "SELECT json_extract(datos, '$.platform'), COUNT(*), SUM(json_extract(datos, '$.decision') = 'aprobado') "
+            "FROM control_doc WHERE cliente_id = ? AND coleccion = 'plans' GROUP BY 1", (c["id"],))}
+        estados = {}
+        if archivos is not None:
+            estados = {s["solucion"]: s["estado"] for s in planm._estado(con, c["id"], scope, archivos)["soluciones"]}
+        soluciones = []
+        for pid, p in sorted(plats.items(), key=lambda x: x[1].get("short") or x[0]):
+            if scope != control.TODOS and pid not in scope:
+                continue
+            sol = p.get("short") or pid
+            total, aprobados = cuentas.get(pid, (0, 0))
+            soluciones.append({"solucion": sol, "plataforma": pid, "nombre": p.get("name") or sol, "planes": total,
+                               "aprobados": aprobados, "estado": estados.get(sol, "al_dia")})
+        for sol, est in sorted(estados.items()):
+            if est == "sin_importar":
+                soluciones.append({"solucion": sol, "plataforma": None, "nombre": sol, "planes": 0, "aprobados": 0,
+                                   "estado": est})
+        res.append({**dict(c), "soluciones": soluciones})
+    return res
 
 
 @bp.get("/clientes/<cid>")

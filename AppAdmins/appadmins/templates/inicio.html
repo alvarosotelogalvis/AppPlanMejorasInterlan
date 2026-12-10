@@ -3,7 +3,7 @@
 {% block ancho %} ancha{% endblock %}
 {% block contenido %}
 <h1>Hola, {{ u.nombre }}</h1>
-<p>{{ rol }}.{% if 'planes.listar' in permisos %} Elige el cliente.{% endif %}</p>
+<p>{{ rol }}.{% if 'planes.listar' in permisos %} Elige el cliente o la solución.{% endif %}</p>
 {% if 'usuarios.gestionar' in permisos or 'auditoria.ver' in permisos %}
 <nav class="accesos">
   {% if 'usuarios.gestionar' in permisos %}<a href="{{ url_for('web.usuarios') }}">Usuarios</a>{% endif %}
@@ -12,11 +12,39 @@
 {% endif %}
 {% if 'planes.listar' not in permisos %}
 {% elif clientes %}
+{% set admin = u.rol == 'administrador' %}
+<div class="titulo-clientes">
+  <h2>Mis clientes</h2>
+  <input type="search" id="buscar" placeholder="Buscar cliente o solución…" aria-label="Buscar cliente o solución" autocomplete="off">
+</div>
 <ul class="clientes">
   {% for c in clientes %}
-  <li><a href="{{ url_for('web.cliente', cid=c.id) }}"><b>{{ c.nombre }}</b><span>{{ c.plataformas | join(' · ') or 'Sin plataformas' }}</span></a></li>
+  <li class="cliente" data-buscar="{{ (c.nombre ~ ' ' ~ c.corto ~ ' ' ~ (c.soluciones | map(attribute='solucion') | join(' ')) ~ ' ' ~ (c.soluciones | map(attribute='nombre') | join(' '))) | lower }}">
+    <a class="cli-nombre" href="{{ url_for('web.cliente', cid=c.id) }}"><b>{{ c.nombre }}</b><span>Ver todo el cliente →</span></a>
+    <div class="soluciones">
+    {% for s in c.soluciones %}
+      {% if s.plataforma %}
+      <a class="sol" href="{{ url_for('web.cliente', cid=c.id) }}#plataforma/{{ s.plataforma }}" title="{{ s.nombre }}">
+        <b>{{ s.solucion }}</b><span>{{ s.planes }} plan{{ 'es' if s.planes != 1 }} · {{ s.aprobados }} aprobado{{ 's' if s.aprobados != 1 }}</span>
+      </a>
+      {% if s.estado == 'actualizable' %}
+        {% if admin %}<a class="aviso-sol" href="{{ url_for('web.cliente', cid=c.id) }}#datos">⚠ PlanM nuevo de {{ s.solucion }} · Ver cambios</a>
+        {% else %}<span class="aviso-sol gris">PlanM nuevo de {{ s.solucion }}: lo revisa el Administrador</span>{% endif %}
+      {% endif %}
+      {% else %}
+      <span class="sol pendiente"><b>{{ s.solucion }}</b><span>Por importar{% if not admin %} · la importa el Administrador{% endif %}</span>
+        {% if admin %}<button type="button" class="importar" data-cliente="{{ c.id }}" data-solucion="{{ s.solucion }}">Importar</button>{% endif %}
+      </span>
+      {% endif %}
+    {% else %}
+      <span class="nota">Sin soluciones</span>
+    {% endfor %}
+    </div>
+  </li>
   {% endfor %}
 </ul>
+<p class="nota" id="sinResultados" hidden>Ningún cliente coincide con la búsqueda.</p>
+<div class="aviso" id="avisoImportar" role="status" aria-live="polite" hidden></div>
 {% else %}
 <div class="aviso">Todavía no tienes clientes{% if u.rol != 'administrador' %} asignados. Pide al Administrador que te asigne tus clientes{% endif %}.</div>
 {% endif %}

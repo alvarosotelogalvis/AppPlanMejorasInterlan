@@ -310,5 +310,54 @@ class Sincronizacion(PruebaPlanM):
         self.assertEqual(self.post("jefe.demo", url, {"solucion": "EDR"}).status_code, 409)
 
 
+
+class MisClientes(PruebaPlanM):
+    """Inicio: buscador, un botón por solución y avisos de PlanM por importar o nuevos."""
+
+    def setUp(self):
+        super().setUp()
+        self.cid = self.crear_cliente()
+
+    cambio_tipico = Sincronizacion.cambio_tipico
+
+    def html(self, usuario):
+        r = self.get(usuario, "/")
+        self.assertEqual(r.status_code, 200)
+        return r.get_data(as_text=True)
+
+    def otra_solucion(self, d):
+        d["meta"].update(solucion="EDR", solucionNombre="EDR de prueba")
+        d["plantilla"]["codigoSolucion"] = "EDR"
+
+    def test_boton_por_solucion_con_sus_planes(self):
+        html = self.html("jefe.demo")
+        self.assertIn('id="buscar"', html)
+        self.assertIn(f'/clientes/{self.cid}#plataforma/ses', html)
+        self.assertIn(f'/clientes/{self.cid}#plataforma/esc', html)
+        planes = [p for p in self.control(self.cid)["plans"].values() if p["platform"] == "ses"]
+        aprobados = sum(1 for p in planes if p["decision"] == "aprobado")
+        self.assertIn(f"{len(planes)} planes · {aprobados} aprobado", html)
+
+    def test_solucion_por_importar(self):
+        self.nuevo_planm(self.otra_solucion, nombre="PlanM-EDR-ClienteDePruebaNandu-JosePerez-03122026.json")
+        html = self.html("jefe.demo")
+        self.assertIn('data-solucion="EDR"', html)
+        self.assertIn("Por importar", html)
+        carla = self.html("carla.csm")
+        self.assertIn("Por importar · la importa el Administrador", carla)
+        self.assertNotIn('data-solucion="EDR"', carla)
+
+    def test_aviso_de_planm_nuevo(self):
+        self.nuevo_planm(self.cambio_tipico)
+        html = self.html("jefe.demo")
+        self.assertIn("PlanM nuevo de SES · Ver cambios", html)
+        self.assertIn(f'/clientes/{self.cid}#datos', html)
+        self.assertIn("PlanM nuevo de SES: lo revisa el Administrador", self.html("carla.csm"))
+
+    def test_sin_carpeta_la_lista_igual_se_muestra(self):
+        shutil.rmtree(self.carpeta)
+        self.assertIn(f'/clientes/{self.cid}#plataforma/ses', self.html("jefe.demo"))
+
+
 if __name__ == "__main__":
     unittest.main()

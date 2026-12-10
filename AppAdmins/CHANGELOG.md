@@ -4,6 +4,10 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versione
 
 ## [0.7.0] - sin publicar
 ### Cambiado
+- **Mis clientes**, la página de inicio, pensada para las CSM:
+  - buscador de clientes y soluciones, sin importar tildes ni mayúsculas;
+  - un botón por solución, que abre directo esa plataforma y muestra sus planes y cuántos están aprobados;
+  - avisos de «Por importar» y de «PlanM nuevo». El Administrador importa desde ahí mismo o va a «Ver cambios»; la CSM ve que lo hace el Administrador.
 - Dos roles (ADR-0038):
   - **Administrador**: gestiona usuarios, ve la bitácora, ve y edita todos los clientes, e importa y sincroniza los PlanM.
   - **CSM**: consulta y exporta los assessments y planes de los clientes que le asigna el Administrador. No modifica nada.
@@ -12,6 +16,9 @@ Formato: [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) · Versione
 - La vista Control ya no tiene el cuadro "Asignaciones por plataforma". Para la CSM no muestra botones de cambio.
 - En la vista Control, el enlace de arriba para volver a la lista de clientes dice **Mis clientes**. Antes mostraba el nombre del cliente.
 - La tarjeta de cada plataforma ya no muestra Analista, Administrador y CSM, y la guía ya no muestra la «Asignación vigente»: con dos roles esos nombres no controlan nada. En la dedicación, cada persona aparece con su rol real.
+
+### Documentación
+- README: «Arranque con un clic» (script y acceso directo **AppAssessments**) y «Actualizar el servidor» (copia de la base, zip de `main`, arranque y vuelta atrás).
 
 ### Migración
 - Al iniciar con una base anterior (esquema 1 → 2), el cambio es automático:
