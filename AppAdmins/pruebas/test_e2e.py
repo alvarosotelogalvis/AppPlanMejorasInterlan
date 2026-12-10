@@ -158,6 +158,22 @@ class VistaControl(unittest.TestCase):
         self.assertIn("formato=csv", page.get_attribute("#csv", "href"))
         self.assertEqual(errores, [])
 
+    def test_mis_clientes_buscador_y_boton_por_solucion(self):
+        page, errores = self.entrar("jefe.demo", al_cliente=False)
+        page.fill("#buscar", "zzz")
+        self.assertTrue(page.is_visible("#sinResultados"))
+        page.fill("#buscar", "esc")
+        self.assertFalse(page.is_visible("#sinResultados"))
+        self.assertTrue(page.is_visible("li.cliente >> text=Cliente Demo"))
+        page.fill("#buscar", "")
+        self.captura(page, "5-mis-clientes")
+        page.click("a.sol[href$='#plataforma/esc']")
+        page.wait_for_url("**/clientes/demo#plataforma/esc")
+        page.wait_for_selector(".nav button[data-v]")
+        self.assertEqual(page.evaluate("ui.view"), "plataforma")
+        self.assertEqual(page.evaluate("ui.pid"), "esc")
+        self.assertEqual(errores, [])
+
     def test_salir_vuelve_a_la_entrada(self):
         page, _ = self.entrar("carla.csm")
         page.click("#bSalir")  # Salir visible arriba, junto al cliente

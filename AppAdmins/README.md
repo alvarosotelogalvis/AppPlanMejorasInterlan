@@ -101,6 +101,7 @@ Todas las respuestas tienen la forma `{"success": true, "data": …}` o `{"succe
 ## PlanM: portafolio por cliente y sincronización
 AppAdmins lee la carpeta de planes de SharePoint con Microsoft Graph (`APPADMINS_FUENTE=graph` y `APPADMINS_SP_*`, ver «Producción») o, en desarrollo, una carpeta local (`APPADMINS_CARPETA_PLANES`). Solo lee los archivos: nunca los modifica.
 
+- **Mis clientes (inicio):** buscador y, por cliente, un botón por solución que abre esa plataforma en la vista Control (`/clientes/<cliente>#plataforma/<p>`), con sus planes y aprobados. Las soluciones por importar y los PlanM nuevos aparecen ahí: el Administrador importa con un clic o abre «Ver cambios»; la CSM solo ve el aviso. Si la carpeta no se puede leer, la lista se muestra sin avisos.
 - **Inicio del Administrador:** la sección «En la carpeta de planes» se lee cada vez que se abre la página; el botón **Volver a leer la carpeta** la actualiza y muestra la hora de la lectura. Si no hay ningún `PlanM` válido, lo dice.
 
 - **Lectura:** cada `PlanM-*.json` se valida contra `shared/esquemas/plan-publicado.schema.json` y su firma de integridad (la misma de AppTecnicos). Los archivos con error se muestran con el motivo y no se usan.
@@ -133,7 +134,7 @@ La app no arranca en producción sin claves, con el correo por consola o con Gra
 - Python 3.11 para todos los usuarios (en el instalador, `TargetDir` entre comillas si tiene espacios), el repositorio en una carpeta como `C:\Apps\AppPlanMejoras` y su `.venv` con `pip install -r AppAdmins/requirements.txt`.
 - Base de datos fuera del código: `APPADMINS_BASE_DATOS=C:\ProgramData\AppAdmins\appadmins.db`.
 - Primer usuario, desde `AppAdmins`: `python -m flask --app appadmins crear-usuario --usuario nombre@interlan.com.co --nombre "Nombre Apellido" --rol administrador`. Los demás se crean en la página **Usuarios**.
-- Para actualizar el código sin git: descargar el zip de `main`, descomprimirlo en una carpeta temporal, copiarlo con `robocopy <carpeta>\AppPlanMejoraAssesments-main C:\Apps\AppPlanMejoras /E /XD .venv` y reiniciar `servir.py`.
+- Para actualizar el código: ver «Actualizar el servidor».
 
 ### 2. Aplicación de Entra (una sola, para correo y SharePoint)
 1. Registro de la aplicación, de un solo inquilino, con un **secreto de cliente**. Anota la fecha de vencimiento.
@@ -192,6 +193,42 @@ $env:APPADMINS_SP_CARPETA = '<ruta de la carpeta>'
 Para producción se agregan `APPADMINS_ENTORNO=produccion`, `APPADMINS_SECRET_KEY` y `APPADMINS_CODIGO_KEY`. En el piloto por HTTP en la red interna (ADR-0035), también `APPADMINS_HOST=0.0.0.0`, `APPADMINS_COOKIE_SEGURA=0`, sesiones más cortas y una regla de firewall limitada a la red de los equipos.
 
 Si el código no llega, la pantalla responde igual (no revela si el usuario existe): el motivo queda en la consola del servidor y en la **Bitácora** (`codigo.error_envio`). Errores frecuentes de Graph: `401` o `AADSTS…` (ids o secreto), `403` (falta permiso o consentimiento), `404` o `ErrorInvalidUser` (buzón remitente).
+
+### Arranque con un clic
+Para que el Administrador no tenga que escribir variables ni comandos:
+- `C:\ProgramData\AppAdmins\iniciar-appadmins.ps1` guarda las variables del paso 5 (`$env:APPADMINS_…`), va a `C:\Apps\AppPlanMejoras\AppAdmins`, abre el navegador en `http://127.0.0.1:8080` y arranca `..\.venv\Scripts\python servir.py`. El secreto **no** va en el script: está en el Administrador de credenciales (paso 3).
+- Acceso directo en el escritorio **AppAssessments** con destino `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\ProgramData\AppAdmins\iniciar-appadmins.ps1"`.
+- La app corre mientras esa ventana de consola esté abierta: al cerrarla, se detiene. Mientras no haya arranque automático (ver «Pendiente»), tras reiniciar el servidor hay que volver a abrir el acceso directo.
+
+### Actualizar el servidor
+El servidor no tiene git: el código se actualiza con el zip de `main`. En PowerShell como administrador:
+
+1. **Detener la app**: cerrar la ventana de consola de AppAdmins.
+2. **Copiar la base de datos y el código actual** (obligatorio si la versión cambia el esquema, como la 0.7.0; ver el CHANGELOG):
+   ```powershell
+   $f = Get-Date -Format 'yyyyMMdd-HHmm'
+   Copy-Item C:\ProgramData\AppAdmins\appadmins.db "C:\ProgramData\AppAdmins\appadmins-antes-$f.db"
+   robocopy C:\Apps\AppPlanMejoras "C:\Apps\AppPlanMejoras-respaldo-$f" /E /XD .venv /NFL /NDL /NJH
+   ```
+3. **Descargar y copiar el código nuevo**:
+   ```powershell
+   $zip = "$env:TEMP\main.zip"
+   Invoke-WebRequest https://github.com/alvarosotelogalvis/AppPlanMejorasInterlan/archive/refs/heads/main.zip -OutFile $zip
+   Remove-Item "$env:TEMP\AppPlanMejorasInterlan-main" -Recurse -Force -ErrorAction SilentlyContinue
+   Expand-Archive $zip -DestinationPath $env:TEMP -Force
+   robocopy "$env:TEMP\AppPlanMejorasInterlan-main" C:\Apps\AppPlanMejoras /E /XD .venv /NFL /NDL /NJH
+   Get-Content C:\Apps\AppPlanMejoras\AppAdmins\VERSION
+   ```
+   Si el CHANGELOG indica dependencias nuevas: `C:\Apps\AppPlanMejoras\.venv\Scripts\pip install -r C:\Apps\AppPlanMejoras\AppAdmins\requirements.txt`.
+4. **Arrancar** con el acceso directo **AppAssessments**. Al arrancar se aplican solas las migraciones de la base (quedan en la **Bitácora**).
+5. En el navegador, **Ctrl+F5** para cargar las páginas nuevas, y revisar la versión al pie de la página.
+
+**Volver atrás** si algo falla (la base vieja solo funciona con el código viejo):
+```powershell
+Copy-Item "C:\ProgramData\AppAdmins\appadmins-antes-$f.db" C:\ProgramData\AppAdmins\appadmins.db -Force
+robocopy "C:\Apps\AppPlanMejoras-respaldo-$f" C:\Apps\AppPlanMejoras /E /NFL /NDL /NJH
+```
+`$f` existe solo en la ventana donde se hizo la copia; si se cerró, se escribe la fecha que tiene el nombre de la copia.
 
 ### 6. Probar sin otras personas
 Para probar los dos roles con un solo buzón se usan variantes con `+` (*plus addressing* de Exchange Online, que debe estar activo): `buzon@interlan.com.co` (Administrador) y `buzon+csm@interlan.com.co` (CSM), con nombres distintos. Todos los códigos llegan al mismo buzón. Cuando lleguen las personas reales: crearlas, asignar sus clientes a las CSM y desactivar los usuarios de prueba.
